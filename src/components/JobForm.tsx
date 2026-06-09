@@ -25,6 +25,7 @@ export type JobFormData = {
   source: string;
   level: string;
   ctc_currency: string;
+  ctc_period: string;
   expected_ctc: string;
   offered_ctc: string;
 };
@@ -43,6 +44,7 @@ export const emptyJob = (): JobFormData => ({
   source: "",
   level: "",
   ctc_currency: "USD",
+  ctc_period: "Annual",
   expected_ctc: "",
   offered_ctc: "",
 });
