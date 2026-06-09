@@ -99,6 +99,7 @@ function EditJob() {
     source: job.source ?? "",
     level: job.level ?? "",
     ctc_currency: job.ctc_currency ?? "USD",
+    ctc_period: job.ctc_period ?? "Annual",
     expected_ctc: job.expected_ctc != null ? String(job.expected_ctc) : "",
     offered_ctc: job.offered_ctc != null ? String(job.offered_ctc) : "",
   };
@@ -113,6 +114,7 @@ function EditJob() {
         resume_version: f.resume_version || null, cover_letter_version: f.cover_letter_version || null,
         notes: f.notes || null, source: f.source || null,
         level: f.level || null, ctc_currency: f.ctc_currency || null,
+        ctc_period: f.ctc_period || "Annual",
         expected_ctc: f.expected_ctc ? Number(f.expected_ctc) : null,
         offered_ctc: f.offered_ctc ? Number(f.offered_ctc) : null,
       })
