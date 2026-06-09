@@ -438,6 +438,20 @@ function EmptyState({ text }: { text: string }) {
   return <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">{text}</div>;
 }
 
+function DocCell({ doc, fallbackName, onOpen }: { doc: ResumeRow | null | undefined; fallbackName: string | null; onOpen: (path: string, fileName?: string | null) => void }) {
+  if (doc?.file_path) {
+    return (
+      <button onClick={() => onOpen(doc.file_path!, doc.file_name)} className="inline-flex items-center gap-1 text-primary hover:underline">
+        <FileText className="h-3.5 w-3.5" /> <span className="truncate max-w-[180px]">{doc.file_name ?? doc.name}</span>
+      </button>
+    );
+  }
+  if (fallbackName) {
+    return <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><FileText className="h-3 w-3 opacity-50" /> {fallbackName}</span>;
+  }
+  return <span className="text-muted-foreground">—</span>;
+}
+
 function HeroStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
   return (
     <div className="min-w-[72px] rounded-xl border border-border bg-background/60 px-3 py-2 backdrop-blur">
