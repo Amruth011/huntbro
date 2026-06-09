@@ -331,7 +331,12 @@ function Dashboard() {
                     const cover = getDoc("cover_letter", j.cover_letter_id, j.cover_letter_version);
                     return (
                     <tr key={j.id} className="border-t border-border hover:bg-card/50">
-                      <td className="px-4 py-3 font-medium">{j.company}</td>
+                      <td className="px-4 py-3 font-medium">
+                        <div>{j.company}</div>
+                        <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+                          <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="mr-1 h-3 w-3" /> Edit application</Link>
+                        </Button>
+                      </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {j.role}
                         {j.location && <span className="ml-2 text-xs">· {j.location}</span>}
@@ -367,7 +372,7 @@ function Dashboard() {
                               <a href={j.url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a>
                             </Button>
                           )}
-                          <Button asChild variant="outline" size="sm" className="h-8">
+                          <Button asChild variant="outline" size="sm" className="h-8 whitespace-nowrap">
                             <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="mr-1 h-3.5 w-3.5" /> Edit</Link>
                           </Button>
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete this job?")) del.mutate(j.id); }}>

@@ -85,6 +85,8 @@ export function JobForm({
 
   const resumeOptions = ensureCurrentOption(resumes, f.resume_id, f.resume_version);
   const coverLetterOptions = ensureCurrentOption(coverLetters, f.cover_letter_id, f.cover_letter_version);
+  const selectedResumeValue = f.resume_id || resumeOptions.find((option) => option.name === f.resume_version)?.id || "_none";
+  const selectedCoverLetterValue = f.cover_letter_id || coverLetterOptions.find((option) => option.name === f.cover_letter_version)?.id || "_none";
 
   const handleUpload = async (kind: "resume" | "cover_letter", file: File) => {
     if (!user) return;
@@ -172,7 +174,7 @@ export function JobForm({
         <Field label="Resume version used">
           <div className="space-y-1.5">
             {resumeOptions.length > 0 ? (
-              <Select value={f.resume_id || "_none"} onValueChange={(v) => {
+              <Select value={selectedResumeValue} onValueChange={(v) => {
                 const selected = resumeOptions.find((option) => option.id === v);
                 set("resume_id", v === "_none" ? "" : v);
                 set("resume_version", selected?.name ?? "");
@@ -184,7 +186,7 @@ export function JobForm({
                 </SelectContent>
               </Select>
             ) : (
-              <Input value={f.resume_version} onChange={(e) => set("resume_version", e.target.value)} placeholder="e.g. Frontend v3" maxLength={100} />
+              <Input value={f.resume_version} onChange={(e) => { set("resume_id", ""); set("resume_version", e.target.value); }} placeholder="e.g. Frontend v3" maxLength={100} />
             )}
             <UploadRow kind="resume" uploading={uploading} attached={attached.resume?.fileName} onFile={(file) => handleUpload("resume", file)} />
           </div>
@@ -192,7 +194,7 @@ export function JobForm({
         <Field label="Cover letter used">
           <div className="space-y-1.5">
             {coverLetterOptions.length > 0 ? (
-              <Select value={f.cover_letter_id || "_none"} onValueChange={(v) => {
+              <Select value={selectedCoverLetterValue} onValueChange={(v) => {
                 const selected = coverLetterOptions.find((option) => option.id === v);
                 set("cover_letter_id", v === "_none" ? "" : v);
                 set("cover_letter_version", selected?.name ?? "");
@@ -204,7 +206,7 @@ export function JobForm({
                 </SelectContent>
               </Select>
             ) : (
-              <Input value={f.cover_letter_version} onChange={(e) => set("cover_letter_version", e.target.value)} placeholder="e.g. SaaS cover v1" maxLength={100} />
+              <Input value={f.cover_letter_version} onChange={(e) => { set("cover_letter_id", ""); set("cover_letter_version", e.target.value); }} placeholder="e.g. SaaS cover v1" maxLength={100} />
             )}
             <UploadRow kind="cover_letter" uploading={uploading} attached={attached.cover_letter?.fileName} onFile={(file) => handleUpload("cover_letter", file)} />
           </div>
