@@ -62,7 +62,8 @@ function Dashboard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("resumes")
-        .select("id,name,kind,file_path,file_name");
+        .select("id,name,kind,file_path,file_name")
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data as ResumeRow[];
     },
@@ -71,7 +72,10 @@ function Dashboard() {
 
   const resumeMap = useMemo(() => {
     const m = new Map<string, ResumeRow>();
-    for (const r of resumes) m.set(`${r.kind}:${r.name}`, r);
+    for (const r of resumes) {
+      const key = `${r.kind}:${r.name}`;
+      if (!m.has(key)) m.set(key, r);
+    }
     return m;
   }, [resumes]);
 
@@ -85,8 +89,8 @@ function Dashboard() {
 
   const attachDoc = async ({ job, kind, file }: { job: Job; kind: "resume" | "cover_letter"; file: File }) => {
     if (!user) return;
-    const versionName = kind === "resume" ? job.resume_version : job.cover_letter_version;
-    if (!versionName) { toast.error("Set a version name on the job first"); return; }
+    const currentVersion = kind === "resume" ? job.resume_version : job.cover_letter_version;
+    const versionName = currentVersion?.trim() || file.name.replace(/\.[^.]+$/, "");
     const key = `${job.id}:${kind}`;
     setAttachingKey(key);
     try {
@@ -108,7 +112,13 @@ function Dashboard() {
         });
         if (error) throw error;
       }
+      if (!currentVersion?.trim()) {
+        const field = kind === "resume" ? "resume_version" : "cover_letter_version";
+        const { error } = await supabase.from("jobs").update({ [field]: versionName }).eq("id", job.id);
+        if (error) throw error;
+      }
       await qc.invalidateQueries({ queryKey: ["resumes"] });
+      await qc.invalidateQueries({ queryKey: ["jobs"] });
       await qc.invalidateQueries({ queryKey: ["resumes-full"] });
       toast.success(`${kind === "resume" ? "Resume" : "Cover letter"} attached`);
     } catch (e) {
