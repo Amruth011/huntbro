@@ -198,6 +198,7 @@ export type Database = {
           legacy_owner_email: string | null
           notes: string | null
           reminder_at: string | null
+          status: string
           title: string
           updated_at: string
           url: string | null
@@ -210,6 +211,7 @@ export type Database = {
           legacy_owner_email?: string | null
           notes?: string | null
           reminder_at?: string | null
+          status?: string
           title: string
           updated_at?: string
           url?: string | null
@@ -222,6 +224,7 @@ export type Database = {
           legacy_owner_email?: string | null
           notes?: string | null
           reminder_at?: string | null
+          status?: string
           title?: string
           updated_at?: string
           url?: string | null

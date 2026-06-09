@@ -62,7 +62,8 @@ function Dashboard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("resumes")
-        .select("id,name,kind,file_path,file_name");
+        .select("id,name,kind,file_path,file_name")
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data as ResumeRow[];
     },
@@ -71,7 +72,10 @@ function Dashboard() {
 
   const resumeMap = useMemo(() => {
     const m = new Map<string, ResumeRow>();
-    for (const r of resumes) m.set(`${r.kind}:${r.name}`, r);
+    for (const r of resumes) {
+      const key = `${r.kind}:${r.name}`;
+      if (!m.has(key)) m.set(key, r);
+    }
     return m;
   }, [resumes]);
 
@@ -85,8 +89,8 @@ function Dashboard() {
 
   const attachDoc = async ({ job, kind, file }: { job: Job; kind: "resume" | "cover_letter"; file: File }) => {
     if (!user) return;
-    const versionName = kind === "resume" ? job.resume_version : job.cover_letter_version;
-    if (!versionName) { toast.error("Set a version name on the job first"); return; }
+    const currentVersion = kind === "resume" ? job.resume_version : job.cover_letter_version;
+    const versionName = currentVersion?.trim() || file.name.replace(/\.[^.]+$/, "");
     const key = `${job.id}:${kind}`;
     setAttachingKey(key);
     try {
@@ -108,7 +112,13 @@ function Dashboard() {
         });
         if (error) throw error;
       }
+      if (!currentVersion?.trim()) {
+        const patch = kind === "resume" ? { resume_version: versionName } : { cover_letter_version: versionName };
+        const { error } = await supabase.from("jobs").update(patch).eq("id", job.id);
+        if (error) throw error;
+      }
       await qc.invalidateQueries({ queryKey: ["resumes"] });
+      await qc.invalidateQueries({ queryKey: ["jobs"] });
       await qc.invalidateQueries({ queryKey: ["resumes-full"] });
       toast.success(`${kind === "resume" ? "Resume" : "Cover letter"} attached`);
     } catch (e) {
@@ -301,7 +311,7 @@ function Dashboard() {
                     <th className="px-4 py-3 text-left font-medium">Source</th>
                     <th className="px-4 py-3 text-left font-medium">Resume</th>
                     <th className="px-4 py-3 text-left font-medium">Cover letter</th>
-                    <th className="px-4 py-3"></th>
+                    <th className="px-4 py-3 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -331,13 +341,13 @@ function Dashboard() {
                         <DocCell doc={resume} fallbackName={j.resume_version} onOpen={openFile}
                           onAttach={(file) => attachDoc({ job: j, kind: "resume", file })}
                           uploading={attachingKey === `${j.id}:resume`}
-                          canAttach={!!j.resume_version} />
+                          canAttach />
                       </td>
                       <td className="px-4 py-3 text-sm">
                         <DocCell doc={cover} fallbackName={j.cover_letter_version} onOpen={openFile}
                           onAttach={(file) => attachDoc({ job: j, kind: "cover_letter", file })}
                           uploading={attachingKey === `${j.id}:cover_letter`}
-                          canAttach={!!j.cover_letter_version} />
+                          canAttach />
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
@@ -346,8 +356,8 @@ function Dashboard() {
                               <a href={j.url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a>
                             </Button>
                           )}
-                          <Button asChild variant="ghost" size="icon" className="h-8 w-8">
-                            <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="h-3.5 w-3.5" /></Link>
+                          <Button asChild variant="outline" size="sm" className="h-8">
+                            <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="mr-1 h-3.5 w-3.5" /> Edit</Link>
                           </Button>
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete this job?")) del.mutate(j.id); }}>
                             <Trash2 className="h-3.5 w-3.5" />
