@@ -70,14 +70,22 @@ function Dashboard() {
     enabled: !!user,
   });
 
-  const resumeMap = useMemo(() => {
-    const m = new Map<string, ResumeRow>();
+  const { resumeById, resumeByName } = useMemo(() => {
+    const byId = new Map<string, ResumeRow>();
+    const byName = new Map<string, ResumeRow>();
     for (const r of resumes) {
+      byId.set(r.id, r);
       const key = `${r.kind}:${r.name}`;
-      if (!m.has(key)) m.set(key, r);
+      if (!byName.has(key)) byName.set(key, r);
     }
-    return m;
+    return { resumeById: byId, resumeByName: byName };
   }, [resumes]);
+
+  const getDoc = (kind: "resume" | "cover_letter", id: string | null, name: string | null) => {
+    if (id) return resumeById.get(id) ?? null;
+    if (name) return resumeByName.get(`${kind}:${name}`) ?? null;
+    return null;
+  };
 
   const openFile = async (path: string, fileName?: string | null) => {
     const { data, error } = await supabase.storage.from("resumes").createSignedUrl(path, 300, fileName ? { download: false } : undefined);
@@ -99,24 +107,27 @@ function Dashboard() {
       const { error: upErr } = await supabase.storage.from("resumes").upload(path, file, { contentType: file.type || undefined });
       if (upErr) throw upErr;
 
-      const existing = resumeMap.get(`${kind}:${versionName}`);
+      const currentId = kind === "resume" ? job.resume_id : job.cover_letter_id;
+      const existing = (currentId ? resumeById.get(currentId) : null) ?? resumeByName.get(`${kind}:${versionName}`);
+      let docId = existing?.id ?? "";
       if (existing) {
         const { error } = await supabase.from("resumes").update({
           file_path: path, file_name: file.name, source_type: "file",
         }).eq("id", existing.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("resumes").insert({
+        const { data: inserted, error } = await supabase.from("resumes").insert({
           user_id: user.id, name: versionName, kind, source_type: "file",
           file_path: path, file_name: file.name,
-        });
+        }).select("id").single();
         if (error) throw error;
+        docId = inserted.id;
       }
-      if (!currentVersion?.trim()) {
-        const patch = kind === "resume" ? { resume_version: versionName } : { cover_letter_version: versionName };
-        const { error } = await supabase.from("jobs").update(patch).eq("id", job.id);
-        if (error) throw error;
-      }
+      const patch = kind === "resume"
+        ? { resume_id: docId || null, resume_version: versionName }
+        : { cover_letter_id: docId || null, cover_letter_version: versionName };
+      const { error } = await supabase.from("jobs").update(patch).eq("id", job.id);
+      if (error) throw error;
       await qc.invalidateQueries({ queryKey: ["resumes"] });
       await qc.invalidateQueries({ queryKey: ["jobs"] });
       await qc.invalidateQueries({ queryKey: ["resumes-full"] });
