@@ -328,10 +328,16 @@ function Dashboard() {
                       <td className="px-4 py-3 text-sm text-muted-foreground">{format(new Date(j.applied_date), "MMM d, yyyy")}</td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">{j.source ?? "—"}</td>
                       <td className="px-4 py-3 text-sm">
-                        <DocCell doc={resume} fallbackName={j.resume_version} onOpen={openFile} />
+                        <DocCell doc={resume} fallbackName={j.resume_version} onOpen={openFile}
+                          onAttach={(file) => attachDoc({ job: j, kind: "resume", file })}
+                          uploading={attachingKey === `${j.id}:resume`}
+                          canAttach={!!j.resume_version} />
                       </td>
                       <td className="px-4 py-3 text-sm">
-                        <DocCell doc={cover} fallbackName={j.cover_letter_version} onOpen={openFile} />
+                        <DocCell doc={cover} fallbackName={j.cover_letter_version} onOpen={openFile}
+                          onAttach={(file) => attachDoc({ job: j, kind: "cover_letter", file })}
+                          uploading={attachingKey === `${j.id}:cover_letter`}
+                          canAttach={!!j.cover_letter_version} />
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
