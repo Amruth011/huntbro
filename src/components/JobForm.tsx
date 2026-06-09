@@ -187,13 +187,21 @@ export function JobForm({
         </Field>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-5">
         <Field label="Level">
           <Select value={f.level || "_none"} onValueChange={(v) => set("level", v === "_none" ? "" : v)}>
             <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
             <SelectContent>
               <SelectItem value="_none">—</SelectItem>
               {LEVELS.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Pay period">
+          <Select value={f.ctc_period || "Annual"} onValueChange={(v) => set("ctc_period", v)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {CTC_PERIODS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
             </SelectContent>
           </Select>
         </Field>
@@ -205,11 +213,11 @@ export function JobForm({
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Expected CTC (annual)">
-          <Input type="number" min="0" step="1000" value={f.expected_ctc} onChange={(e) => set("expected_ctc", e.target.value)} placeholder="e.g. 120000" />
+        <Field label={f.ctc_period === "Stipend" ? "Expected stipend" : f.ctc_period === "Monthly" ? "Expected (monthly)" : "Expected CTC (annual)"}>
+          <Input type="number" min="0" step={f.ctc_period === "Annual" ? "1000" : "100"} value={f.expected_ctc} onChange={(e) => set("expected_ctc", e.target.value)} placeholder={f.ctc_period === "Annual" ? "e.g. 120000" : "e.g. 5000"} />
         </Field>
-        <Field label="Offered CTC (annual)">
-          <Input type="number" min="0" step="1000" value={f.offered_ctc} onChange={(e) => set("offered_ctc", e.target.value)} placeholder="e.g. 135000" />
+        <Field label={f.ctc_period === "Stipend" ? "Offered stipend" : f.ctc_period === "Monthly" ? "Offered (monthly)" : "Offered CTC (annual)"}>
+          <Input type="number" min="0" step={f.ctc_period === "Annual" ? "1000" : "100"} value={f.offered_ctc} onChange={(e) => set("offered_ctc", e.target.value)} placeholder={f.ctc_period === "Annual" ? "e.g. 135000" : "e.g. 6000"} />
         </Field>
       </div>
 
