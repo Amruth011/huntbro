@@ -70,14 +70,22 @@ function Dashboard() {
     enabled: !!user,
   });
 
-  const resumeMap = useMemo(() => {
-    const m = new Map<string, ResumeRow>();
+  const { resumeById, resumeByName } = useMemo(() => {
+    const byId = new Map<string, ResumeRow>();
+    const byName = new Map<string, ResumeRow>();
     for (const r of resumes) {
+      byId.set(r.id, r);
       const key = `${r.kind}:${r.name}`;
-      if (!m.has(key)) m.set(key, r);
+      if (!byName.has(key)) byName.set(key, r);
     }
-    return m;
+    return { resumeById: byId, resumeByName: byName };
   }, [resumes]);
+
+  const getDoc = (kind: "resume" | "cover_letter", id: string | null, name: string | null) => {
+    if (id) return resumeById.get(id) ?? null;
+    if (name) return resumeByName.get(`${kind}:${name}`) ?? null;
+    return null;
+  };
 
   const openFile = async (path: string, fileName?: string | null) => {
     const { data, error } = await supabase.storage.from("resumes").createSignedUrl(path, 300, fileName ? { download: false } : undefined);
@@ -99,24 +107,28 @@ function Dashboard() {
       const { error: upErr } = await supabase.storage.from("resumes").upload(path, file, { contentType: file.type || undefined });
       if (upErr) throw upErr;
 
-      const existing = resumeMap.get(`${kind}:${versionName}`);
+      const currentId = kind === "resume" ? job.resume_id : job.cover_letter_id;
+      const existing = (currentId ? resumeById.get(currentId) : null) ?? resumeByName.get(`${kind}:${versionName}`);
+      let docId = existing?.id ?? "";
       if (existing) {
         const { error } = await supabase.from("resumes").update({
           file_path: path, file_name: file.name, source_type: "file",
         }).eq("id", existing.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("resumes").insert({
+        const { data: inserted, error } = await supabase.from("resumes").insert({
           user_id: user.id, name: versionName, kind, source_type: "file",
           file_path: path, file_name: file.name,
-        });
+        }).select("id").single();
         if (error) throw error;
+        if (!inserted) throw new Error("Upload saved, but the file record was not returned. Please try again.");
+        docId = inserted.id;
       }
-      if (!currentVersion?.trim()) {
-        const patch = kind === "resume" ? { resume_version: versionName } : { cover_letter_version: versionName };
-        const { error } = await supabase.from("jobs").update(patch).eq("id", job.id);
-        if (error) throw error;
-      }
+      const patch = kind === "resume"
+        ? { resume_id: docId || null, resume_version: versionName }
+        : { cover_letter_id: docId || null, cover_letter_version: versionName };
+      const { error } = await supabase.from("jobs").update(patch).eq("id", job.id);
+      if (error) throw error;
       await qc.invalidateQueries({ queryKey: ["resumes"] });
       await qc.invalidateQueries({ queryKey: ["jobs"] });
       await qc.invalidateQueries({ queryKey: ["resumes-full"] });
@@ -316,11 +328,16 @@ function Dashboard() {
                 </thead>
                 <tbody>
                   {filtered.map((j) => {
-                    const resume = j.resume_version ? resumeMap.get(`resume:${j.resume_version}`) : null;
-                    const cover = j.cover_letter_version ? resumeMap.get(`cover_letter:${j.cover_letter_version}`) : null;
+                    const resume = getDoc("resume", j.resume_id, j.resume_version);
+                    const cover = getDoc("cover_letter", j.cover_letter_id, j.cover_letter_version);
                     return (
                     <tr key={j.id} className="border-t border-border hover:bg-card/50">
-                      <td className="px-4 py-3 font-medium">{j.company}</td>
+                      <td className="px-4 py-3 font-medium">
+                        <div>{j.company}</div>
+                        <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+                          <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="mr-1 h-3 w-3" /> Edit application</Link>
+                        </Button>
+                      </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         {j.role}
                         {j.location && <span className="ml-2 text-xs">· {j.location}</span>}
@@ -356,7 +373,7 @@ function Dashboard() {
                               <a href={j.url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a>
                             </Button>
                           )}
-                          <Button asChild variant="outline" size="sm" className="h-8">
+                          <Button asChild variant="outline" size="sm" className="h-8 whitespace-nowrap">
                             <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="mr-1 h-3.5 w-3.5" /> Edit</Link>
                           </Button>
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete this job?")) del.mutate(j.id); }}>

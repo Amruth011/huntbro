@@ -36,7 +36,9 @@ export type Job = {
   url: string | null;
   status: string;
   applied_date: string;
+  resume_id: string | null;
   resume_version: string | null;
+  cover_letter_id: string | null;
   cover_letter_version: string | null;
   notes: string | null;
   source: string | null;

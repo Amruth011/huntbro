@@ -59,6 +59,7 @@ export type Database = {
         Row: {
           applied_date: string
           company: string
+          cover_letter_id: string | null
           cover_letter_version: string | null
           created_at: string
           ctc_currency: string | null
@@ -71,6 +72,7 @@ export type Database = {
           location: string | null
           notes: string | null
           offered_ctc: number | null
+          resume_id: string | null
           resume_version: string | null
           role: string
           source: string | null
@@ -82,6 +84,7 @@ export type Database = {
         Insert: {
           applied_date?: string
           company: string
+          cover_letter_id?: string | null
           cover_letter_version?: string | null
           created_at?: string
           ctc_currency?: string | null
@@ -94,6 +97,7 @@ export type Database = {
           location?: string | null
           notes?: string | null
           offered_ctc?: number | null
+          resume_id?: string | null
           resume_version?: string | null
           role: string
           source?: string | null
@@ -105,6 +109,7 @@ export type Database = {
         Update: {
           applied_date?: string
           company?: string
+          cover_letter_id?: string | null
           cover_letter_version?: string | null
           created_at?: string
           ctc_currency?: string | null
@@ -117,6 +122,7 @@ export type Database = {
           location?: string | null
           notes?: string | null
           offered_ctc?: number | null
+          resume_id?: string | null
           resume_version?: string | null
           role?: string
           source?: string | null
