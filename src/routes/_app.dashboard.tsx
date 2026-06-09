@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { PlusCircle, Search, ExternalLink, Trash2, Pencil, Sparkles, FileText, Target, TrendingUp, Lightbulb, ChevronRight, ChevronLeft, CalendarDays, Bell, Clock } from "lucide-react";
-import { useState, useMemo } from "react";
+import { PlusCircle, Search, ExternalLink, Trash2, Pencil, Sparkles, FileText, Target, TrendingUp, Lightbulb, ChevronRight, ChevronLeft, CalendarDays, Bell, Clock, Upload } from "lucide-react";
+import { useState, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { format, differenceInCalendarDays, startOfDay, startOfWeek, startOfMonth, isAfter } from "date-fns";
 
@@ -49,7 +49,8 @@ function Dashboard() {
       const { data, error } = await supabase
         .from("jobs")
         .select("*")
-        .order("applied_date", { ascending: false });
+        .order("applied_date", { ascending: false })
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data as Job[];
     },
@@ -78,6 +79,43 @@ function Dashboard() {
     const { data, error } = await supabase.storage.from("resumes").createSignedUrl(path, 300, fileName ? { download: false } : undefined);
     if (error || !data) { toast.error("Couldn't open file"); return; }
     window.open(data.signedUrl, "_blank", "noopener");
+  };
+
+  const [attachingKey, setAttachingKey] = useState<string | null>(null);
+
+  const attachDoc = async ({ job, kind, file }: { job: Job; kind: "resume" | "cover_letter"; file: File }) => {
+    if (!user) return;
+    const versionName = kind === "resume" ? job.resume_version : job.cover_letter_version;
+    if (!versionName) { toast.error("Set a version name on the job first"); return; }
+    const key = `${job.id}:${kind}`;
+    setAttachingKey(key);
+    try {
+      const ext = file.name.split(".").pop() || "bin";
+      const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("resumes").upload(path, file, { contentType: file.type || undefined });
+      if (upErr) throw upErr;
+
+      const existing = resumeMap.get(`${kind}:${versionName}`);
+      if (existing) {
+        const { error } = await supabase.from("resumes").update({
+          file_path: path, file_name: file.name, source_type: "file",
+        }).eq("id", existing.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("resumes").insert({
+          user_id: user.id, name: versionName, kind, source_type: "file",
+          file_path: path, file_name: file.name,
+        });
+        if (error) throw error;
+      }
+      await qc.invalidateQueries({ queryKey: ["resumes"] });
+      await qc.invalidateQueries({ queryKey: ["resumes-full"] });
+      toast.success(`${kind === "resume" ? "Resume" : "Cover letter"} attached`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setAttachingKey(null);
+    }
   };
 
   const updateStatus = useMutation({
@@ -290,10 +328,16 @@ function Dashboard() {
                       <td className="px-4 py-3 text-sm text-muted-foreground">{format(new Date(j.applied_date), "MMM d, yyyy")}</td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">{j.source ?? "—"}</td>
                       <td className="px-4 py-3 text-sm">
-                        <DocCell doc={resume} fallbackName={j.resume_version} onOpen={openFile} />
+                        <DocCell doc={resume} fallbackName={j.resume_version} onOpen={openFile}
+                          onAttach={(file) => attachDoc({ job: j, kind: "resume", file })}
+                          uploading={attachingKey === `${j.id}:resume`}
+                          canAttach={!!j.resume_version} />
                       </td>
                       <td className="px-4 py-3 text-sm">
-                        <DocCell doc={cover} fallbackName={j.cover_letter_version} onOpen={openFile} />
+                        <DocCell doc={cover} fallbackName={j.cover_letter_version} onOpen={openFile}
+                          onAttach={(file) => attachDoc({ job: j, kind: "cover_letter", file })}
+                          uploading={attachingKey === `${j.id}:cover_letter`}
+                          canAttach={!!j.cover_letter_version} />
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
@@ -438,16 +482,59 @@ function EmptyState({ text }: { text: string }) {
   return <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">{text}</div>;
 }
 
-function DocCell({ doc, fallbackName, onOpen }: { doc: ResumeRow | null | undefined; fallbackName: string | null; onOpen: (path: string, fileName?: string | null) => void }) {
+function DocCell({ doc, fallbackName, onOpen, onAttach, uploading, canAttach }: {
+  doc: ResumeRow | null | undefined;
+  fallbackName: string | null;
+  onOpen: (path: string, fileName?: string | null) => void;
+  onAttach: (file: File) => void;
+  uploading: boolean;
+  canAttach: boolean;
+}) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const triggerPick = () => inputRef.current?.click();
+  const onPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (f) onAttach(f);
+  };
+
   if (doc?.file_path) {
     return (
-      <button onClick={() => onOpen(doc.file_path!, doc.file_name)} className="inline-flex items-center gap-1 text-primary hover:underline">
-        <FileText className="h-3.5 w-3.5" /> <span className="truncate max-w-[180px]">{doc.file_name ?? doc.name}</span>
-      </button>
+      <div className="flex items-center gap-1">
+        <button onClick={() => onOpen(doc.file_path!, doc.file_name)} className="inline-flex items-center gap-1 text-primary hover:underline">
+          <FileText className="h-3.5 w-3.5" /> <span className="truncate max-w-[180px]">{doc.file_name ?? doc.name}</span>
+        </button>
+        {canAttach && (
+          <>
+            <button onClick={triggerPick} disabled={uploading} title="Replace file" className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50">
+              <Upload className="h-3 w-3" />
+            </button>
+            <input ref={inputRef} type="file" accept=".pdf,.doc,.docx,.txt,.md,.rtf" className="hidden" onChange={onPick} />
+          </>
+        )}
+      </div>
     );
   }
   if (fallbackName) {
-    return <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><FileText className="h-3 w-3 opacity-50" /> {fallbackName}</span>;
+    return (
+      <div className="flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><FileText className="h-3 w-3 opacity-50" /> {fallbackName}</span>
+        <button onClick={triggerPick} disabled={uploading} className="inline-flex items-center gap-1 rounded border border-dashed border-primary/50 px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/5 disabled:opacity-50">
+          <Upload className="h-3 w-3" /> {uploading ? "Uploading…" : "Attach file"}
+        </button>
+        <input ref={inputRef} type="file" accept=".pdf,.doc,.docx,.txt,.md,.rtf" className="hidden" onChange={onPick} />
+      </div>
+    );
+  }
+  if (canAttach) {
+    return (
+      <>
+        <button onClick={triggerPick} disabled={uploading} className="inline-flex items-center gap-1 rounded border border-dashed border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:border-primary/50 hover:text-primary disabled:opacity-50">
+          <Upload className="h-3 w-3" /> {uploading ? "Uploading…" : "Attach"}
+        </button>
+        <input ref={inputRef} type="file" accept=".pdf,.doc,.docx,.txt,.md,.rtf" className="hidden" onChange={onPick} />
+      </>
+    );
   }
   return <span className="text-muted-foreground">—</span>;
 }
