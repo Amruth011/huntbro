@@ -113,8 +113,8 @@ function Dashboard() {
         if (error) throw error;
       }
       if (!currentVersion?.trim()) {
-        const field = kind === "resume" ? "resume_version" : "cover_letter_version";
-        const { error } = await supabase.from("jobs").update({ [field]: versionName }).eq("id", job.id);
+        const patch = kind === "resume" ? { resume_version: versionName } : { cover_letter_version: versionName };
+        const { error } = await supabase.from("jobs").update(patch).eq("id", job.id);
         if (error) throw error;
       }
       await qc.invalidateQueries({ queryKey: ["resumes"] });
