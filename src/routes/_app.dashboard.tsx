@@ -121,6 +121,7 @@ function Dashboard() {
           file_path: path, file_name: file.name,
         }).select("id").single();
         if (error) throw error;
+        if (!inserted) throw new Error("Upload saved, but the file record was not returned. Please try again.");
         docId = inserted.id;
       }
       const patch = kind === "resume"

@@ -106,6 +106,7 @@ export function JobForm({
         file_name: file.name,
       }).select("id,name").single();
       if (insErr) throw insErr;
+      if (!doc) throw new Error("Upload saved, but the file record was not returned. Please try again.");
       const field = kind === "resume" ? "resume_version" : "cover_letter_version";
       const idField = kind === "resume" ? "resume_id" : "cover_letter_id";
       set(field, name);
