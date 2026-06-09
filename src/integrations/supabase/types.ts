@@ -66,6 +66,7 @@ export type Database = {
           expected_ctc: number | null
           id: string
           job_type: string | null
+          legacy_owner_email: string | null
           level: string | null
           location: string | null
           notes: string | null
@@ -88,6 +89,7 @@ export type Database = {
           expected_ctc?: number | null
           id?: string
           job_type?: string | null
+          legacy_owner_email?: string | null
           level?: string | null
           location?: string | null
           notes?: string | null
@@ -110,6 +112,7 @@ export type Database = {
           expected_ctc?: number | null
           id?: string
           job_type?: string | null
+          legacy_owner_email?: string | null
           level?: string | null
           location?: string | null
           notes?: string | null
@@ -150,6 +153,7 @@ export type Database = {
           file_path: string | null
           id: string
           kind: string
+          legacy_owner_email: string | null
           link_url: string | null
           name: string
           notes: string | null
@@ -163,6 +167,7 @@ export type Database = {
           file_path?: string | null
           id?: string
           kind?: string
+          legacy_owner_email?: string | null
           link_url?: string | null
           name: string
           notes?: string | null
@@ -176,6 +181,7 @@ export type Database = {
           file_path?: string | null
           id?: string
           kind?: string
+          legacy_owner_email?: string | null
           link_url?: string | null
           name?: string
           notes?: string | null
@@ -189,6 +195,7 @@ export type Database = {
           company: string | null
           created_at: string
           id: string
+          legacy_owner_email: string | null
           notes: string | null
           reminder_at: string | null
           title: string
@@ -200,6 +207,7 @@ export type Database = {
           company?: string | null
           created_at?: string
           id?: string
+          legacy_owner_email?: string | null
           notes?: string | null
           reminder_at?: string | null
           title: string
@@ -211,6 +219,7 @@ export type Database = {
           company?: string | null
           created_at?: string
           id?: string
+          legacy_owner_email?: string | null
           notes?: string | null
           reminder_at?: string | null
           title?: string
