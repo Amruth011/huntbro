@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Bookmark, ExternalLink, Trash2, Bell, Plus } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/saved")({
@@ -28,8 +29,37 @@ type SavedJob = {
   url: string | null;
   notes: string | null;
   reminder_at: string | null;
+  status: SavedStatus;
   created_at: string;
 };
+
+type SavedStatus = "Saved" | "Expired" | "Applied";
+
+type SavedForm = {
+  title: string;
+  company: string;
+  url: string;
+  notes: string;
+  reminderAt: string;
+  status: SavedStatus;
+};
+
+const SAVED_STATUSES: SavedStatus[] = ["Saved", "Expired", "Applied"];
+
+const emptySavedForm = (): SavedForm => ({ title: "", company: "", url: "", notes: "", reminderAt: "", status: "Saved" });
+
+function toLocalInputValue(value: string | null): string {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function statusTone(status: SavedStatus): string {
+  if (status === "Applied") return "border-primary/40 bg-primary/10 text-primary";
+  if (status === "Expired") return "border-destructive/40 bg-destructive/10 text-destructive";
+  return "border-border bg-accent text-accent-foreground";
+}
 
 function normalizeUrl(u: string): string {
   const t = u.trim();
@@ -41,11 +71,12 @@ function normalizeUrl(u: string): string {
 function SavedJobs() {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [title, setTitle] = useState("");
-  const [company, setCompany] = useState("");
-  const [url, setUrl] = useState("");
-  const [notes, setNotes] = useState("");
-  const [reminderAt, setReminderAt] = useState("");
+  const [form, setForm] = useState<SavedForm>(() => emptySavedForm());
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<SavedForm>(() => emptySavedForm());
+
+  const setAdd = <K extends keyof SavedForm>(key: K, value: SavedForm[K]) => setForm((prev) => ({ ...prev, [key]: value }));
+  const setEdit = <K extends keyof SavedForm>(key: K, value: SavedForm[K]) => setEditForm((prev) => ({ ...prev, [key]: value }));
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["saved_jobs", user?.id],
@@ -63,20 +94,21 @@ function SavedJobs() {
   const addItem = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Not signed in");
-      if (!title.trim()) throw new Error("Title or job name is required");
+      if (!form.title.trim()) throw new Error("Title or job name is required");
       const { error } = await supabase.from("saved_jobs").insert({
         user_id: user.id,
-        title: title.trim(),
-        company: company.trim() || null,
-        url: url.trim() ? normalizeUrl(url) : null,
-        notes: notes.trim() || null,
-        reminder_at: reminderAt ? new Date(reminderAt).toISOString() : null,
+        title: form.title.trim(),
+        company: form.company.trim() || null,
+        url: form.url.trim() ? normalizeUrl(form.url) : null,
+        notes: form.notes.trim() || null,
+        reminder_at: form.reminderAt ? new Date(form.reminderAt).toISOString() : null,
+        status: form.status,
       });
       if (error) throw error;
     },
     onSuccess: () => {
       toast.success("Saved");
-      setTitle(""); setCompany(""); setUrl(""); setNotes(""); setReminderAt("");
+      setForm(emptySavedForm());
       qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -92,6 +124,48 @@ function SavedJobs() {
       qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
     },
   });
+
+  const updateItem = useMutation({
+    mutationFn: async ({ id, values }: { id: string; values: SavedForm }) => {
+      if (!values.title.trim()) throw new Error("Title or job name is required");
+      const { error } = await supabase.from("saved_jobs").update({
+        title: values.title.trim(),
+        company: values.company.trim() || null,
+        url: values.url.trim() ? normalizeUrl(values.url) : null,
+        notes: values.notes.trim() || null,
+        reminder_at: values.reminderAt ? new Date(values.reminderAt).toISOString() : null,
+        status: values.status,
+      }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Updated");
+      setEditingId(null);
+      qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: SavedStatus }) => {
+      const { error } = await supabase.from("saved_jobs").update({ status }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const startEdit = (item: SavedJob) => {
+    setEditingId(item.id);
+    setEditForm({
+      title: item.title,
+      company: item.company ?? "",
+      url: item.url ?? "",
+      notes: item.notes ?? "",
+      reminderAt: toLocalInputValue(item.reminder_at),
+      status: item.status ?? "Saved",
+    });
+  };
 
   const now = Date.now();
   const dueReminders = items.filter(
