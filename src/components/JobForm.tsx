@@ -95,17 +95,19 @@ export function JobForm({
       const { error: upErr } = await supabase.storage.from("resumes").upload(path, file);
       if (upErr) throw upErr;
       const name = file.name.replace(/\.[^.]+$/, "");
-      const { error: insErr } = await supabase.from("resumes").insert({
+      const { data: doc, error: insErr } = await supabase.from("resumes").insert({
         user_id: user.id,
         name,
         kind,
         source_type: "file",
         file_path: path,
         file_name: file.name,
-      });
+      }).select("id,name").single();
       if (insErr) throw insErr;
       const field = kind === "resume" ? "resume_version" : "cover_letter_version";
+      const idField = kind === "resume" ? "resume_id" : "cover_letter_id";
       set(field, name);
+      set(idField, doc.id);
       setAttached((p) => ({ ...p, [kind]: { name, fileName: file.name } }));
       // Refresh resumes list everywhere so it appears in Selects + Dashboard immediately
       await qc.invalidateQueries({ queryKey: ["resumes"] });
@@ -170,7 +172,11 @@ export function JobForm({
         <Field label="Resume version used">
           <div className="space-y-1.5">
             {resumeOptions.length > 0 ? (
-              <Select value={f.resume_version || "_none"} onValueChange={(v) => set("resume_version", v === "_none" ? "" : v)}>
+              <Select value={f.resume_id || "_none"} onValueChange={(v) => {
+                const selected = resumeOptions.find((option) => option.id === v);
+                set("resume_id", v === "_none" ? "" : v);
+                set("resume_version", selected?.name ?? "");
+              }}>
                 <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="_none">—</SelectItem>
@@ -186,7 +192,11 @@ export function JobForm({
         <Field label="Cover letter used">
           <div className="space-y-1.5">
             {coverLetterOptions.length > 0 ? (
-              <Select value={f.cover_letter_version || "_none"} onValueChange={(v) => set("cover_letter_version", v === "_none" ? "" : v)}>
+              <Select value={f.cover_letter_id || "_none"} onValueChange={(v) => {
+                const selected = coverLetterOptions.find((option) => option.id === v);
+                set("cover_letter_id", v === "_none" ? "" : v);
+                set("cover_letter_version", selected?.name ?? "");
+              }}>
                 <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="_none">—</SelectItem>
