@@ -262,6 +262,7 @@ function Dashboard() {
                     <th className="px-4 py-3 text-left font-medium">Applied</th>
                     <th className="px-4 py-3 text-left font-medium">Source</th>
                     <th className="px-4 py-3 text-left font-medium">Resume</th>
+                    <th className="px-4 py-3 text-left font-medium">Cover letter</th>
                     <th className="px-4 py-3"></th>
                   </tr>
                 </thead>
@@ -289,20 +290,10 @@ function Dashboard() {
                       <td className="px-4 py-3 text-sm text-muted-foreground">{format(new Date(j.applied_date), "MMM d, yyyy")}</td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">{j.source ?? "—"}</td>
                       <td className="px-4 py-3 text-sm">
-                        <div className="flex flex-col gap-0.5">
-                          {resume?.file_path ? (
-                            <button onClick={() => openFile(resume.file_path!, resume.file_name)} className="inline-flex items-center gap-1 text-primary hover:underline">
-                              <FileText className="h-3.5 w-3.5" /> {resume.file_name ?? resume.name}
-                            </button>
-                          ) : j.resume_version ? (
-                            <span className="text-muted-foreground text-xs">{j.resume_version}</span>
-                          ) : <span className="text-muted-foreground">—</span>}
-                          {cover?.file_path && (
-                            <button onClick={() => openFile(cover.file_path!, cover.file_name)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary hover:underline">
-                              <FileText className="h-3 w-3" /> {cover.file_name ?? cover.name}
-                            </button>
-                          )}
-                        </div>
+                        <DocCell doc={resume} fallbackName={j.resume_version} onOpen={openFile} />
+                      </td>
+                      <td className="px-4 py-3 text-sm">
+                        <DocCell doc={cover} fallbackName={j.cover_letter_version} onOpen={openFile} />
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
@@ -445,6 +436,20 @@ function BoardColumn({ status, jobs, onDragStart, onDrop, isDragOver }: { status
 
 function EmptyState({ text }: { text: string }) {
   return <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">{text}</div>;
+}
+
+function DocCell({ doc, fallbackName, onOpen }: { doc: ResumeRow | null | undefined; fallbackName: string | null; onOpen: (path: string, fileName?: string | null) => void }) {
+  if (doc?.file_path) {
+    return (
+      <button onClick={() => onOpen(doc.file_path!, doc.file_name)} className="inline-flex items-center gap-1 text-primary hover:underline">
+        <FileText className="h-3.5 w-3.5" /> <span className="truncate max-w-[180px]">{doc.file_name ?? doc.name}</span>
+      </button>
+    );
+  }
+  if (fallbackName) {
+    return <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><FileText className="h-3 w-3 opacity-50" /> {fallbackName}</span>;
+  }
+  return <span className="text-muted-foreground">—</span>;
 }
 
 function HeroStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {

@@ -51,6 +51,7 @@ function NewJob() {
       source: f.source || null,
       level: f.level || null,
       ctc_currency: f.ctc_currency || null,
+      ctc_period: f.ctc_period || "Annual",
       expected_ctc: f.expected_ctc ? Number(f.expected_ctc) : null,
       offered_ctc: f.offered_ctc ? Number(f.offered_ctc) : null,
     });

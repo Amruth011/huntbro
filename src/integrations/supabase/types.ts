@@ -62,6 +62,7 @@ export type Database = {
           cover_letter_version: string | null
           created_at: string
           ctc_currency: string | null
+          ctc_period: string
           expected_ctc: number | null
           id: string
           job_type: string | null
@@ -83,6 +84,7 @@ export type Database = {
           cover_letter_version?: string | null
           created_at?: string
           ctc_currency?: string | null
+          ctc_period?: string
           expected_ctc?: number | null
           id?: string
           job_type?: string | null
@@ -104,6 +106,7 @@ export type Database = {
           cover_letter_version?: string | null
           created_at?: string
           ctc_currency?: string | null
+          ctc_period?: string
           expected_ctc?: number | null
           id?: string
           job_type?: string | null
