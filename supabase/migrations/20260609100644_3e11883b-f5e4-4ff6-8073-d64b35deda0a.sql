@@ -1,0 +1,1 @@
+ALTER TABLE public.jobs ADD COLUMN IF NOT EXISTS ctc_period text NOT NULL DEFAULT 'Annual';
