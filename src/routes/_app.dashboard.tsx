@@ -1,0 +1,457 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { STATUSES, type Job, type Status } from "@/lib/jobs-shared";
+import { StatusBadge } from "@/components/StatusBadge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { PlusCircle, Search, ExternalLink, Trash2, Pencil, Sparkles, FileText, Target, TrendingUp, Lightbulb, ChevronRight, ChevronLeft, CalendarDays, Bell, Clock } from "lucide-react";
+import { useState, useMemo } from "react";
+import { toast } from "sonner";
+import { format, differenceInCalendarDays, startOfDay, startOfWeek, startOfMonth, isAfter } from "date-fns";
+
+type ResumeRow = { id: string; name: string; kind: string; file_path: string | null; file_name: string | null };
+
+export const Route = createFileRoute("/_app/dashboard")({
+  head: () => ({ meta: [{ title: "Dashboard — Huntbro" }, { name: "description", content: "Track all your job applications." }] }),
+  component: Dashboard,
+});
+
+const TIPS = [
+  { title: "Tailor every resume", body: "Match keywords from the job description. Most companies use ATS filters before a human sees your resume." },
+  { title: "Follow up in 5–7 days", body: "If you haven't heard back, send a short, polite email reiterating your interest and fit." },
+  { title: "Track your applications", body: "Use notes to record what you sent, when, and any recruiter names. Memory fades fast." },
+  { title: "Prep stories, not answers", body: "Have 3–4 STAR-format stories ready. Adapt them to questions rather than memorizing scripts." },
+  { title: "Leverage referrals", body: "A warm intro increases response rates dramatically. Ask your network before clicking apply." },
+  { title: "Apply before Tuesday noon", body: "Applications submitted early in the week get reviewed faster than Friday afternoon dumps." },
+  { title: "Research the interviewer", body: "Spend 5 minutes on LinkedIn before the call. Mention a shared interest to build rapport instantly." },
+  { title: "Send a thank-you note", body: "Email within 24 hours of an interview. It keeps you top of mind and shows professionalism." },
+];
+
+const FOLLOWUP_DAYS = 5;
+const STALE_DAYS = 10;
+
+function Dashboard() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [view, setView] = useState<"table" | "board" | "reminders">("table");
+  const [tipIndex, setTipIndex] = useState(0);
+  const [dragId, setDragId] = useState<string | null>(null);
+
+  const { data: jobs = [], isLoading } = useQuery({
+    queryKey: ["jobs", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("jobs")
+        .select("*")
+        .order("applied_date", { ascending: false });
+      if (error) throw error;
+      return data as Job[];
+    },
+    enabled: !!user,
+  });
+
+  const { data: resumes = [] } = useQuery({
+    queryKey: ["resumes", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("resumes")
+        .select("id,name,kind,file_path,file_name");
+      if (error) throw error;
+      return data as ResumeRow[];
+    },
+    enabled: !!user,
+  });
+
+  const resumeMap = useMemo(() => {
+    const m = new Map<string, ResumeRow>();
+    for (const r of resumes) m.set(`${r.kind}:${r.name}`, r);
+    return m;
+  }, [resumes]);
+
+  const openFile = async (path: string, fileName?: string | null) => {
+    const { data, error } = await supabase.storage.from("resumes").createSignedUrl(path, 300, fileName ? { download: false } : undefined);
+    if (error || !data) { toast.error("Couldn't open file"); return; }
+    window.open(data.signedUrl, "_blank", "noopener");
+  };
+
+  const updateStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await supabase.from("jobs").update({ status }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
+  });
+
+  const del = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("jobs").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+      toast.success("Job removed");
+    },
+  });
+
+  const filtered = useMemo(() => {
+    return jobs.filter((j) => {
+      if (statusFilter !== "all" && j.status !== statusFilter) return false;
+      if (search) {
+        const s = search.toLowerCase();
+        return j.role.toLowerCase().includes(s) || j.company.toLowerCase().includes(s);
+      }
+      return true;
+    });
+  }, [jobs, search, statusFilter]);
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { total: jobs.length };
+    for (const s of STATUSES) c[s] = 0;
+    for (const j of jobs) c[j.status] = (c[j.status] ?? 0) + 1;
+    return c;
+  }, [jobs]);
+
+  const cadence = useMemo(() => {
+    const now = new Date();
+    const dayStart = startOfDay(now);
+    const weekStart = startOfWeek(now, { weekStartsOn: 1 });
+    const monthStart = startOfMonth(now);
+    let day = 0, week = 0, month = 0;
+    for (const j of jobs) {
+      const d = new Date(j.applied_date);
+      if (isAfter(d, dayStart) || +d === +dayStart) day++;
+      if (isAfter(d, weekStart) || +d === +weekStart) week++;
+      if (isAfter(d, monthStart) || +d === +monthStart) month++;
+    }
+    return { day, week, month };
+  }, [jobs]);
+
+  const followUps = useMemo(() => {
+    const today = new Date();
+    return jobs
+      .map((j) => ({ j, days: differenceInCalendarDays(today, new Date(j.applied_date)) }))
+      .filter(({ j, days }) => (j.status === "Applied" || j.status === "Screening") && days >= FOLLOWUP_DAYS)
+      .sort((a, b) => b.days - a.days);
+  }, [jobs]);
+
+  const heroMsg = useMemo(() => {
+    const total = jobs.length;
+    const active = (counts.Applied ?? 0) + (counts.Screening ?? 0) + (counts.Interview ?? 0);
+    const offers = counts.Offer ?? 0;
+    if (offers > 0) return { title: `${offers} offer${offers === 1 ? "" : "s"} on the table 🎉`, sub: "Negotiate boldly — you earned this seat." };
+    if ((counts.Interview ?? 0) > 0) return { title: "Interviews in motion", sub: "Prep one story per role. You're closer than yesterday." };
+    if (active >= 5) return { title: "Momentum is building", sub: `${active} live conversations. Keep the funnel full.` };
+    if (total > 0) return { title: "Every application is a rep", sub: "Consistency beats intensity. Add today's hunt." };
+    return { title: "Your hunt starts here", sub: "Track every shot. Spot what works. Land the role." };
+  }, [jobs.length, counts]);
+
+  const onDropToStatus = (status: Status) => {
+    if (!dragId) return;
+    const job = jobs.find((j) => j.id === dragId);
+    setDragId(null);
+    if (!job || job.status === status) return;
+    updateStatus.mutate({ id: dragId, status });
+  };
+
+  return (
+    <div className="space-y-6 pb-20 md:pb-0">
+      {/* Hero */}
+      <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/10 via-card to-accent/10 p-6 md:p-8">
+        <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
+        <div className="absolute -bottom-12 -left-8 h-40 w-40 rounded-full bg-accent/20 blur-3xl" />
+        <div className="relative flex flex-wrap items-start justify-between gap-6">
+          <div className="max-w-xl">
+            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-background/60 px-2.5 py-0.5 text-xs font-medium text-muted-foreground backdrop-blur">
+              <Sparkles className="h-3 w-3 text-primary" /> Huntbro
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{heroMsg.title}</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground md:text-base">{heroMsg.sub}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link to="/jobs/new"><Button size="sm"><PlusCircle className="mr-1.5 h-4 w-4" /> Add job</Button></Link>
+              <Link to="/analytics"><Button size="sm" variant="outline"><TrendingUp className="mr-1.5 h-4 w-4" /> View analytics</Button></Link>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-3 text-center">
+            <HeroStat icon={<Target className="h-4 w-4" />} label="Total" value={counts.total} />
+            <HeroStat icon={<Sparkles className="h-4 w-4" />} label="Active" value={(counts.Applied ?? 0) + (counts.Screening ?? 0) + (counts.Interview ?? 0)} />
+            <HeroStat icon={<TrendingUp className="h-4 w-4" />} label="Offers" value={counts.Offer ?? 0} />
+          </div>
+        </div>
+      </div>
+
+      {/* Cadence strip */}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <CadenceCard label="Applied today" value={cadence.day} hint="Aim for 2–5 quality apps." />
+        <CadenceCard label="This week" value={cadence.week} hint="20+ apps keeps the funnel hot." />
+        <CadenceCard label="This month" value={cadence.month} hint="Track trends and double down." />
+      </div>
+
+      {/* Stat strip */}
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+        <StatCard label="Total" value={counts.total} />
+        {STATUSES.map((s) => <StatCard key={s} label={s} value={counts[s] ?? 0} status={s} />)}
+      </div>
+
+      {/* Tips */}
+      <div className="rounded-xl border border-border bg-card/60 p-4">
+        <div className="flex items-start gap-3">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10">
+            <Lightbulb className="h-4 w-4 text-primary" />
+          </div>
+          <div className="flex-1">
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium">{TIPS[tipIndex].title}</span>
+              <div className="flex items-center gap-1">
+                <button onClick={() => setTipIndex((i) => (i - 1 + TIPS.length) % TIPS.length)} className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <span className="text-xs text-muted-foreground">{tipIndex + 1}/{TIPS.length}</span>
+                <button onClick={() => setTipIndex((i) => (i + 1) % TIPS.length)} className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+            <p className="mt-1 text-sm text-muted-foreground">{TIPS[tipIndex].body}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input placeholder="Search role or company..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" />
+        </div>
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <Tabs value={view} onValueChange={(v) => setView(v as "table" | "board" | "reminders")}>
+        <TabsList>
+          <TabsTrigger value="table">Table</TabsTrigger>
+          <TabsTrigger value="board">Kanban</TabsTrigger>
+          <TabsTrigger value="reminders" className="gap-1.5">
+            <Bell className="h-3.5 w-3.5" /> Reminders
+            {followUps.length > 0 && (
+              <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">{followUps.length}</span>
+            )}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="table" className="mt-4">
+          {isLoading ? <EmptyState text="Loading…" /> : filtered.length === 0 ? (
+            <EmptyState text="No applications yet. Add your first one." />
+          ) : (
+            <div className="overflow-hidden rounded-xl border border-border">
+              <table className="w-full">
+                <thead className="bg-card text-xs uppercase text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-3 text-left font-medium">Company</th>
+                    <th className="px-4 py-3 text-left font-medium">Role</th>
+                    <th className="px-4 py-3 text-left font-medium">Status</th>
+                    <th className="px-4 py-3 text-left font-medium">Applied</th>
+                    <th className="px-4 py-3 text-left font-medium">Source</th>
+                    <th className="px-4 py-3 text-left font-medium">Resume</th>
+                    <th className="px-4 py-3"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((j) => {
+                    const resume = j.resume_version ? resumeMap.get(`resume:${j.resume_version}`) : null;
+                    const cover = j.cover_letter_version ? resumeMap.get(`cover_letter:${j.cover_letter_version}`) : null;
+                    return (
+                    <tr key={j.id} className="border-t border-border hover:bg-card/50">
+                      <td className="px-4 py-3 font-medium">{j.company}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {j.role}
+                        {j.location && <span className="ml-2 text-xs">· {j.location}</span>}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Select value={j.status} onValueChange={(v) => updateStatus.mutate({ id: j.id, status: v })}>
+                          <SelectTrigger className="h-7 w-auto border-0 bg-transparent p-0 hover:bg-transparent [&>svg]:hidden">
+                            <StatusBadge status={j.status} />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{format(new Date(j.applied_date), "MMM d, yyyy")}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{j.source ?? "—"}</td>
+                      <td className="px-4 py-3 text-sm">
+                        <div className="flex flex-col gap-0.5">
+                          {resume?.file_path ? (
+                            <button onClick={() => openFile(resume.file_path!, resume.file_name)} className="inline-flex items-center gap-1 text-primary hover:underline">
+                              <FileText className="h-3.5 w-3.5" /> {resume.file_name ?? resume.name}
+                            </button>
+                          ) : j.resume_version ? (
+                            <span className="text-muted-foreground text-xs">{j.resume_version}</span>
+                          ) : <span className="text-muted-foreground">—</span>}
+                          {cover?.file_path && (
+                            <button onClick={() => openFile(cover.file_path!, cover.file_name)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary hover:underline">
+                              <FileText className="h-3 w-3" /> {cover.file_name ?? cover.name}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex justify-end gap-1">
+                          {j.url && (
+                            <Button asChild variant="ghost" size="icon" className="h-8 w-8">
+                              <a href={j.url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a>
+                            </Button>
+                          )}
+                          <Button asChild variant="ghost" size="icon" className="h-8 w-8">
+                            <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="h-3.5 w-3.5" /></Link>
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete this job?")) del.mutate(j.id); }}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );})}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="board" className="mt-4">
+          <p className="mb-3 text-xs text-muted-foreground">Drag a card between columns to update its status.</p>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {STATUSES.map((status) => (
+              <BoardColumn
+                key={status}
+                status={status}
+                jobs={filtered.filter((j) => j.status === status)}
+                onDragStart={(id) => setDragId(id)}
+                onDrop={() => onDropToStatus(status)}
+                isDragOver={!!dragId}
+              />
+            ))}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="reminders" className="mt-4">
+          {followUps.length === 0 ? (
+            <EmptyState text="No follow-ups due. You're on top of it." />
+          ) : (
+            <div className="space-y-2">
+              {followUps.map(({ j, days }) => {
+                const stale = days >= STALE_DAYS;
+                return (
+                  <div key={j.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
+                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${stale ? "bg-destructive/15 text-destructive" : "bg-primary/10 text-primary"}`}>
+                      <Clock className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-[200px]">
+                      <div className="font-medium">{j.company} · <span className="text-muted-foreground font-normal">{j.role}</span></div>
+                      <div className="text-xs text-muted-foreground">
+                        Applied {format(new Date(j.applied_date), "MMM d")} · {days} days ago · <StatusBadge status={j.status} />
+                      </div>
+                    </div>
+                    <div className="text-xs text-muted-foreground italic">
+                      {stale ? "Stale — send a nudge or mark Ghosted" : "Time to follow up"}
+                    </div>
+                    <div className="flex gap-1.5">
+                      {j.url && (
+                        <Button asChild size="sm" variant="outline"><a href={j.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-3.5 w-3.5" /> Job</a></Button>
+                      )}
+                      <Button asChild size="sm" variant="outline"><Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="mr-1 h-3.5 w-3.5" /> Open</Link></Button>
+                      <Button size="sm" variant="ghost" onClick={() => updateStatus.mutate({ id: j.id, status: "Ghosted" })}>Ghosted</Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function CadenceCard({ label, value, hint }: { label: string; value: number; hint: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <CalendarDays className="h-3.5 w-3.5" /> {label}
+      </div>
+      <div className="mt-1 flex items-baseline gap-2">
+        <div className="text-3xl font-semibold">{value}</div>
+        <div className="text-xs text-muted-foreground">apps</div>
+      </div>
+      <div className="mt-1 text-xs text-muted-foreground">{hint}</div>
+    </div>
+  );
+}
+
+function StatCard({ label, value, status }: { label: string; value: number; status?: Status }) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-3">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="mt-1 text-2xl font-semibold" style={status ? { color: `var(--status-${status.toLowerCase()})` } : undefined}>
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function BoardColumn({ status, jobs, onDragStart, onDrop, isDragOver }: { status: Status; jobs: Job[]; onDragStart: (id: string) => void; onDrop: () => void; isDragOver: boolean }) {
+  const [over, setOver] = useState(false);
+  return (
+    <div
+      className={`rounded-xl border bg-card/40 p-3 transition-colors ${over && isDragOver ? "border-primary bg-primary/5" : "border-border"}`}
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={() => { setOver(false); onDrop(); }}
+    >
+      <div className="mb-3 flex items-center justify-between">
+        <StatusBadge status={status} />
+        <span className="text-xs text-muted-foreground">{jobs.length}</span>
+      </div>
+      <div className="space-y-2">
+        {jobs.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">Drop here</div>
+        ) : jobs.map((j) => (
+          <div
+            key={j.id}
+            draggable
+            onDragStart={() => onDragStart(j.id)}
+            className="cursor-grab active:cursor-grabbing rounded-lg border border-border bg-background p-3 hover:border-primary/50"
+          >
+            <Link to="/jobs/$id" params={{ id: j.id }} className="block">
+              <div className="font-medium">{j.company}</div>
+              <div className="text-sm text-muted-foreground">{j.role}</div>
+              <div className="mt-1 text-xs text-muted-foreground">{format(new Date(j.applied_date), "MMM d")}</div>
+            </Link>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ text }: { text: string }) {
+  return <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">{text}</div>;
+}
+
+function HeroStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+  return (
+    <div className="min-w-[72px] rounded-xl border border-border bg-background/60 px-3 py-2 backdrop-blur">
+      <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground">{icon}{label}</div>
+      <div className="mt-0.5 text-xl font-semibold">{value}</div>
+    </div>
+  );
+}

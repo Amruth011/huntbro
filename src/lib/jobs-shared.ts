@@ -1,0 +1,50 @@
+export const STATUSES = ["Applied", "Screening", "Interview", "Offer", "Rejected", "Ghosted"] as const;
+export type Status = (typeof STATUSES)[number];
+
+export const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Internship"] as const;
+export const SOURCES = ["LinkedIn", "Naukri", "Indeed", "Company Site", "Referral", "Other"] as const;
+
+export const statusVar: Record<Status, string> = {
+  Applied: "var(--status-applied)",
+  Screening: "var(--status-screening)",
+  Interview: "var(--status-interview)",
+  Offer: "var(--status-offer)",
+  Rejected: "var(--status-rejected)",
+  Ghosted: "var(--status-ghosted)",
+};
+
+export type Job = {
+  id: string;
+  user_id: string;
+  role: string;
+  company: string;
+  location: string | null;
+  job_type: string | null;
+  url: string | null;
+  status: string;
+  applied_date: string;
+  resume_version: string | null;
+  cover_letter_version: string | null;
+  notes: string | null;
+  source: string | null;
+  level: string | null;
+  ctc_currency: string | null;
+  expected_ctc: number | null;
+  offered_ctc: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type JobEvent = {
+  id: string;
+  user_id: string;
+  job_id: string;
+  kind: string;
+  title: string;
+  body: string | null;
+  occurred_at: string;
+  created_at: string;
+};
+
+export const EVENT_KINDS = ["email", "call", "interview", "offer", "rejection", "note"] as const;
+

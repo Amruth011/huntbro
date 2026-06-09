@@ -1,0 +1,197 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { JobForm, type JobFormData } from "@/components/JobForm";
+import { toast } from "sonner";
+import type { Job, JobEvent } from "@/lib/jobs-shared";
+import { EVENT_KINDS } from "@/lib/jobs-shared";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Mail, Phone, Users, Trophy, XCircle, StickyNote, Trash2, Plus } from "lucide-react";
+import { format } from "date-fns";
+
+export const Route = createFileRoute("/_app/jobs/$id")({
+  head: () => ({ meta: [{ title: "Job timeline — Huntbro" }, { name: "description", content: "Edit and track every interaction for this job application." }] }),
+  component: EditJob,
+});
+
+const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  email: Mail, call: Phone, interview: Users, offer: Trophy, rejection: XCircle, note: StickyNote,
+};
+
+function EditJob() {
+  const { id } = Route.useParams();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+
+  const { data: docs = [] } = useQuery({
+    queryKey: ["resumes", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("resumes").select("id,name,kind").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as { id: string; name: string; kind: string }[];
+    },
+    enabled: !!user,
+  });
+  const resumes = docs.filter((d) => d.kind === "resume");
+  const coverLetters = docs.filter((d) => d.kind === "cover_letter");
+
+  const { data: job, isLoading } = useQuery({
+    queryKey: ["job", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("jobs").select("*").eq("id", id).single();
+      if (error) throw error;
+      return data as Job;
+    },
+    enabled: !!user,
+  });
+
+  const { data: events = [] } = useQuery({
+    queryKey: ["job_events", id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("job_events").select("*").eq("job_id", id).order("occurred_at", { ascending: false });
+      if (error) throw error;
+      return data as JobEvent[];
+    },
+    enabled: !!user,
+  });
+
+  const addEvent = useMutation({
+    mutationFn: async (e: { kind: string; title: string; body: string; occurred_at: string }) => {
+      if (!user) throw new Error("Not signed in");
+      const { error } = await supabase.from("job_events").insert({
+        user_id: user.id, job_id: id, kind: e.kind, title: e.title,
+        body: e.body || null, occurred_at: new Date(e.occurred_at).toISOString(),
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["job_events", id] }); toast.success("Event logged"); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const delEvent = useMutation({
+    mutationFn: async (eid: string) => {
+      const { error } = await supabase.from("job_events").delete().eq("id", eid);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["job_events", id] }),
+  });
+
+  if (isLoading) return <div className="text-muted-foreground">Loading…</div>;
+  if (!job) return <div className="text-muted-foreground">Not found</div>;
+
+  const initial: JobFormData = {
+    role: job.role,
+    company: job.company,
+    location: job.location ?? "",
+    job_type: job.job_type ?? "",
+    url: job.url ?? "",
+    status: job.status,
+    applied_date: job.applied_date,
+    resume_version: job.resume_version ?? "",
+    cover_letter_version: job.cover_letter_version ?? "",
+    notes: job.notes ?? "",
+    source: job.source ?? "",
+    level: job.level ?? "",
+    ctc_currency: job.ctc_currency ?? "USD",
+    expected_ctc: job.expected_ctc != null ? String(job.expected_ctc) : "",
+    offered_ctc: job.offered_ctc != null ? String(job.offered_ctc) : "",
+  };
+
+  const save = async (f: JobFormData) => {
+    const { error } = await supabase
+      .from("jobs")
+      .update({
+        role: f.role, company: f.company,
+        location: f.location || null, job_type: f.job_type || null,
+        url: f.url || null, status: f.status, applied_date: f.applied_date,
+        resume_version: f.resume_version || null, cover_letter_version: f.cover_letter_version || null,
+        notes: f.notes || null, source: f.source || null,
+        level: f.level || null, ctc_currency: f.ctc_currency || null,
+        expected_ctc: f.expected_ctc ? Number(f.expected_ctc) : null,
+        offered_ctc: f.offered_ctc ? Number(f.offered_ctc) : null,
+      })
+      .eq("id", id);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Updated");
+    navigate({ to: "/dashboard" });
+  };
+
+  return (
+    <div className="space-y-6 pb-20 md:pb-0">
+      <div>
+        <h1 className="text-2xl font-semibold">{job.company} · {job.role}</h1>
+        <p className="text-sm text-muted-foreground">Edit details and log every interaction for the full story.</p>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card p-5">
+        <JobForm initial={initial} onSubmit={save} submitLabel="Update job" resumes={resumes} coverLetters={coverLetters} />
+      </div>
+
+      <Timeline events={events} onAdd={(e) => addEvent.mutate(e)} onDelete={(eid) => delEvent.mutate(eid)} />
+    </div>
+  );
+}
+
+function Timeline({ events, onAdd, onDelete }: { events: JobEvent[]; onAdd: (e: { kind: string; title: string; body: string; occurred_at: string }) => void; onDelete: (id: string) => void }) {
+  const [kind, setKind] = useState<string>("email");
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const [when, setWhen] = useState(() => new Date().toISOString().slice(0, 16));
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    onAdd({ kind, title: title.trim(), body, occurred_at: when });
+    setTitle(""); setBody("");
+  };
+
+  return (
+    <section className="rounded-xl border border-border bg-card p-5">
+      <h2 className="text-lg font-semibold">Timeline</h2>
+      <p className="text-sm text-muted-foreground">Log emails, calls, interviews and notes with timestamps.</p>
+
+      <form onSubmit={submit} className="mt-4 grid gap-3 md:grid-cols-[140px_180px_1fr_auto]">
+        <Select value={kind} onValueChange={setKind}>
+          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {EVENT_KINDS.map((k) => <SelectItem key={k} value={k}>{k}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} required />
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What happened?" maxLength={200} required />
+        <Button type="submit"><Plus className="mr-1 h-4 w-4" />Add</Button>
+        <Textarea className="md:col-span-4" rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Details (optional)" maxLength={2000} />
+      </form>
+
+      <ul className="mt-6 space-y-3">
+        {events.length === 0 && <li className="text-sm text-muted-foreground">No events yet.</li>}
+        {events.map((ev) => {
+          const Icon = ICONS[ev.kind] ?? StickyNote;
+          return (
+            <li key={ev.id} className="flex gap-3 rounded-lg border border-border p-3">
+              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground">
+                <Icon className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="truncate text-sm font-medium">{ev.title}</div>
+                  <button onClick={() => onDelete(ev.id)} className="text-muted-foreground hover:text-destructive" aria-label="Delete">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="text-xs text-muted-foreground">{ev.kind} · {format(new Date(ev.occurred_at), "PP p")}</div>
+                {ev.body && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{ev.body}</p>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

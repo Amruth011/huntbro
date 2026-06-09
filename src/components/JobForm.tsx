@@ -1,0 +1,267 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { STATUSES, JOB_TYPES, SOURCES } from "@/lib/jobs-shared";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { toast } from "sonner";
+import { Upload, Loader2, Paperclip } from "lucide-react";
+
+export type JobFormData = {
+  role: string;
+  company: string;
+  location: string;
+  job_type: string;
+  url: string;
+  status: string;
+  applied_date: string;
+  resume_version: string;
+  cover_letter_version: string;
+  notes: string;
+  source: string;
+  level: string;
+  ctc_currency: string;
+  expected_ctc: string;
+  offered_ctc: string;
+};
+
+export const emptyJob = (): JobFormData => ({
+  role: "",
+  company: "",
+  location: "",
+  job_type: "",
+  url: "",
+  status: "Applied",
+  applied_date: new Date().toISOString().slice(0, 10),
+  resume_version: "",
+  cover_letter_version: "",
+  notes: "",
+  source: "",
+  level: "",
+  ctc_currency: "USD",
+  expected_ctc: "",
+  offered_ctc: "",
+});
+
+export const LEVELS = ["Intern", "Junior", "Mid", "Senior", "Staff", "Principal", "Lead", "Manager", "Director"] as const;
+export const CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD", "SGD", "AED"] as const;
+
+export function JobForm({
+  initial,
+  onSubmit,
+  submitLabel = "Save",
+  resumes = [],
+  coverLetters = [],
+}: {
+  initial: JobFormData;
+  onSubmit: (data: JobFormData) => void | Promise<void>;
+  submitLabel?: string;
+  resumes?: { id: string; name: string }[];
+  coverLetters?: { id: string; name: string }[];
+}) {
+  const { user } = useAuth();
+  const [f, setF] = useState<JobFormData>(initial);
+  const [uploading, setUploading] = useState<"resume" | "cover_letter" | null>(null);
+  const [attached, setAttached] = useState<{ resume?: string; cover_letter?: string }>({});
+  const set = <K extends keyof JobFormData>(k: K, v: JobFormData[K]) => setF((p) => ({ ...p, [k]: v }));
+
+  const handleUpload = async (kind: "resume" | "cover_letter", file: File) => {
+    if (!user) return;
+    setUploading(kind);
+    try {
+      const ext = file.name.split(".").pop() || "bin";
+      const path = `${user.id}/${kind}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("resumes").upload(path, file);
+      if (upErr) throw upErr;
+      const name = file.name.replace(/\.[^.]+$/, "");
+      const { error: insErr } = await supabase.from("resumes").insert({
+        user_id: user.id,
+        name,
+        kind,
+        source_type: "file",
+        file_path: path,
+        file_name: file.name,
+      });
+      if (insErr) throw insErr;
+      if (kind === "resume") set("resume_version", name);
+      else set("cover_letter_version", name);
+      setAttached((p) => ({ ...p, [kind]: file.name }));
+      toast.success(`${kind === "resume" ? "Resume" : "Cover letter"} uploaded`);
+    } catch (err: any) {
+      toast.error(err.message || "Upload failed");
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  return (
+    <form
+      className="space-y-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(f);
+      }}
+    >
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label="Job role / title" required>
+          <Input value={f.role} onChange={(e) => set("role", e.target.value)} required maxLength={200} />
+        </Field>
+        <Field label="Company" required>
+          <Input value={f.company} onChange={(e) => set("company", e.target.value)} required maxLength={200} />
+        </Field>
+        <Field label="Location">
+          <Input value={f.location} onChange={(e) => set("location", e.target.value)} maxLength={200} />
+        </Field>
+        <Field label="Job type">
+          <Select value={f.job_type || "_none"} onValueChange={(v) => set("job_type", v === "_none" ? "" : v)}>
+            <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_none">—</SelectItem>
+              {JOB_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Job URL">
+          <Input type="url" value={f.url} onChange={(e) => set("url", e.target.value)} maxLength={2000} placeholder="https://..." />
+        </Field>
+        <Field label="Status">
+          <Select value={f.status} onValueChange={(v) => set("status", v)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Applied date">
+          <Input type="date" value={f.applied_date} onChange={(e) => set("applied_date", e.target.value)} required />
+        </Field>
+        <Field label="Source">
+          <Select value={f.source || "_none"} onValueChange={(v) => set("source", v === "_none" ? "" : v)}>
+            <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_none">—</SelectItem>
+              {SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Resume version used">
+          <div className="space-y-1.5">
+            {resumes.length > 0 ? (
+              <Select value={f.resume_version || "_none"} onValueChange={(v) => set("resume_version", v === "_none" ? "" : v)}>
+                <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="_none">—</SelectItem>
+                  {resumes.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input value={f.resume_version} onChange={(e) => set("resume_version", e.target.value)} placeholder="e.g. Frontend v3" maxLength={100} />
+            )}
+            <UploadRow kind="resume" uploading={uploading} attached={attached.resume} onFile={(file) => handleUpload("resume", file)} />
+          </div>
+        </Field>
+        <Field label="Cover letter used">
+          <div className="space-y-1.5">
+            {coverLetters.length > 0 ? (
+              <Select value={f.cover_letter_version || "_none"} onValueChange={(v) => set("cover_letter_version", v === "_none" ? "" : v)}>
+                <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="_none">—</SelectItem>
+                  {coverLetters.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input value={f.cover_letter_version} onChange={(e) => set("cover_letter_version", e.target.value)} placeholder="e.g. SaaS cover v1" maxLength={100} />
+            )}
+            <UploadRow kind="cover_letter" uploading={uploading} attached={attached.cover_letter} onFile={(file) => handleUpload("cover_letter", file)} />
+          </div>
+        </Field>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-4">
+        <Field label="Level">
+          <Select value={f.level || "_none"} onValueChange={(v) => set("level", v === "_none" ? "" : v)}>
+            <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_none">—</SelectItem>
+              {LEVELS.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Currency">
+          <Select value={f.ctc_currency || "USD"} onValueChange={(v) => set("ctc_currency", v)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {CURRENCIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Expected CTC (annual)">
+          <Input type="number" min="0" step="1000" value={f.expected_ctc} onChange={(e) => set("expected_ctc", e.target.value)} placeholder="e.g. 120000" />
+        </Field>
+        <Field label="Offered CTC (annual)">
+          <Input type="number" min="0" step="1000" value={f.offered_ctc} onChange={(e) => set("offered_ctc", e.target.value)} placeholder="e.g. 135000" />
+        </Field>
+      </div>
+
+      <Field label="Notes">
+        <Textarea rows={4} value={f.notes} onChange={(e) => set("notes", e.target.value)} maxLength={5000} />
+      </Field>
+
+
+      <div className="flex justify-end">
+        <Button type="submit">{submitLabel}</Button>
+      </div>
+    </form>
+  );
+}
+
+function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <Label>{label} {required && <span className="text-destructive">*</span>}</Label>
+      {children}
+    </div>
+  );
+}
+
+function UploadRow({
+  kind,
+  uploading,
+  attached,
+  onFile,
+}: {
+  kind: "resume" | "cover_letter";
+  uploading: "resume" | "cover_letter" | null;
+  attached?: string;
+  onFile: (file: File) => void;
+}) {
+  const busy = uploading === kind;
+  return (
+    <div className="flex items-center gap-2">
+      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium hover:bg-accent">
+        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+        {busy ? "Uploading…" : "Attach file"}
+        <input
+          type="file"
+          className="hidden"
+          accept=".pdf,.doc,.docx,.txt,.rtf,.odt"
+          disabled={busy}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) onFile(file);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      {attached && (
+        <span className="inline-flex items-center gap-1 truncate text-xs text-muted-foreground">
+          <Paperclip className="h-3 w-3" /> {attached}
+        </span>
+      )}
+    </div>
+  );
+}

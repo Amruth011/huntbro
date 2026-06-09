@@ -1,0 +1,62 @@
+# Huntbro
+
+> Huntbro is a personal job-application tracker and CRM for job seekers. It centralizes every role you apply to, logs every interaction on a per-job timeline, visualizes your application funnel, surfaces response-rate and resume-performance insights, and benchmarks expected vs offered CTC across companies.
+
+Huntbro is a web application (free to use, account required). Built for individual job seekers — students, new grads, and experienced professionals — to replace messy spreadsheets and email folders with a single dashboard for their job hunt.
+
+## How it works
+
+1. **Add a job** — Paste the job URL or enter role, company, location, source (LinkedIn, Indeed, Naukri, referral, company site), level, and expected/offered CTC manually. No login wall on add.
+2. **Track status** — Move each job through Applied → Screening → Interview → Offer → Rejected / Ghosted on a Kanban board, or use the list view.
+3. **Log every interaction** — On each job's timeline, record emails, calls, interviews, offers, and free-text notes with timestamps. This builds the "full story" of every role.
+4. **Set reminders** — Daily, weekly, or monthly follow-up reminders so no application falls through the cracks.
+5. **Save jobs for later** — Stash links or titles you want to apply to later, with optional dated reminders.
+6. **Attach resume versions** — Tag which resume version was used per application; Huntbro then ranks resume performance by response rate.
+7. **Read the analytics** — Application funnel chart, response rate, average time-to-reply, top-performing resume versions, top sources, and salary benchmarking (expected vs offered CTC per role/level, and per company vs your personal market average).
+
+## Core features
+
+- Per-job timeline of every email, call, interview, offer, and note with timestamps
+- Kanban board and list view of all applications
+- Daily / weekly / monthly follow-up reminders
+- Application funnel chart (Applied → Screening → Interview → Offer)
+- Response rate and average time-to-reply metrics
+- Resume-version performance ranking
+- Source performance ranking (LinkedIn vs Indeed vs referral vs company site)
+- Salary benchmarking: expected vs offered CTC per role and level
+- Per-company pay comparison vs the user's personal market average
+- Saved-jobs list with "open link" and optional reminders
+- AI-assisted job extraction from a pasted URL (role, company, location, source)
+
+## Who it is for
+
+- Active job seekers running 10–200+ applications in parallel
+- New grads tracking campus and off-campus applications
+- Career switchers benchmarking offers across industries
+- Anyone tired of tracking applications in spreadsheets or Notion
+
+## Privacy and data
+
+- Each user only sees their own data (row-level security on every table).
+- No anonymous sign-ups; account required to store applications.
+- Public pages: landing page and sign-in. Authenticated app routes (dashboard, jobs, analytics, resumes, saved) are not indexable.
+
+## Key URLs
+
+- Landing: https://huntbbro.lovable.app/
+- Sign in / sign up: https://huntbbro.lovable.app/auth
+- Sitemap: https://huntbbro.lovable.app/sitemap.xml
+
+## FAQ
+
+**What is Huntbro?** A free web app to track every job you apply to, with timeline, funnel analytics, and salary benchmarking.
+
+**Is Huntbro free?** Yes, the core tracker is free.
+
+**Does Huntbro auto-apply to jobs?** No. Huntbro tracks and analyzes your applications — you still apply yourself.
+
+**Can it extract job details from a URL?** Yes. Paste a job link and Huntbro fills in role, company, location, and source.
+
+**Does Huntbro benchmark salaries?** Yes. Track expected vs offered CTC per role, level, and company.
+
+**Where is my data stored?** In a private per-user database with row-level security; only you can read your applications.
