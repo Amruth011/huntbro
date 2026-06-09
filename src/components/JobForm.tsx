@@ -66,6 +66,7 @@ export function JobForm({
   coverLetters?: { id: string; name: string }[];
 }) {
   const { user } = useAuth();
+  const qc = useQueryClient();
   const [f, setF] = useState<JobFormData>(initial);
   const [uploading, setUploading] = useState<"resume" | "cover_letter" | null>(null);
   const [attached, setAttached] = useState<{ resume?: string; cover_letter?: string }>({});
@@ -92,6 +93,8 @@ export function JobForm({
       if (kind === "resume") set("resume_version", name);
       else set("cover_letter_version", name);
       setAttached((p) => ({ ...p, [kind]: file.name }));
+      // Refresh resumes list everywhere so it appears in Selects + Dashboard immediately
+      await qc.invalidateQueries({ queryKey: ["resumes"] });
       toast.success(`${kind === "resume" ? "Resume" : "Cover letter"} uploaded`);
     } catch (err: any) {
       toast.error(err.message || "Upload failed");
