@@ -1,8 +1,21 @@
 export const STATUSES = ["Applied", "Screening", "Interview", "Offer", "Rejected", "Ghosted"] as const;
 export type Status = (typeof STATUSES)[number];
 
-export const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Internship"] as const;
-export const SOURCES = ["LinkedIn", "Naukri", "Indeed", "Company Site", "Referral", "Other"] as const;
+export const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Internship", "Training"] as const;
+export const SOURCES = [
+  "LinkedIn Easy Apply",
+  "LinkedIn → Company Site",
+  "LinkedIn",
+  "Naukri",
+  "Indeed",
+  "Company Site",
+  "Campus / College",
+  "Institute / Training",
+  "Referral",
+  "Other",
+] as const;
+export const CTC_PERIODS = ["Annual", "Monthly", "Stipend"] as const;
+export type CtcPeriod = (typeof CTC_PERIODS)[number];
 
 export const statusVar: Record<Status, string> = {
   Applied: "var(--status-applied)",
