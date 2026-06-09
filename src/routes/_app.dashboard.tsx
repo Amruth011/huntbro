@@ -311,7 +311,7 @@ function Dashboard() {
                     <th className="px-4 py-3 text-left font-medium">Source</th>
                     <th className="px-4 py-3 text-left font-medium">Resume</th>
                     <th className="px-4 py-3 text-left font-medium">Cover letter</th>
-                    <th className="px-4 py-3"></th>
+                    <th className="px-4 py-3 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -356,8 +356,8 @@ function Dashboard() {
                               <a href={j.url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a>
                             </Button>
                           )}
-                          <Button asChild variant="ghost" size="icon" className="h-8 w-8">
-                            <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="h-3.5 w-3.5" /></Link>
+                          <Button asChild variant="outline" size="sm" className="h-8">
+                            <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="mr-1 h-3.5 w-3.5" /> Edit</Link>
                           </Button>
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete this job?")) del.mutate(j.id); }}>
                             <Trash2 className="h-3.5 w-3.5" />
