@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PlusCircle, Search, ExternalLink, Trash2, Pencil, Sparkles, FileText, Target, TrendingUp, Lightbulb, ChevronRight, ChevronLeft, CalendarDays, Bell, Clock } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { format, differenceInCalendarDays, startOfDay, startOfWeek, startOfMonth, isAfter } from "date-fns";
 
@@ -49,7 +49,8 @@ function Dashboard() {
       const { data, error } = await supabase
         .from("jobs")
         .select("*")
-        .order("applied_date", { ascending: false });
+        .order("applied_date", { ascending: false })
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data as Job[];
     },
