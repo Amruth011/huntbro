@@ -81,6 +81,43 @@ function Dashboard() {
     window.open(data.signedUrl, "_blank", "noopener");
   };
 
+  const [attachingKey, setAttachingKey] = useState<string | null>(null);
+
+  const attachDoc = async ({ job, kind, file }: { job: Job; kind: "resume" | "cover_letter"; file: File }) => {
+    if (!user) return;
+    const versionName = kind === "resume" ? job.resume_version : job.cover_letter_version;
+    if (!versionName) { toast.error("Set a version name on the job first"); return; }
+    const key = `${job.id}:${kind}`;
+    setAttachingKey(key);
+    try {
+      const ext = file.name.split(".").pop() || "bin";
+      const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("resumes").upload(path, file, { contentType: file.type || undefined });
+      if (upErr) throw upErr;
+
+      const existing = resumeMap.get(`${kind}:${versionName}`);
+      if (existing) {
+        const { error } = await supabase.from("resumes").update({
+          file_path: path, file_name: file.name, source_type: "file",
+        }).eq("id", existing.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("resumes").insert({
+          user_id: user.id, name: versionName, kind, source_type: "file",
+          file_path: path, file_name: file.name,
+        });
+        if (error) throw error;
+      }
+      await qc.invalidateQueries({ queryKey: ["resumes"] });
+      await qc.invalidateQueries({ queryKey: ["resumes-full"] });
+      toast.success(`${kind === "resume" ? "Resume" : "Cover letter"} attached`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setAttachingKey(null);
+    }
+  };
+
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const { error } = await supabase.from("jobs").update({ status }).eq("id", id);
