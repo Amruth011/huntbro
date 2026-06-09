@@ -69,8 +69,11 @@ export function JobForm({
   const qc = useQueryClient();
   const [f, setF] = useState<JobFormData>(initial);
   const [uploading, setUploading] = useState<"resume" | "cover_letter" | null>(null);
-  const [attached, setAttached] = useState<{ resume?: string; cover_letter?: string }>({});
+  const [attached, setAttached] = useState<{ resume?: { name: string; fileName: string }; cover_letter?: { name: string; fileName: string } }>({});
   const set = <K extends keyof JobFormData>(k: K, v: JobFormData[K]) => setF((p) => ({ ...p, [k]: v }));
+
+  const resumeOptions = ensureCurrentOption(resumes, f.resume_version);
+  const coverLetterOptions = ensureCurrentOption(coverLetters, f.cover_letter_version);
 
   const handleUpload = async (kind: "resume" | "cover_letter", file: File) => {
     if (!user) return;
@@ -90,9 +93,9 @@ export function JobForm({
         file_name: file.name,
       });
       if (insErr) throw insErr;
-      if (kind === "resume") set("resume_version", name);
-      else set("cover_letter_version", name);
-      setAttached((p) => ({ ...p, [kind]: file.name }));
+      const field = kind === "resume" ? "resume_version" : "cover_letter_version";
+      set(field, name);
+      setAttached((p) => ({ ...p, [kind]: { name, fileName: file.name } }));
       // Refresh resumes list everywhere so it appears in Selects + Dashboard immediately
       await qc.invalidateQueries({ queryKey: ["resumes"] });
       toast.success(`${kind === "resume" ? "Resume" : "Cover letter"} uploaded`);
@@ -155,34 +158,34 @@ export function JobForm({
         </Field>
         <Field label="Resume version used">
           <div className="space-y-1.5">
-            {resumes.length > 0 ? (
+            {resumeOptions.length > 0 ? (
               <Select value={f.resume_version || "_none"} onValueChange={(v) => set("resume_version", v === "_none" ? "" : v)}>
                 <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="_none">—</SelectItem>
-                  {resumes.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
+                  {resumeOptions.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             ) : (
               <Input value={f.resume_version} onChange={(e) => set("resume_version", e.target.value)} placeholder="e.g. Frontend v3" maxLength={100} />
             )}
-            <UploadRow kind="resume" uploading={uploading} attached={attached.resume} onFile={(file) => handleUpload("resume", file)} />
+            <UploadRow kind="resume" uploading={uploading} attached={attached.resume?.fileName} onFile={(file) => handleUpload("resume", file)} />
           </div>
         </Field>
         <Field label="Cover letter used">
           <div className="space-y-1.5">
-            {coverLetters.length > 0 ? (
+            {coverLetterOptions.length > 0 ? (
               <Select value={f.cover_letter_version || "_none"} onValueChange={(v) => set("cover_letter_version", v === "_none" ? "" : v)}>
                 <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="_none">—</SelectItem>
-                  {coverLetters.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
+                  {coverLetterOptions.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             ) : (
               <Input value={f.cover_letter_version} onChange={(e) => set("cover_letter_version", e.target.value)} placeholder="e.g. SaaS cover v1" maxLength={100} />
             )}
-            <UploadRow kind="cover_letter" uploading={uploading} attached={attached.cover_letter} onFile={(file) => handleUpload("cover_letter", file)} />
+            <UploadRow kind="cover_letter" uploading={uploading} attached={attached.cover_letter?.fileName} onFile={(file) => handleUpload("cover_letter", file)} />
           </div>
         </Field>
       </div>
@@ -227,7 +230,7 @@ export function JobForm({
 
 
       <div className="flex justify-end">
-        <Button type="submit">{submitLabel}</Button>
+        <Button type="submit" disabled={!!uploading}>{uploading ? "Uploading…" : submitLabel}</Button>
       </div>
     </form>
   );
