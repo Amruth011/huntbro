@@ -327,8 +327,8 @@ function Dashboard() {
                 </thead>
                 <tbody>
                   {filtered.map((j) => {
-                    const resume = j.resume_version ? resumeMap.get(`resume:${j.resume_version}`) : null;
-                    const cover = j.cover_letter_version ? resumeMap.get(`cover_letter:${j.cover_letter_version}`) : null;
+                    const resume = getDoc("resume", j.resume_id, j.resume_version);
+                    const cover = getDoc("cover_letter", j.cover_letter_id, j.cover_letter_version);
                     return (
                     <tr key={j.id} className="border-t border-border hover:bg-card/50">
                       <td className="px-4 py-3 font-medium">{j.company}</td>
