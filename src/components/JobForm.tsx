@@ -52,6 +52,13 @@ export const emptyJob = (): JobFormData => ({
 export const LEVELS = ["Intern", "Junior", "Mid", "Senior", "Staff", "Principal", "Lead", "Manager", "Director"] as const;
 export const CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD", "SGD", "AED"] as const;
 
+type DocOption = { id: string; name: string };
+
+function ensureCurrentOption(options: DocOption[], current: string): DocOption[] {
+  if (!current || options.some((option) => option.name === current)) return options;
+  return [{ id: `current-${current}`, name: current }, ...options];
+}
+
 export function JobForm({
   initial,
   onSubmit,
