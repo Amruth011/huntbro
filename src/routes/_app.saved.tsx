@@ -201,23 +201,32 @@ function SavedJobs() {
         <div className="grid gap-3 md:grid-cols-2">
           <div>
             <Label>Job title / name *</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Senior Frontend Engineer" />
+            <Input value={form.title} onChange={(e) => setAdd("title", e.target.value)} placeholder="Senior Frontend Engineer" />
           </div>
           <div>
             <Label>Company</Label>
-            <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Inc." />
+            <Input value={form.company} onChange={(e) => setAdd("company", e.target.value)} placeholder="Acme Inc." />
           </div>
           <div className="md:col-span-2">
             <Label>Job URL (optional)</Label>
-            <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://company.com/careers/123" />
+            <Input value={form.url} onChange={(e) => setAdd("url", e.target.value)} placeholder="https://company.com/careers/123" />
           </div>
           <div className="md:col-span-2">
             <Label>Notes</Label>
-            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Why you want this role…" />
+            <Textarea value={form.notes} onChange={(e) => setAdd("notes", e.target.value)} placeholder="Why you want this role…" />
           </div>
           <div>
             <Label>Remind me on</Label>
-            <Input type="datetime-local" value={reminderAt} onChange={(e) => setReminderAt(e.target.value)} />
+            <Input type="datetime-local" value={form.reminderAt} onChange={(e) => setAdd("reminderAt", e.target.value)} />
+          </div>
+          <div>
+            <Label>Status</Label>
+            <Select value={form.status} onValueChange={(value) => setAdd("status", value as SavedStatus)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {SAVED_STATUSES.map((status) => <SelectItem key={status} value={status}>{status}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
         </div>
         <div className="mt-4">
@@ -236,33 +245,88 @@ function SavedJobs() {
         )}
         {items.map((it) => {
           const due = it.reminder_at && new Date(it.reminder_at).getTime() <= now;
+          const isEditing = editingId === it.id;
           return (
             <div key={it.id} className="rounded-xl border border-border bg-card p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="font-medium">{it.title}</div>
-                  {it.company && <div className="text-sm text-muted-foreground">{it.company}</div>}
-                  {it.notes && <div className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap">{it.notes}</div>}
-                  {it.reminder_at && (
-                    <div className={`mt-2 inline-flex items-center gap-1 text-xs ${due ? "text-primary" : "text-muted-foreground"}`}>
-                      <Bell className="h-3 w-3" />
-                      Reminder: {new Date(it.reminder_at).toLocaleString()}
+              {isEditing ? (
+                <div className="space-y-3">
+                  <div className="grid gap-3 md:grid-cols-2">
+                    <div>
+                      <Label>Job title / name *</Label>
+                      <Input value={editForm.title} onChange={(e) => setEdit("title", e.target.value)} />
                     </div>
-                  )}
-                </div>
-                <div className="flex shrink-0 gap-2">
-                  {it.url && (
-                    <Button asChild variant="outline" size="sm">
-                      <a href={it.url} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="h-4 w-4" /> Open link
-                      </a>
+                    <div>
+                      <Label>Company</Label>
+                      <Input value={editForm.company} onChange={(e) => setEdit("company", e.target.value)} />
+                    </div>
+                    <div className="md:col-span-2">
+                      <Label>Job URL</Label>
+                      <Input value={editForm.url} onChange={(e) => setEdit("url", e.target.value)} />
+                    </div>
+                    <div>
+                      <Label>Remind me on</Label>
+                      <Input type="datetime-local" value={editForm.reminderAt} onChange={(e) => setEdit("reminderAt", e.target.value)} />
+                    </div>
+                    <div>
+                      <Label>Status</Label>
+                      <Select value={editForm.status} onValueChange={(value) => setEdit("status", value as SavedStatus)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {SAVED_STATUSES.map((status) => <SelectItem key={status} value={status}>{status}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="md:col-span-2">
+                      <Label>Notes</Label>
+                      <Textarea value={editForm.notes} onChange={(e) => setEdit("notes", e.target.value)} />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button variant="outline" size="sm" onClick={() => setEditingId(null)}><X className="h-4 w-4" /> Cancel</Button>
+                    <Button size="sm" onClick={() => updateItem.mutate({ id: it.id, values: editForm })} disabled={updateItem.isPending}>
+                      <Save className="h-4 w-4" /> Save changes
                     </Button>
-                  )}
-                  <Button variant="ghost" size="sm" onClick={() => delItem.mutate(it.id)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="font-medium">{it.title}</div>
+                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusTone(it.status ?? "Saved")}`}>{it.status ?? "Saved"}</span>
+                    </div>
+                    {it.company && <div className="text-sm text-muted-foreground">{it.company}</div>}
+                    {it.notes && <div className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap">{it.notes}</div>}
+                    {it.reminder_at && (
+                      <div className={`mt-2 inline-flex items-center gap-1 text-xs ${due ? "text-primary" : "text-muted-foreground"}`}>
+                        <Bell className="h-3 w-3" />
+                        Reminder: {new Date(it.reminder_at).toLocaleString()}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                    <Select value={it.status ?? "Saved"} onValueChange={(status) => updateStatus.mutate({ id: it.id, status: status as SavedStatus })}>
+                      <SelectTrigger className="h-9 w-[116px]"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {SAVED_STATUSES.map((status) => <SelectItem key={status} value={status}>{status}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    {it.url && (
+                      <Button asChild variant="outline" size="sm">
+                        <a href={it.url} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="h-4 w-4" /> Open link
+                        </a>
+                      </Button>
+                    )}
+                    <Button variant="outline" size="sm" onClick={() => startEdit(it)}>
+                      <Pencil className="h-4 w-4" /> Edit
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => delItem.mutate(it.id)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
