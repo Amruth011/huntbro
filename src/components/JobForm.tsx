@@ -19,7 +19,9 @@ export type JobFormData = {
   url: string;
   status: string;
   applied_date: string;
+  resume_id: string;
   resume_version: string;
+  cover_letter_id: string;
   cover_letter_version: string;
   notes: string;
   source: string;
@@ -38,7 +40,9 @@ export const emptyJob = (): JobFormData => ({
   url: "",
   status: "Applied",
   applied_date: new Date().toISOString().slice(0, 10),
+  resume_id: "",
   resume_version: "",
+  cover_letter_id: "",
   cover_letter_version: "",
   notes: "",
   source: "",
@@ -54,9 +58,9 @@ export const CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD", "SGD", "AED
 
 type DocOption = { id: string; name: string };
 
-function ensureCurrentOption(options: DocOption[], current: string): DocOption[] {
-  if (!current || options.some((option) => option.name === current)) return options;
-  return [{ id: `current-${current}`, name: current }, ...options];
+function ensureCurrentOption(options: DocOption[], currentId: string, currentName: string): DocOption[] {
+  if (!currentName || options.some((option) => option.id === currentId || option.name === currentName)) return options;
+  return [{ id: currentId || `current-${currentName}`, name: currentName }, ...options];
 }
 
 export function JobForm({
@@ -79,8 +83,8 @@ export function JobForm({
   const [attached, setAttached] = useState<{ resume?: { name: string; fileName: string }; cover_letter?: { name: string; fileName: string } }>({});
   const set = <K extends keyof JobFormData>(k: K, v: JobFormData[K]) => setF((p) => ({ ...p, [k]: v }));
 
-  const resumeOptions = ensureCurrentOption(resumes, f.resume_version);
-  const coverLetterOptions = ensureCurrentOption(coverLetters, f.cover_letter_version);
+  const resumeOptions = ensureCurrentOption(resumes, f.resume_id, f.resume_version);
+  const coverLetterOptions = ensureCurrentOption(coverLetters, f.cover_letter_id, f.cover_letter_version);
 
   const handleUpload = async (kind: "resume" | "cover_letter", file: File) => {
     if (!user) return;
