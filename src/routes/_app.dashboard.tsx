@@ -482,16 +482,59 @@ function EmptyState({ text }: { text: string }) {
   return <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">{text}</div>;
 }
 
-function DocCell({ doc, fallbackName, onOpen }: { doc: ResumeRow | null | undefined; fallbackName: string | null; onOpen: (path: string, fileName?: string | null) => void }) {
+function DocCell({ doc, fallbackName, onOpen, onAttach, uploading, canAttach }: {
+  doc: ResumeRow | null | undefined;
+  fallbackName: string | null;
+  onOpen: (path: string, fileName?: string | null) => void;
+  onAttach: (file: File) => void;
+  uploading: boolean;
+  canAttach: boolean;
+}) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const triggerPick = () => inputRef.current?.click();
+  const onPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (f) onAttach(f);
+  };
+
   if (doc?.file_path) {
     return (
-      <button onClick={() => onOpen(doc.file_path!, doc.file_name)} className="inline-flex items-center gap-1 text-primary hover:underline">
-        <FileText className="h-3.5 w-3.5" /> <span className="truncate max-w-[180px]">{doc.file_name ?? doc.name}</span>
-      </button>
+      <div className="flex items-center gap-1">
+        <button onClick={() => onOpen(doc.file_path!, doc.file_name)} className="inline-flex items-center gap-1 text-primary hover:underline">
+          <FileText className="h-3.5 w-3.5" /> <span className="truncate max-w-[180px]">{doc.file_name ?? doc.name}</span>
+        </button>
+        {canAttach && (
+          <>
+            <button onClick={triggerPick} disabled={uploading} title="Replace file" className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50">
+              <Upload className="h-3 w-3" />
+            </button>
+            <input ref={inputRef} type="file" accept=".pdf,.doc,.docx,.txt,.md,.rtf" className="hidden" onChange={onPick} />
+          </>
+        )}
+      </div>
     );
   }
   if (fallbackName) {
-    return <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><FileText className="h-3 w-3 opacity-50" /> {fallbackName}</span>;
+    return (
+      <div className="flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><FileText className="h-3 w-3 opacity-50" /> {fallbackName}</span>
+        <button onClick={triggerPick} disabled={uploading} className="inline-flex items-center gap-1 rounded border border-dashed border-primary/50 px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/5 disabled:opacity-50">
+          <Upload className="h-3 w-3" /> {uploading ? "Uploading…" : "Attach file"}
+        </button>
+        <input ref={inputRef} type="file" accept=".pdf,.doc,.docx,.txt,.md,.rtf" className="hidden" onChange={onPick} />
+      </div>
+    );
+  }
+  if (canAttach) {
+    return (
+      <>
+        <button onClick={triggerPick} disabled={uploading} className="inline-flex items-center gap-1 rounded border border-dashed border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:border-primary/50 hover:text-primary disabled:opacity-50">
+          <Upload className="h-3 w-3" /> {uploading ? "Uploading…" : "Attach"}
+        </button>
+        <input ref={inputRef} type="file" accept=".pdf,.doc,.docx,.txt,.md,.rtf" className="hidden" onChange={onPick} />
+      </>
+    );
   }
   return <span className="text-muted-foreground">—</span>;
 }
