@@ -42,6 +42,7 @@ export type Job = {
   source: string | null;
   level: string | null;
   ctc_currency: string | null;
+  ctc_period: string | null;
   expected_ctc: number | null;
   offered_ctc: number | null;
   created_at: string;
