@@ -217,8 +217,8 @@ export function JobForm({
       // Refresh resumes list everywhere so it appears in Selects + Dashboard immediately
       await qc.invalidateQueries({ queryKey: ["resumes", user.id] });
       toast.success(`${kind === "resume" ? "Resume" : "Cover letter"} uploaded`);
-    } catch (err: any) {
-      toast.error(err.message || "Upload failed");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(null);
     }

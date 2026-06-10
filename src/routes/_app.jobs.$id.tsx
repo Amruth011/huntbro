@@ -163,7 +163,7 @@ function EditJob() {
       expected_ctc_max: f.expected_ctc_max ? Number(f.expected_ctc_max) : null,
       offered_ctc: f.offered_ctc ? Number(f.offered_ctc) : null,
       offered_ctc_max: f.offered_ctc_max ? Number(f.offered_ctc_max) : null,
-    } as any;
+    };
     const { error } = await supabase.from("jobs").update(payload).eq("id", id);
     if (error) {
       toast.error(error.message);
