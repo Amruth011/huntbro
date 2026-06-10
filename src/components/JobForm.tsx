@@ -4,7 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { STATUSES, JOB_TYPES, SOURCES, CTC_PERIODS } from "@/lib/jobs-shared";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -57,7 +63,17 @@ export const emptyJob = (): JobFormData => ({
   offered_ctc_max: "",
 });
 
-export const LEVELS = ["Intern", "Junior", "Mid", "Senior", "Staff", "Principal", "Lead", "Manager", "Director"] as const;
+export const LEVELS = [
+  "Intern",
+  "Junior",
+  "Mid",
+  "Senior",
+  "Staff",
+  "Principal",
+  "Lead",
+  "Manager",
+  "Director",
+] as const;
 export const CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD", "SGD", "AED"] as const;
 
 type DocOption = { id: string; name: string; file_name?: string | null };
@@ -75,11 +91,19 @@ function mergeDocOptions(base: DocOption[], local: DocOption[]) {
   });
 }
 
-function ensureCurrentOption(options: DocOption[], currentId: string, currentName: string): DocOption[] {
+function ensureCurrentOption(
+  options: DocOption[],
+  currentId: string,
+  currentName: string,
+): DocOption[] {
   if (currentId && !options.some((option) => option.id === currentId)) {
     return [{ id: currentId, name: currentName || "Selected file" }, ...options];
   }
-  if (!currentId && currentName && !options.some((option) => option.name === currentName || option.file_name === currentName)) {
+  if (
+    !currentId &&
+    currentName &&
+    !options.some((option) => option.name === currentName || option.file_name === currentName)
+  ) {
     return [{ id: `current:${currentName}`, name: currentName }, ...options];
   }
   return options;
@@ -106,26 +130,55 @@ export function JobForm({
   const qc = useQueryClient();
   const [f, setF] = useState<JobFormData>(initial);
   const [uploading, setUploading] = useState<"resume" | "cover_letter" | null>(null);
-  const [localDocs, setLocalDocs] = useState<{ resume: DocOption[]; cover_letter: DocOption[] }>({ resume: [], cover_letter: [] });
-  const set = <K extends keyof JobFormData>(k: K, v: JobFormData[K]) => setF((p) => ({ ...p, [k]: v }));
+  const [localDocs, setLocalDocs] = useState<{ resume: DocOption[]; cover_letter: DocOption[] }>({
+    resume: [],
+    cover_letter: [],
+  });
+  const set = <K extends keyof JobFormData>(k: K, v: JobFormData[K]) =>
+    setF((p) => ({ ...p, [k]: v }));
 
-  const resumeOptions = ensureCurrentOption(mergeDocOptions(resumes, localDocs.resume), f.resume_id, f.resume_version);
-  const coverLetterOptions = ensureCurrentOption(mergeDocOptions(coverLetters, localDocs.cover_letter), f.cover_letter_id, f.cover_letter_version);
-  const selectedResumeValue = f.resume_id || resumeOptions.find((option) => option.name === f.resume_version || option.file_name === f.resume_version)?.id || "_none";
-  const selectedCoverLetterValue = f.cover_letter_id || coverLetterOptions.find((option) => option.name === f.cover_letter_version || option.file_name === f.cover_letter_version)?.id || "_none";
-  const sourceSelectValue = !f.source ? "_none" : SOURCES.includes(f.source as (typeof SOURCES)[number]) ? f.source : "Other";
+  const resumeOptions = ensureCurrentOption(
+    mergeDocOptions(resumes, localDocs.resume),
+    f.resume_id,
+    f.resume_version,
+  );
+  const coverLetterOptions = ensureCurrentOption(
+    mergeDocOptions(coverLetters, localDocs.cover_letter),
+    f.cover_letter_id,
+    f.cover_letter_version,
+  );
+  const selectedResumeValue =
+    f.resume_id ||
+    resumeOptions.find(
+      (option) => option.name === f.resume_version || option.file_name === f.resume_version,
+    )?.id ||
+    "_none";
+  const selectedCoverLetterValue =
+    f.cover_letter_id ||
+    coverLetterOptions.find(
+      (option) =>
+        option.name === f.cover_letter_version || option.file_name === f.cover_letter_version,
+    )?.id ||
+    "_none";
+  const sourceSelectValue = !f.source
+    ? "_none"
+    : SOURCES.includes(f.source as (typeof SOURCES)[number])
+      ? f.source
+      : "Other";
 
-  const setJobType = (value: string) => setF((p) => ({
-    ...p,
-    job_type: value,
-    ...(value === "Internship" ? { ctc_period: "Monthly", ctc_currency: "INR" } : {}),
-  }));
+  const setJobType = (value: string) =>
+    setF((p) => ({
+      ...p,
+      job_type: value,
+      ...(value === "Internship" ? { ctc_period: "Monthly", ctc_currency: "INR" } : {}),
+    }));
 
-  const setLevel = (value: string) => setF((p) => ({
-    ...p,
-    level: value,
-    ...(value === "Intern" ? { ctc_period: "Monthly", ctc_currency: "INR" } : {}),
-  }));
+  const setLevel = (value: string) =>
+    setF((p) => ({
+      ...p,
+      level: value,
+      ...(value === "Intern" ? { ctc_period: "Monthly", ctc_currency: "INR" } : {}),
+    }));
 
   const handleUpload = async (kind: "resume" | "cover_letter", file: File) => {
     if (!user) return;
@@ -136,22 +189,31 @@ export function JobForm({
       const { error: upErr } = await supabase.storage.from("resumes").upload(path, file);
       if (upErr) throw upErr;
       const name = file.name.replace(/\.[^.]+$/, "");
-      const { data: doc, error: insErr } = await supabase.from("resumes").insert({
-        user_id: user.id,
-        name,
-        kind,
-        source_type: "file",
-        file_path: path,
-        file_name: file.name,
-      }).select("id,name,file_name").single();
+      const { data: doc, error: insErr } = await supabase
+        .from("resumes")
+        .insert({
+          user_id: user.id,
+          name,
+          kind,
+          source_type: "file",
+          file_path: path,
+          file_name: file.name,
+        })
+        .select("id,name,file_name")
+        .single();
       if (insErr) throw insErr;
-      if (!doc) throw new Error("Upload saved, but the file record was not returned. Please try again.");
+      if (!doc)
+        throw new Error("Upload saved, but the file record was not returned. Please try again.");
       const option = { id: doc.id, name: doc.name, file_name: doc.file_name };
-      setF((p) => kind === "resume"
-        ? { ...p, resume_id: doc.id, resume_version: doc.name }
-        : { ...p, cover_letter_id: doc.id, cover_letter_version: doc.name }
+      setF((p) =>
+        kind === "resume"
+          ? { ...p, resume_id: doc.id, resume_version: doc.name }
+          : { ...p, cover_letter_id: doc.id, cover_letter_version: doc.name },
       );
-      setLocalDocs((p) => ({ ...p, [kind]: [option, ...p[kind].filter((existing) => existing.id !== option.id)] }));
+      setLocalDocs((p) => ({
+        ...p,
+        [kind]: [option, ...p[kind].filter((existing) => existing.id !== option.id)],
+      }));
       // Refresh resumes list everywhere so it appears in Selects + Dashboard immediately
       await qc.invalidateQueries({ queryKey: ["resumes", user.id] });
       toast.success(`${kind === "resume" ? "Resume" : "Cover letter"} uploaded`);
@@ -172,149 +234,318 @@ export function JobForm({
     >
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Job role / title" required>
-          <Input value={f.role} onChange={(e) => set("role", e.target.value)} required maxLength={200} />
+          <Input
+            value={f.role}
+            onChange={(e) => set("role", e.target.value)}
+            required
+            maxLength={200}
+          />
         </Field>
         <Field label="Company" required>
-          <Input value={f.company} onChange={(e) => set("company", e.target.value)} required maxLength={200} />
+          <Input
+            value={f.company}
+            onChange={(e) => set("company", e.target.value)}
+            required
+            maxLength={200}
+          />
         </Field>
         <Field label="Location">
-          <Input value={f.location} onChange={(e) => set("location", e.target.value)} maxLength={200} />
+          <Input
+            value={f.location}
+            onChange={(e) => set("location", e.target.value)}
+            maxLength={200}
+          />
         </Field>
         <Field label="Job type">
-          <Select value={f.job_type || "_none"} onValueChange={(v) => setJobType(v === "_none" ? "" : v)}>
-            <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+          <Select
+            value={f.job_type || "_none"}
+            onValueChange={(v) => setJobType(v === "_none" ? "" : v)}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select..." />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="_none">—</SelectItem>
-              {JOB_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+              {JOB_TYPES.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {t}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>
         <Field label="Job URL">
-          <Input type="url" value={f.url} onChange={(e) => set("url", e.target.value)} maxLength={2000} placeholder="https://..." />
+          <Input
+            type="url"
+            value={f.url}
+            onChange={(e) => set("url", e.target.value)}
+            maxLength={2000}
+            placeholder="https://..."
+          />
         </Field>
         <Field label="Status">
           <Select value={f.status} onValueChange={(v) => set("status", v)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
-              {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              {STATUSES.map((s) => (
+                <SelectItem key={s} value={s}>
+                  {s}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>
         <Field label="Applied date">
-          <Input type="date" value={f.applied_date} onChange={(e) => set("applied_date", e.target.value)} required />
+          <Input
+            type="date"
+            value={f.applied_date}
+            onChange={(e) => set("applied_date", e.target.value)}
+            required
+          />
         </Field>
         <Field label="Source">
           <div className="space-y-1.5">
-            <Select value={sourceSelectValue} onValueChange={(v) => set("source", v === "_none" ? "" : v)}>
-              <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+            <Select
+              value={sourceSelectValue}
+              onValueChange={(v) => set("source", v === "_none" ? "" : v)}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select..." />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="_none">—</SelectItem>
-                {SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                {SOURCES.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             {sourceSelectValue === "Other" && (
-              <Input value={SOURCES.includes(f.source as (typeof SOURCES)[number]) ? "" : f.source} onChange={(e) => set("source", e.target.value)} placeholder="Instagram, WhatsApp group, Telegram group…" maxLength={120} />
+              <Input
+                value={SOURCES.includes(f.source as (typeof SOURCES)[number]) ? "" : f.source}
+                onChange={(e) => set("source", e.target.value)}
+                placeholder="Instagram, WhatsApp group, Telegram group…"
+                maxLength={120}
+              />
             )}
           </div>
         </Field>
         <Field label="Resume version used">
           <div className="space-y-1.5">
             {resumeOptions.length > 0 ? (
-              <Select value={selectedResumeValue} onValueChange={(v) => {
-                const selected = resumeOptions.find((option) => option.id === v);
-                set("resume_id", v === "_none" || isSyntheticOption(v) ? "" : v);
-                set("resume_version", selected?.name ?? "");
-              }}>
-                <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+              <Select
+                value={selectedResumeValue}
+                onValueChange={(v) => {
+                  const selected = resumeOptions.find((option) => option.id === v);
+                  set("resume_id", v === "_none" || isSyntheticOption(v) ? "" : v);
+                  set("resume_version", selected?.name ?? "");
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select..." />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="_none">—</SelectItem>
-                  {resumeOptions.map((r) => <SelectItem key={r.id} value={r.id}>{displayDocName(r)}</SelectItem>)}
+                  {resumeOptions.map((r) => (
+                    <SelectItem key={r.id} value={r.id}>
+                      {displayDocName(r)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             ) : (
-              <Input value={f.resume_version} onChange={(e) => { set("resume_id", ""); set("resume_version", e.target.value); }} placeholder="e.g. Frontend v3" maxLength={100} />
+              <Input
+                value={f.resume_version}
+                onChange={(e) => {
+                  set("resume_id", "");
+                  set("resume_version", e.target.value);
+                }}
+                placeholder="e.g. Frontend v3"
+                maxLength={100}
+              />
             )}
-            <UploadRow kind="resume" uploading={uploading} attached={resumeOptions.find((option) => option.id === selectedResumeValue)?.file_name ?? undefined} onFile={(file) => handleUpload("resume", file)} />
+            <UploadRow
+              kind="resume"
+              uploading={uploading}
+              attached={
+                resumeOptions.find((option) => option.id === selectedResumeValue)?.file_name ??
+                undefined
+              }
+              onFile={(file) => handleUpload("resume", file)}
+            />
           </div>
         </Field>
         <Field label="Cover letter used">
           <div className="space-y-1.5">
             {coverLetterOptions.length > 0 ? (
-              <Select value={selectedCoverLetterValue} onValueChange={(v) => {
-                const selected = coverLetterOptions.find((option) => option.id === v);
-                set("cover_letter_id", v === "_none" || isSyntheticOption(v) ? "" : v);
-                set("cover_letter_version", selected?.name ?? "");
-              }}>
-                <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+              <Select
+                value={selectedCoverLetterValue}
+                onValueChange={(v) => {
+                  const selected = coverLetterOptions.find((option) => option.id === v);
+                  set("cover_letter_id", v === "_none" || isSyntheticOption(v) ? "" : v);
+                  set("cover_letter_version", selected?.name ?? "");
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select..." />
+                </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="_none">—</SelectItem>
-                  {coverLetterOptions.map((r) => <SelectItem key={r.id} value={r.id}>{displayDocName(r)}</SelectItem>)}
+                  {coverLetterOptions.map((r) => (
+                    <SelectItem key={r.id} value={r.id}>
+                      {displayDocName(r)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             ) : (
-              <Input value={f.cover_letter_version} onChange={(e) => { set("cover_letter_id", ""); set("cover_letter_version", e.target.value); }} placeholder="e.g. SaaS cover v1" maxLength={100} />
+              <Input
+                value={f.cover_letter_version}
+                onChange={(e) => {
+                  set("cover_letter_id", "");
+                  set("cover_letter_version", e.target.value);
+                }}
+                placeholder="e.g. SaaS cover v1"
+                maxLength={100}
+              />
             )}
-            <UploadRow kind="cover_letter" uploading={uploading} attached={coverLetterOptions.find((option) => option.id === selectedCoverLetterValue)?.file_name ?? undefined} onFile={(file) => handleUpload("cover_letter", file)} />
+            <UploadRow
+              kind="cover_letter"
+              uploading={uploading}
+              attached={
+                coverLetterOptions.find((option) => option.id === selectedCoverLetterValue)
+                  ?.file_name ?? undefined
+              }
+              onFile={(file) => handleUpload("cover_letter", file)}
+            />
           </div>
         </Field>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-7">
         <Field label="Level">
-          <Select value={f.level || "_none"} onValueChange={(v) => setLevel(v === "_none" ? "" : v)}>
-            <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+          <Select
+            value={f.level || "_none"}
+            onValueChange={(v) => setLevel(v === "_none" ? "" : v)}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Select..." />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="_none">—</SelectItem>
-              {LEVELS.map((l) => <SelectItem key={l} value={l}>{l}</SelectItem>)}
+              {LEVELS.map((l) => (
+                <SelectItem key={l} value={l}>
+                  {l}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>
         <Field label="Pay period">
           <Select value={f.ctc_period || "Annual"} onValueChange={(v) => set("ctc_period", v)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
-              {CTC_PERIODS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              {CTC_PERIODS.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {p}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>
         <Field label="Currency">
           <Select value={f.ctc_currency || "INR"} onValueChange={(v) => set("ctc_currency", v)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
-              {CURRENCIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              {CURRENCIES.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>
         <Field label={f.ctc_period === "Annual" ? "Expected from" : "Expected monthly from"}>
-          <Input type="number" min="0" step={f.ctc_period === "Annual" ? "1000" : "100"} value={f.expected_ctc} onChange={(e) => set("expected_ctc", e.target.value)} placeholder={f.ctc_period === "Annual" ? "e.g. 1200000" : "e.g. 50000"} />
+          <Input
+            type="number"
+            min="0"
+            step={f.ctc_period === "Annual" ? "1000" : "100"}
+            value={f.expected_ctc}
+            onChange={(e) => set("expected_ctc", e.target.value)}
+            placeholder={f.ctc_period === "Annual" ? "e.g. 1200000" : "e.g. 50000"}
+          />
         </Field>
         <Field label={f.ctc_period === "Annual" ? "Expected to" : "Expected monthly to"}>
-          <Input type="number" min="0" step={f.ctc_period === "Annual" ? "1000" : "100"} value={f.expected_ctc_max} onChange={(e) => set("expected_ctc_max", e.target.value)} placeholder={f.ctc_period === "Annual" ? "e.g. 1500000" : "e.g. 100000"} />
+          <Input
+            type="number"
+            min="0"
+            step={f.ctc_period === "Annual" ? "1000" : "100"}
+            value={f.expected_ctc_max}
+            onChange={(e) => set("expected_ctc_max", e.target.value)}
+            placeholder={f.ctc_period === "Annual" ? "e.g. 1500000" : "e.g. 100000"}
+          />
         </Field>
         <Field label={f.ctc_period === "Annual" ? "Offered from" : "Offered monthly from"}>
-          <Input type="number" min="0" step={f.ctc_period === "Annual" ? "1000" : "100"} value={f.offered_ctc} onChange={(e) => set("offered_ctc", e.target.value)} placeholder={f.ctc_period === "Annual" ? "e.g. 1200000" : "e.g. 50000"} />
+          <Input
+            type="number"
+            min="0"
+            step={f.ctc_period === "Annual" ? "1000" : "100"}
+            value={f.offered_ctc}
+            onChange={(e) => set("offered_ctc", e.target.value)}
+            placeholder={f.ctc_period === "Annual" ? "e.g. 1200000" : "e.g. 50000"}
+          />
         </Field>
         <Field label={f.ctc_period === "Annual" ? "Offered to" : "Offered monthly to"}>
-          <Input type="number" min="0" step={f.ctc_period === "Annual" ? "1000" : "100"} value={f.offered_ctc_max} onChange={(e) => set("offered_ctc_max", e.target.value)} placeholder={f.ctc_period === "Annual" ? "e.g. 1500000" : "e.g. 100000"} />
+          <Input
+            type="number"
+            min="0"
+            step={f.ctc_period === "Annual" ? "1000" : "100"}
+            value={f.offered_ctc_max}
+            onChange={(e) => set("offered_ctc_max", e.target.value)}
+            placeholder={f.ctc_period === "Annual" ? "e.g. 1500000" : "e.g. 100000"}
+          />
         </Field>
       </div>
 
       <Field label="Notes">
-        <Textarea rows={4} value={f.notes} onChange={(e) => set("notes", e.target.value)} maxLength={5000} />
+        <Textarea
+          rows={4}
+          value={f.notes}
+          onChange={(e) => set("notes", e.target.value)}
+          maxLength={5000}
+        />
       </Field>
 
-
       <div className="flex justify-end">
-        <Button type="submit" disabled={!!uploading}>{uploading ? "Uploading…" : submitLabel}</Button>
+        <Button type="submit" disabled={!!uploading}>
+          {uploading ? "Uploading…" : submitLabel}
+        </Button>
       </div>
     </form>
   );
 }
 
-function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
+function Field({
+  label,
+  required,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <div className="space-y-1.5">
-      <Label>{label} {required && <span className="text-destructive">*</span>}</Label>
+      <Label>
+        {label} {required && <span className="text-destructive">*</span>}
+      </Label>
       {children}
     </div>
   );
@@ -335,7 +566,11 @@ function UploadRow({
   return (
     <div className="flex items-center gap-2">
       <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium hover:bg-accent">
-        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+        {busy ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <Upload className="h-3.5 w-3.5" />
+        )}
         {busy ? "Uploading…" : "Attach file"}
         <input
           type="file"

@@ -1,4 +1,11 @@
-export const STATUSES = ["Applied", "Screening", "Interview", "Offer", "Rejected", "Ghosted"] as const;
+export const STATUSES = [
+  "Applied",
+  "Screening",
+  "Interview",
+  "Offer",
+  "Rejected",
+  "Ghosted",
+] as const;
 export type Status = (typeof STATUSES)[number];
 
 export const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Internship", "Training"] as const;
@@ -65,4 +72,3 @@ export type JobEvent = {
 };
 
 export const EVENT_KINDS = ["email", "call", "interview", "offer", "rejection", "note"] as const;
-
