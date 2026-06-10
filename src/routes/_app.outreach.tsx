@@ -1,0 +1,256 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
+import { Building2, PlusCircle, Mail, Linkedin, Globe, Pencil, Trash2, ExternalLink } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/_app/outreach")({
+  head: () => ({ meta: [{ title: "Outreach — Huntbro" }, { name: "description", content: "Companies and people to reach out to." }] }),
+  component: OutreachPage,
+});
+
+type Target = {
+  id: string;
+  user_id: string;
+  company: string;
+  contact_name: string | null;
+  contact_title: string | null;
+  contact_role: string | null;
+  email: string | null;
+  linkedin_url: string | null;
+  website: string | null;
+  priority: string;
+  status: string;
+  notes: string | null;
+  created_at: string;
+};
+
+const ROLES = ["CEO", "CTO", "Hiring Manager", "Recruiter", "HR", "Engineering Manager", "Founder", "Director", "Team Lead", "Other"];
+const PRIORITIES = ["High", "Medium", "Low"];
+const STATUSES = ["To Contact", "Contacted", "Replied", "Interviewing", "Closed", "No Response"];
+
+const empty = (): Partial<Target> => ({
+  company: "", contact_name: "", contact_title: "", contact_role: "", email: "",
+  linkedin_url: "", website: "", priority: "Medium", status: "To Contact", notes: "",
+});
+
+function OutreachPage() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [editing, setEditing] = useState<Partial<Target> | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const { data: targets = [], isLoading } = useQuery({
+    queryKey: ["outreach_targets", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("outreach_targets").select("*").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as Target[];
+    },
+    enabled: !!user,
+  });
+
+  const save = useMutation({
+    mutationFn: async (t: Partial<Target>) => {
+      if (!user) throw new Error("No user");
+      const payload = { ...t, user_id: user.id };
+      delete (payload as any).created_at;
+      if (t.id) {
+        const { error } = await supabase.from("outreach_targets").update(payload).eq("id", t.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("outreach_targets").insert(payload as any);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["outreach_targets"] });
+      setOpen(false);
+      setEditing(null);
+      toast.success("Saved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const del = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("outreach_targets").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["outreach_targets"] }); toast.success("Deleted"); },
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await supabase.from("outreach_targets").update({ status }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["outreach_targets"] }),
+  });
+
+  const filtered = useMemo(() => {
+    return targets.filter((t) => {
+      if (statusFilter !== "all" && t.status !== statusFilter) return false;
+      if (search) {
+        const s = search.toLowerCase();
+        return t.company.toLowerCase().includes(s) || (t.contact_name ?? "").toLowerCase().includes(s);
+      }
+      return true;
+    });
+  }, [targets, search, statusFilter]);
+
+  const openNew = () => { setEditing(empty()); setOpen(true); };
+  const openEdit = (t: Target) => { setEditing(t); setOpen(true); };
+
+  return (
+    <div className="space-y-6 pb-20 md:pb-0">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight md:text-3xl">
+            <Building2 className="h-6 w-6 text-primary" /> Outreach
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">Companies, hiring managers, CEOs, CTOs — anyone you want to reach directly.</p>
+        </div>
+        <Button onClick={openNew}><PlusCircle className="mr-1.5 h-4 w-4" /> Add target</Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Input placeholder="Search company or person..." value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-xs" />
+        <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {isLoading ? (
+        <Empty text="Loading…" />
+      ) : filtered.length === 0 ? (
+        <Empty text="No targets yet. Add a company or person to reach." />
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {filtered.map((t) => (
+            <div key={t.id} className="rounded-xl border border-border bg-card p-4">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-semibold">{t.company}</div>
+                  {t.contact_name && (
+                    <div className="text-sm text-muted-foreground">
+                      {t.contact_name}{t.contact_title ? ` · ${t.contact_title}` : ""}{t.contact_role ? ` (${t.contact_role})` : ""}
+                    </div>
+                  )}
+                </div>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${t.priority === "High" ? "bg-destructive/15 text-destructive" : t.priority === "Low" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}`}>
+                  {t.priority}
+                </span>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                {t.email && (
+                  <a href={`mailto:${t.email}`} className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50">
+                    <Mail className="h-3 w-3" /> Email
+                  </a>
+                )}
+                {t.linkedin_url && (
+                  <a href={t.linkedin_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50">
+                    <Linkedin className="h-3 w-3" /> LinkedIn
+                  </a>
+                )}
+                {t.website && (
+                  <a href={t.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50">
+                    <Globe className="h-3 w-3" /> Website
+                  </a>
+                )}
+              </div>
+
+              {t.notes && <p className="mt-3 line-clamp-2 text-xs text-muted-foreground">{t.notes}</p>}
+
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <Select value={t.status} onValueChange={(v) => updateStatus.mutate({ id: t.id, status: v })}>
+                  <SelectTrigger className="h-7 w-[160px] text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <div className="flex gap-1">
+                  <Button variant="outline" size="sm" onClick={() => openEdit(t)}><Pencil className="mr-1 h-3 w-3" /> Edit</Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete this target?")) del.mutate(t.id); }}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{editing?.id ? "Edit target" : "Add target"}</DialogTitle>
+          </DialogHeader>
+          {editing && (
+            <form
+              onSubmit={(e) => { e.preventDefault(); save.mutate(editing); }}
+              className="space-y-3"
+            >
+              <div className="grid gap-3 md:grid-cols-2">
+                <F label="Company *"><Input required value={editing.company ?? ""} onChange={(e) => setEditing({ ...editing, company: e.target.value })} /></F>
+                <F label="Contact name"><Input value={editing.contact_name ?? ""} onChange={(e) => setEditing({ ...editing, contact_name: e.target.value })} /></F>
+                <F label="Title"><Input placeholder="e.g. VP Engineering" value={editing.contact_title ?? ""} onChange={(e) => setEditing({ ...editing, contact_title: e.target.value })} /></F>
+                <F label="Role">
+                  <Select value={editing.contact_role || "_none"} onValueChange={(v) => setEditing({ ...editing, contact_role: v === "_none" ? "" : v })}>
+                    <SelectTrigger><SelectValue placeholder="Select role" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="_none">—</SelectItem>
+                      {ROLES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </F>
+                <F label="Email"><Input type="email" value={editing.email ?? ""} onChange={(e) => setEditing({ ...editing, email: e.target.value })} /></F>
+                <F label="LinkedIn URL"><Input type="url" placeholder="https://linkedin.com/in/..." value={editing.linkedin_url ?? ""} onChange={(e) => setEditing({ ...editing, linkedin_url: e.target.value })} /></F>
+                <F label="Website"><Input type="url" value={editing.website ?? ""} onChange={(e) => setEditing({ ...editing, website: e.target.value })} /></F>
+                <F label="Priority">
+                  <Select value={editing.priority || "Medium"} onValueChange={(v) => setEditing({ ...editing, priority: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{PRIORITIES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                  </Select>
+                </F>
+                <F label="Status">
+                  <Select value={editing.status || "To Contact"} onValueChange={(v) => setEditing({ ...editing, status: v })}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                  </Select>
+                </F>
+              </div>
+              <F label="Notes"><Textarea rows={3} value={editing.notes ?? ""} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} /></F>
+              <DialogFooter>
+                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+                <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function F({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
+}
+function Empty({ text }: { text: string }) {
+  return <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">{text}</div>;
+}
