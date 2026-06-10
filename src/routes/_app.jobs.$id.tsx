@@ -32,9 +32,9 @@ function EditJob() {
   const { data: docs = [] } = useQuery({
     queryKey: ["resumes", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("resumes").select("id,name,kind").order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("resumes").select("id,name,kind,file_name").order("created_at", { ascending: false });
       if (error) throw error;
-      return data as { id: string; name: string; kind: string }[];
+      return data as { id: string; name: string; kind: string; file_name: string | null }[];
     },
     enabled: !!user,
   });
@@ -100,10 +100,12 @@ function EditJob() {
     notes: job.notes ?? "",
     source: job.source ?? "",
     level: job.level ?? "",
-    ctc_currency: job.ctc_currency ?? "USD",
+    ctc_currency: job.ctc_currency ?? "INR",
     ctc_period: job.ctc_period ?? "Annual",
     expected_ctc: job.expected_ctc != null ? String(job.expected_ctc) : "",
+    expected_ctc_max: job.expected_ctc_max != null ? String(job.expected_ctc_max) : "",
     offered_ctc: job.offered_ctc != null ? String(job.offered_ctc) : "",
+    offered_ctc_max: job.offered_ctc_max != null ? String(job.offered_ctc_max) : "",
   };
 
   const save = async (f: JobFormData) => {
@@ -119,7 +121,9 @@ function EditJob() {
         level: f.level || null, ctc_currency: f.ctc_currency || null,
         ctc_period: f.ctc_period || "Annual",
         expected_ctc: f.expected_ctc ? Number(f.expected_ctc) : null,
+        expected_ctc_max: f.expected_ctc_max ? Number(f.expected_ctc_max) : null,
         offered_ctc: f.offered_ctc ? Number(f.offered_ctc) : null,
+        offered_ctc_max: f.offered_ctc_max ? Number(f.offered_ctc_max) : null,
       })
       .eq("id", id);
     if (error) { toast.error(error.message); return; }

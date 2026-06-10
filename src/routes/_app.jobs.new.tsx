@@ -24,10 +24,10 @@ function NewJob() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("resumes")
-        .select("id,name,kind")
+        .select("id,name,kind,file_name")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as { id: string; name: string; kind: string }[];
+      return data as { id: string; name: string; kind: string; file_name: string | null }[];
     },
     enabled: !!user,
   });
@@ -55,7 +55,9 @@ function NewJob() {
       ctc_currency: f.ctc_currency || null,
       ctc_period: f.ctc_period || "Annual",
       expected_ctc: f.expected_ctc ? Number(f.expected_ctc) : null,
+      expected_ctc_max: f.expected_ctc_max ? Number(f.expected_ctc_max) : null,
       offered_ctc: f.offered_ctc ? Number(f.offered_ctc) : null,
+      offered_ctc_max: f.offered_ctc_max ? Number(f.offered_ctc_max) : null,
     });
     if (error) {
       toast.error(error.message);
