@@ -59,8 +59,17 @@ export const CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD", "SGD", "AED
 type DocOption = { id: string; name: string };
 
 function ensureCurrentOption(options: DocOption[], currentId: string, currentName: string): DocOption[] {
-  if (!currentName || options.some((option) => option.id === currentId || option.name === currentName)) return options;
-  return [{ id: currentId || `current-${currentName}`, name: currentName }, ...options];
+  if (currentId && !options.some((option) => option.id === currentId)) {
+    return [{ id: currentId, name: currentName || "Selected file" }, ...options];
+  }
+  if (!currentId && currentName && !options.some((option) => option.name === currentName)) {
+    return [{ id: `current:${currentName}`, name: currentName }, ...options];
+  }
+  return options;
+}
+
+function isSyntheticOption(id: string) {
+  return id.startsWith("current:");
 }
 
 export function JobForm({
@@ -107,13 +116,13 @@ export function JobForm({
       }).select("id,name").single();
       if (insErr) throw insErr;
       if (!doc) throw new Error("Upload saved, but the file record was not returned. Please try again.");
-      const field = kind === "resume" ? "resume_version" : "cover_letter_version";
-      const idField = kind === "resume" ? "resume_id" : "cover_letter_id";
-      set(field, name);
-      set(idField, doc.id);
+      setF((p) => kind === "resume"
+        ? { ...p, resume_id: doc.id, resume_version: name }
+        : { ...p, cover_letter_id: doc.id, cover_letter_version: name }
+      );
       setAttached((p) => ({ ...p, [kind]: { name, fileName: file.name } }));
       // Refresh resumes list everywhere so it appears in Selects + Dashboard immediately
-      await qc.invalidateQueries({ queryKey: ["resumes"] });
+      await qc.invalidateQueries({ queryKey: ["resumes", user.id] });
       toast.success(`${kind === "resume" ? "Resume" : "Cover letter"} uploaded`);
     } catch (err: any) {
       toast.error(err.message || "Upload failed");
@@ -177,13 +186,13 @@ export function JobForm({
             {resumeOptions.length > 0 ? (
               <Select value={selectedResumeValue} onValueChange={(v) => {
                 const selected = resumeOptions.find((option) => option.id === v);
-                set("resume_id", v === "_none" ? "" : v);
+                set("resume_id", v === "_none" || isSyntheticOption(v) ? "" : v);
                 set("resume_version", selected?.name ?? "");
               }}>
                 <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="_none">—</SelectItem>
-                  {resumeOptions.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
+                  {resumeOptions.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             ) : (
@@ -197,13 +206,13 @@ export function JobForm({
             {coverLetterOptions.length > 0 ? (
               <Select value={selectedCoverLetterValue} onValueChange={(v) => {
                 const selected = coverLetterOptions.find((option) => option.id === v);
-                set("cover_letter_id", v === "_none" ? "" : v);
+                set("cover_letter_id", v === "_none" || isSyntheticOption(v) ? "" : v);
                 set("cover_letter_version", selected?.name ?? "");
               }}>
                 <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="_none">—</SelectItem>
-                  {coverLetterOptions.map((r) => <SelectItem key={r.id} value={r.name}>{r.name}</SelectItem>)}
+                  {coverLetterOptions.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             ) : (
