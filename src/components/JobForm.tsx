@@ -106,13 +106,26 @@ export function JobForm({
   const qc = useQueryClient();
   const [f, setF] = useState<JobFormData>(initial);
   const [uploading, setUploading] = useState<"resume" | "cover_letter" | null>(null);
-  const [attached, setAttached] = useState<{ resume?: { name: string; fileName: string }; cover_letter?: { name: string; fileName: string } }>({});
+  const [localDocs, setLocalDocs] = useState<{ resume: DocOption[]; cover_letter: DocOption[] }>({ resume: [], cover_letter: [] });
   const set = <K extends keyof JobFormData>(k: K, v: JobFormData[K]) => setF((p) => ({ ...p, [k]: v }));
 
-  const resumeOptions = ensureCurrentOption(resumes, f.resume_id, f.resume_version);
-  const coverLetterOptions = ensureCurrentOption(coverLetters, f.cover_letter_id, f.cover_letter_version);
-  const selectedResumeValue = f.resume_id || resumeOptions.find((option) => option.name === f.resume_version)?.id || "_none";
-  const selectedCoverLetterValue = f.cover_letter_id || coverLetterOptions.find((option) => option.name === f.cover_letter_version)?.id || "_none";
+  const resumeOptions = ensureCurrentOption(mergeDocOptions(resumes, localDocs.resume), f.resume_id, f.resume_version);
+  const coverLetterOptions = ensureCurrentOption(mergeDocOptions(coverLetters, localDocs.cover_letter), f.cover_letter_id, f.cover_letter_version);
+  const selectedResumeValue = f.resume_id || resumeOptions.find((option) => option.name === f.resume_version || option.file_name === f.resume_version)?.id || "_none";
+  const selectedCoverLetterValue = f.cover_letter_id || coverLetterOptions.find((option) => option.name === f.cover_letter_version || option.file_name === f.cover_letter_version)?.id || "_none";
+  const sourceSelectValue = !f.source ? "_none" : SOURCES.includes(f.source as (typeof SOURCES)[number]) ? f.source : "Other";
+
+  const setJobType = (value: string) => setF((p) => ({
+    ...p,
+    job_type: value,
+    ...(value === "Internship" ? { ctc_period: "Monthly", ctc_currency: "INR" } : {}),
+  }));
+
+  const setLevel = (value: string) => setF((p) => ({
+    ...p,
+    level: value,
+    ...(value === "Intern" ? { ctc_period: "Monthly", ctc_currency: "INR" } : {}),
+  }));
 
   const handleUpload = async (kind: "resume" | "cover_letter", file: File) => {
     if (!user) return;
@@ -130,14 +143,15 @@ export function JobForm({
         source_type: "file",
         file_path: path,
         file_name: file.name,
-      }).select("id,name").single();
+      }).select("id,name,file_name").single();
       if (insErr) throw insErr;
       if (!doc) throw new Error("Upload saved, but the file record was not returned. Please try again.");
+      const option = { id: doc.id, name: doc.name, file_name: doc.file_name };
       setF((p) => kind === "resume"
-        ? { ...p, resume_id: doc.id, resume_version: name }
-        : { ...p, cover_letter_id: doc.id, cover_letter_version: name }
+        ? { ...p, resume_id: doc.id, resume_version: doc.name }
+        : { ...p, cover_letter_id: doc.id, cover_letter_version: doc.name }
       );
-      setAttached((p) => ({ ...p, [kind]: { name, fileName: file.name } }));
+      setLocalDocs((p) => ({ ...p, [kind]: [option, ...p[kind].filter((existing) => existing.id !== option.id)] }));
       // Refresh resumes list everywhere so it appears in Selects + Dashboard immediately
       await qc.invalidateQueries({ queryKey: ["resumes", user.id] });
       toast.success(`${kind === "resume" ? "Resume" : "Cover letter"} uploaded`);
