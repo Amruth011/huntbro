@@ -133,6 +133,158 @@ export type Database = {
         }
         Relationships: []
       }
+      message_templates: {
+        Row: {
+          body: string
+          channel: string
+          created_at: string
+          id: string
+          name: string
+          purpose: string | null
+          subject: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          channel?: string
+          created_at?: string
+          id?: string
+          name: string
+          purpose?: string | null
+          subject?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          channel?: string
+          created_at?: string
+          id?: string
+          name?: string
+          purpose?: string | null
+          subject?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      outreach_log: {
+        Row: {
+          channel: string
+          company: string
+          created_at: string
+          id: string
+          message: string | null
+          notes: string | null
+          purpose: string | null
+          recipient_name: string | null
+          recipient_title: string | null
+          reply_at: string | null
+          sent_at: string
+          status: string
+          subject: string | null
+          target_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          channel?: string
+          company: string
+          created_at?: string
+          id?: string
+          message?: string | null
+          notes?: string | null
+          purpose?: string | null
+          recipient_name?: string | null
+          recipient_title?: string | null
+          reply_at?: string | null
+          sent_at?: string
+          status?: string
+          subject?: string | null
+          target_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          channel?: string
+          company?: string
+          created_at?: string
+          id?: string
+          message?: string | null
+          notes?: string | null
+          purpose?: string | null
+          recipient_name?: string | null
+          recipient_title?: string | null
+          reply_at?: string | null
+          sent_at?: string
+          status?: string
+          subject?: string | null
+          target_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "outreach_log_target_id_fkey"
+            columns: ["target_id"]
+            isOneToOne: false
+            referencedRelation: "outreach_targets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      outreach_targets: {
+        Row: {
+          company: string
+          contact_name: string | null
+          contact_role: string | null
+          contact_title: string | null
+          created_at: string
+          email: string | null
+          id: string
+          linkedin_url: string | null
+          notes: string | null
+          priority: string
+          status: string
+          updated_at: string
+          user_id: string
+          website: string | null
+        }
+        Insert: {
+          company: string
+          contact_name?: string | null
+          contact_role?: string | null
+          contact_title?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          linkedin_url?: string | null
+          notes?: string | null
+          priority?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          website?: string | null
+        }
+        Update: {
+          company?: string
+          contact_name?: string | null
+          contact_role?: string | null
+          contact_title?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          linkedin_url?: string | null
+          notes?: string | null
+          priority?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
