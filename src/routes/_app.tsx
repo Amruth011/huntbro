@@ -2,7 +2,7 @@ import { createFileRoute, Outlet, Link, useNavigate, useLocation } from "@tansta
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
-import { Target, LayoutDashboard, PlusCircle, BarChart3, FileText, Bookmark, LogOut } from "lucide-react";
+import { Target, LayoutDashboard, PlusCircle, BarChart3, FileText, Bookmark, LogOut, Building2, Send, MessageSquareText } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app")({
@@ -13,6 +13,9 @@ const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/jobs/new", label: "Add Job", icon: PlusCircle },
   { to: "/saved", label: "Saved", icon: Bookmark },
+  { to: "/outreach", label: "Outreach", icon: Building2 },
+  { to: "/cold", label: "Cold Mail", icon: Send },
+  { to: "/templates", label: "Templates", icon: MessageSquareText },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/resumes", label: "Resumes", icon: FileText },
 ] as const;
