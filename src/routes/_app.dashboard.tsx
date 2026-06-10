@@ -269,6 +269,80 @@ function Dashboard() {
         <CadenceCard label="This month" value={cadence.month} hint="Track trends and double down." />
       </div>
 
+      {/* Calendar widget */}
+      <div className="rounded-xl border border-border bg-card p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-sm font-medium flex items-center gap-2"><CalendarDays className="h-4 w-4 text-primary" /> Application calendar</div>
+            <div className="text-xs text-muted-foreground">Click any day to see what you applied to.</div>
+          </div>
+          {selectedDate && (
+            <Button variant="ghost" size="sm" onClick={() => setSelectedDate(undefined)}>
+              <X className="mr-1 h-3.5 w-3.5" /> Clear date filter
+            </Button>
+          )}
+        </div>
+        <div className="flex flex-col gap-4 md:flex-row">
+          <div className="shrink-0">
+            <Calendar
+              mode="single"
+              selected={selectedDate}
+              onSelect={setSelectedDate}
+              modifiers={{ hasApps: daysWithApps }}
+              modifiersClassNames={{ hasApps: "relative font-semibold text-primary after:content-[''] after:absolute after:bottom-1 after:left-1/2 after:-translate-x-1/2 after:h-1 after:w-1 after:rounded-full after:bg-primary" }}
+              className="rounded-md border border-border pointer-events-auto"
+            />
+          </div>
+          <div className="flex-1 min-w-0">
+            {selectedDate ? (
+              (() => {
+                const dayJobs = jobs.filter((j) => isSameDay(parseISO(j.applied_date), selectedDate));
+                return (
+                  <div>
+                    <div className="mb-2 text-sm font-medium">
+                      {format(selectedDate, "EEEE, MMM d, yyyy")} — {dayJobs.length} application{dayJobs.length === 1 ? "" : "s"}
+                    </div>
+                    {dayJobs.length === 0 ? (
+                      <div className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No applications on this day.</div>
+                    ) : (
+                      <ul className="space-y-1.5">
+                        {dayJobs.map((j) => (
+                          <li key={j.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm">
+                            <Link to="/jobs/$id" params={{ id: j.id }} className="min-w-0 flex-1 truncate hover:text-primary">
+                              <span className="font-medium">{j.company}</span> · <span className="text-muted-foreground">{j.role}</span>
+                            </Link>
+                            <StatusBadge status={j.status} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })()
+            ) : (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {Array.from(appsByDay.entries())
+                  .sort((a, b) => (a[0] < b[0] ? 1 : -1))
+                  .slice(0, 6)
+                  .map(([day, n]) => (
+                    <button
+                      key={day}
+                      onClick={() => setSelectedDate(parseISO(day))}
+                      className="rounded-lg border border-border bg-background p-2 text-left hover:border-primary/50"
+                    >
+                      <div className="text-xs text-muted-foreground">{format(parseISO(day), "MMM d")}</div>
+                      <div className="text-lg font-semibold">{n} app{n === 1 ? "" : "s"}</div>
+                    </button>
+                  ))}
+                {appsByDay.size === 0 && (
+                  <div className="col-span-full rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No applications yet — add one to see it on the calendar.</div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Stat strip */}
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
         <StatCard label="Total" value={counts.total} />
