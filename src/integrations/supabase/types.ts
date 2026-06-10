@@ -65,6 +65,7 @@ export type Database = {
           ctc_currency: string | null
           ctc_period: string
           expected_ctc: number | null
+          expected_ctc_max: number | null
           id: string
           job_type: string | null
           legacy_owner_email: string | null
@@ -72,6 +73,7 @@ export type Database = {
           location: string | null
           notes: string | null
           offered_ctc: number | null
+          offered_ctc_max: number | null
           resume_id: string | null
           resume_version: string | null
           role: string
@@ -90,6 +92,7 @@ export type Database = {
           ctc_currency?: string | null
           ctc_period?: string
           expected_ctc?: number | null
+          expected_ctc_max?: number | null
           id?: string
           job_type?: string | null
           legacy_owner_email?: string | null
@@ -97,6 +100,7 @@ export type Database = {
           location?: string | null
           notes?: string | null
           offered_ctc?: number | null
+          offered_ctc_max?: number | null
           resume_id?: string | null
           resume_version?: string | null
           role: string
@@ -115,6 +119,7 @@ export type Database = {
           ctc_currency?: string | null
           ctc_period?: string
           expected_ctc?: number | null
+          expected_ctc_max?: number | null
           id?: string
           job_type?: string | null
           legacy_owner_email?: string | null
@@ -122,6 +127,7 @@ export type Database = {
           location?: string | null
           notes?: string | null
           offered_ctc?: number | null
+          offered_ctc_max?: number | null
           resume_id?: string | null
           resume_version?: string | null
           role?: string
