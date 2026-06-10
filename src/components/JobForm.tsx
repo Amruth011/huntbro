@@ -234,7 +234,7 @@ export function JobForm({
             ) : (
               <Input value={f.resume_version} onChange={(e) => { set("resume_id", ""); set("resume_version", e.target.value); }} placeholder="e.g. Frontend v3" maxLength={100} />
             )}
-            <UploadRow kind="resume" uploading={uploading} attached={resumeOptions.find((option) => option.id === selectedResumeValue)?.file_name} onFile={(file) => handleUpload("resume", file)} />
+            <UploadRow kind="resume" uploading={uploading} attached={resumeOptions.find((option) => option.id === selectedResumeValue)?.file_name ?? undefined} onFile={(file) => handleUpload("resume", file)} />
           </div>
         </Field>
         <Field label="Cover letter used">
@@ -254,14 +254,14 @@ export function JobForm({
             ) : (
               <Input value={f.cover_letter_version} onChange={(e) => { set("cover_letter_id", ""); set("cover_letter_version", e.target.value); }} placeholder="e.g. SaaS cover v1" maxLength={100} />
             )}
-            <UploadRow kind="cover_letter" uploading={uploading} attached={coverLetterOptions.find((option) => option.id === selectedCoverLetterValue)?.file_name} onFile={(file) => handleUpload("cover_letter", file)} />
+            <UploadRow kind="cover_letter" uploading={uploading} attached={coverLetterOptions.find((option) => option.id === selectedCoverLetterValue)?.file_name ?? undefined} onFile={(file) => handleUpload("cover_letter", file)} />
           </div>
         </Field>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-5">
+      <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-7">
         <Field label="Level">
-          <Select value={f.level || "_none"} onValueChange={(v) => set("level", v === "_none" ? "" : v)}>
+          <Select value={f.level || "_none"} onValueChange={(v) => setLevel(v === "_none" ? "" : v)}>
             <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
             <SelectContent>
               <SelectItem value="_none">—</SelectItem>
@@ -278,18 +278,24 @@ export function JobForm({
           </Select>
         </Field>
         <Field label="Currency">
-          <Select value={f.ctc_currency || "USD"} onValueChange={(v) => set("ctc_currency", v)}>
+          <Select value={f.ctc_currency || "INR"} onValueChange={(v) => set("ctc_currency", v)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               {CURRENCIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
             </SelectContent>
           </Select>
         </Field>
-        <Field label={f.ctc_period === "Stipend" ? "Expected stipend" : f.ctc_period === "Monthly" ? "Expected (monthly)" : "Expected CTC (annual)"}>
-          <Input type="number" min="0" step={f.ctc_period === "Annual" ? "1000" : "100"} value={f.expected_ctc} onChange={(e) => set("expected_ctc", e.target.value)} placeholder={f.ctc_period === "Annual" ? "e.g. 120000" : "e.g. 5000"} />
+        <Field label={f.ctc_period === "Annual" ? "Expected from" : "Expected monthly from"}>
+          <Input type="number" min="0" step={f.ctc_period === "Annual" ? "1000" : "100"} value={f.expected_ctc} onChange={(e) => set("expected_ctc", e.target.value)} placeholder={f.ctc_period === "Annual" ? "e.g. 1200000" : "e.g. 50000"} />
         </Field>
-        <Field label={f.ctc_period === "Stipend" ? "Offered stipend" : f.ctc_period === "Monthly" ? "Offered (monthly)" : "Offered CTC (annual)"}>
-          <Input type="number" min="0" step={f.ctc_period === "Annual" ? "1000" : "100"} value={f.offered_ctc} onChange={(e) => set("offered_ctc", e.target.value)} placeholder={f.ctc_period === "Annual" ? "e.g. 135000" : "e.g. 6000"} />
+        <Field label={f.ctc_period === "Annual" ? "Expected to" : "Expected monthly to"}>
+          <Input type="number" min="0" step={f.ctc_period === "Annual" ? "1000" : "100"} value={f.expected_ctc_max} onChange={(e) => set("expected_ctc_max", e.target.value)} placeholder={f.ctc_period === "Annual" ? "e.g. 1500000" : "e.g. 100000"} />
+        </Field>
+        <Field label={f.ctc_period === "Annual" ? "Offered from" : "Offered monthly from"}>
+          <Input type="number" min="0" step={f.ctc_period === "Annual" ? "1000" : "100"} value={f.offered_ctc} onChange={(e) => set("offered_ctc", e.target.value)} placeholder={f.ctc_period === "Annual" ? "e.g. 1200000" : "e.g. 50000"} />
+        </Field>
+        <Field label={f.ctc_period === "Annual" ? "Offered to" : "Offered monthly to"}>
+          <Input type="number" min="0" step={f.ctc_period === "Annual" ? "1000" : "100"} value={f.offered_ctc_max} onChange={(e) => set("offered_ctc_max", e.target.value)} placeholder={f.ctc_period === "Annual" ? "e.g. 1500000" : "e.g. 100000"} />
         </Field>
       </div>
 
