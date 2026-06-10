@@ -29,7 +29,9 @@ export type JobFormData = {
   ctc_currency: string;
   ctc_period: string;
   expected_ctc: string;
+  expected_ctc_max: string;
   offered_ctc: string;
+  offered_ctc_max: string;
 };
 
 export const emptyJob = (): JobFormData => ({
@@ -47,22 +49,37 @@ export const emptyJob = (): JobFormData => ({
   notes: "",
   source: "",
   level: "",
-  ctc_currency: "USD",
+  ctc_currency: "INR",
   ctc_period: "Annual",
   expected_ctc: "",
+  expected_ctc_max: "",
   offered_ctc: "",
+  offered_ctc_max: "",
 });
 
 export const LEVELS = ["Intern", "Junior", "Mid", "Senior", "Staff", "Principal", "Lead", "Manager", "Director"] as const;
 export const CURRENCIES = ["USD", "EUR", "GBP", "INR", "CAD", "AUD", "SGD", "AED"] as const;
 
-type DocOption = { id: string; name: string };
+type DocOption = { id: string; name: string; file_name?: string | null };
+
+function displayDocName(option: DocOption) {
+  return option.file_name || option.name;
+}
+
+function mergeDocOptions(base: DocOption[], local: DocOption[]) {
+  const seen = new Set<string>();
+  return [...local, ...base].filter((option) => {
+    if (seen.has(option.id)) return false;
+    seen.add(option.id);
+    return true;
+  });
+}
 
 function ensureCurrentOption(options: DocOption[], currentId: string, currentName: string): DocOption[] {
   if (currentId && !options.some((option) => option.id === currentId)) {
     return [{ id: currentId, name: currentName || "Selected file" }, ...options];
   }
-  if (!currentId && currentName && !options.some((option) => option.name === currentName)) {
+  if (!currentId && currentName && !options.some((option) => option.name === currentName || option.file_name === currentName)) {
     return [{ id: `current:${currentName}`, name: currentName }, ...options];
   }
   return options;
