@@ -181,7 +181,7 @@ export function JobForm({
           <Input value={f.location} onChange={(e) => set("location", e.target.value)} maxLength={200} />
         </Field>
         <Field label="Job type">
-          <Select value={f.job_type || "_none"} onValueChange={(v) => set("job_type", v === "_none" ? "" : v)}>
+          <Select value={f.job_type || "_none"} onValueChange={(v) => setJobType(v === "_none" ? "" : v)}>
             <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
             <SelectContent>
               <SelectItem value="_none">—</SelectItem>
@@ -204,13 +204,18 @@ export function JobForm({
           <Input type="date" value={f.applied_date} onChange={(e) => set("applied_date", e.target.value)} required />
         </Field>
         <Field label="Source">
-          <Select value={f.source || "_none"} onValueChange={(v) => set("source", v === "_none" ? "" : v)}>
-            <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="_none">—</SelectItem>
-              {SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <div className="space-y-1.5">
+            <Select value={sourceSelectValue} onValueChange={(v) => set("source", v === "_none" ? "" : v)}>
+              <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="_none">—</SelectItem>
+                {SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {sourceSelectValue === "Other" && (
+              <Input value={SOURCES.includes(f.source as (typeof SOURCES)[number]) ? "" : f.source} onChange={(e) => set("source", e.target.value)} placeholder="Instagram, WhatsApp group, Telegram group…" maxLength={120} />
+            )}
+          </div>
         </Field>
         <Field label="Resume version used">
           <div className="space-y-1.5">
@@ -223,13 +228,13 @@ export function JobForm({
                 <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="_none">—</SelectItem>
-                  {resumeOptions.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                  {resumeOptions.map((r) => <SelectItem key={r.id} value={r.id}>{displayDocName(r)}</SelectItem>)}
                 </SelectContent>
               </Select>
             ) : (
               <Input value={f.resume_version} onChange={(e) => { set("resume_id", ""); set("resume_version", e.target.value); }} placeholder="e.g. Frontend v3" maxLength={100} />
             )}
-            <UploadRow kind="resume" uploading={uploading} attached={attached.resume?.fileName} onFile={(file) => handleUpload("resume", file)} />
+            <UploadRow kind="resume" uploading={uploading} attached={resumeOptions.find((option) => option.id === selectedResumeValue)?.file_name} onFile={(file) => handleUpload("resume", file)} />
           </div>
         </Field>
         <Field label="Cover letter used">
@@ -243,13 +248,13 @@ export function JobForm({
                 <SelectTrigger><SelectValue placeholder="Select..." /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="_none">—</SelectItem>
-                  {coverLetterOptions.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                  {coverLetterOptions.map((r) => <SelectItem key={r.id} value={r.id}>{displayDocName(r)}</SelectItem>)}
                 </SelectContent>
               </Select>
             ) : (
               <Input value={f.cover_letter_version} onChange={(e) => { set("cover_letter_id", ""); set("cover_letter_version", e.target.value); }} placeholder="e.g. SaaS cover v1" maxLength={100} />
             )}
-            <UploadRow kind="cover_letter" uploading={uploading} attached={attached.cover_letter?.fileName} onFile={(file) => handleUpload("cover_letter", file)} />
+            <UploadRow kind="cover_letter" uploading={uploading} attached={coverLetterOptions.find((option) => option.id === selectedCoverLetterValue)?.file_name} onFile={(file) => handleUpload("cover_letter", file)} />
           </div>
         </Field>
       </div>
