@@ -109,22 +109,23 @@ function EditJob() {
   };
 
   const save = async (f: JobFormData) => {
+    const payload = {
+      role: f.role, company: f.company,
+      location: f.location || null, job_type: f.job_type || null,
+      url: f.url || null, status: f.status, applied_date: f.applied_date,
+      resume_id: f.resume_id || null, resume_version: f.resume_version || null,
+      cover_letter_id: f.cover_letter_id || null, cover_letter_version: f.cover_letter_version || null,
+      notes: f.notes || null, source: f.source || null,
+      level: f.level || null, ctc_currency: f.ctc_currency || null,
+      ctc_period: f.ctc_period || "Annual",
+      expected_ctc: f.expected_ctc ? Number(f.expected_ctc) : null,
+      expected_ctc_max: f.expected_ctc_max ? Number(f.expected_ctc_max) : null,
+      offered_ctc: f.offered_ctc ? Number(f.offered_ctc) : null,
+      offered_ctc_max: f.offered_ctc_max ? Number(f.offered_ctc_max) : null,
+    } as any;
     const { error } = await supabase
       .from("jobs")
-      .update({
-        role: f.role, company: f.company,
-        location: f.location || null, job_type: f.job_type || null,
-        url: f.url || null, status: f.status, applied_date: f.applied_date,
-        resume_id: f.resume_id || null, resume_version: f.resume_version || null,
-        cover_letter_id: f.cover_letter_id || null, cover_letter_version: f.cover_letter_version || null,
-        notes: f.notes || null, source: f.source || null,
-        level: f.level || null, ctc_currency: f.ctc_currency || null,
-        ctc_period: f.ctc_period || "Annual",
-        expected_ctc: f.expected_ctc ? Number(f.expected_ctc) : null,
-        expected_ctc_max: f.expected_ctc_max ? Number(f.expected_ctc_max) : null,
-        offered_ctc: f.offered_ctc ? Number(f.offered_ctc) : null,
-        offered_ctc_max: f.offered_ctc_max ? Number(f.offered_ctc_max) : null,
-      })
+      .update(payload)
       .eq("id", id);
     if (error) { toast.error(error.message); return; }
     toast.success("Updated");

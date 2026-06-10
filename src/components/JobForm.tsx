@@ -99,8 +99,8 @@ export function JobForm({
   initial: JobFormData;
   onSubmit: (data: JobFormData) => void | Promise<void>;
   submitLabel?: string;
-  resumes?: { id: string; name: string }[];
-  coverLetters?: { id: string; name: string }[];
+  resumes?: DocOption[];
+  coverLetters?: DocOption[];
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
