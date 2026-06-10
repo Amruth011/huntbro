@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { PlusCircle, Search, ExternalLink, Trash2, Pencil, Sparkles, FileText, Target, TrendingUp, Lightbulb, ChevronRight, ChevronLeft, CalendarDays, Bell, Clock, Upload } from "lucide-react";
+import { PlusCircle, Search, ExternalLink, Trash2, Pencil, Sparkles, FileText, Target, TrendingUp, Lightbulb, ChevronRight, ChevronLeft, CalendarDays, Bell, Clock, Upload, X } from "lucide-react";
 import { useState, useMemo, useRef } from "react";
 import { toast } from "sonner";
-import { format, differenceInCalendarDays, startOfDay, startOfWeek, startOfMonth, isAfter } from "date-fns";
+import { format, differenceInCalendarDays, startOfDay, startOfWeek, startOfMonth, isAfter, isSameDay, parseISO } from "date-fns";
+import { Calendar } from "@/components/ui/calendar";
 
 type ResumeRow = { id: string; name: string; kind: string; file_path: string | null; file_name: string | null };
 
@@ -42,6 +43,7 @@ function Dashboard() {
   const [view, setView] = useState<"table" | "board" | "reminders">("table");
   const [tipIndex, setTipIndex] = useState(0);
   const [dragId, setDragId] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
 
   const { data: jobs = [], isLoading } = useQuery({
     queryKey: ["jobs", user?.id],
@@ -162,13 +164,28 @@ function Dashboard() {
   const filtered = useMemo(() => {
     return jobs.filter((j) => {
       if (statusFilter !== "all" && j.status !== statusFilter) return false;
+      if (selectedDate && !isSameDay(parseISO(j.applied_date), selectedDate)) return false;
       if (search) {
         const s = search.toLowerCase();
         return j.role.toLowerCase().includes(s) || j.company.toLowerCase().includes(s);
       }
       return true;
     });
-  }, [jobs, search, statusFilter]);
+  }, [jobs, search, statusFilter, selectedDate]);
+
+  const appsByDay = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const j of jobs) {
+      const key = j.applied_date.slice(0, 10);
+      m.set(key, (m.get(key) ?? 0) + 1);
+    }
+    return m;
+  }, [jobs]);
+
+  const daysWithApps = useMemo(
+    () => Array.from(appsByDay.keys()).map((d) => parseISO(d)),
+    [appsByDay]
+  );
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { total: jobs.length };
