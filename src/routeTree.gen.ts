@@ -12,9 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppTemplatesRouteImport } from './routes/_app.templates'
 import { Route as AppSavedRouteImport } from './routes/_app.saved'
 import { Route as AppResumesRouteImport } from './routes/_app.resumes'
+import { Route as AppOutreachRouteImport } from './routes/_app.outreach'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
+import { Route as AppColdRouteImport } from './routes/_app.cold'
 import { Route as AppAnalyticsRouteImport } from './routes/_app.analytics'
 import { Route as AppJobsNewRouteImport } from './routes/_app.jobs.new'
 import { Route as AppJobsIdRouteImport } from './routes/_app.jobs.$id'
@@ -33,6 +36,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppTemplatesRoute = AppTemplatesRouteImport.update({
+  id: '/templates',
+  path: '/templates',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSavedRoute = AppSavedRouteImport.update({
   id: '/saved',
   path: '/saved',
@@ -43,9 +51,19 @@ const AppResumesRoute = AppResumesRouteImport.update({
   path: '/resumes',
   getParentRoute: () => AppRoute,
 } as any)
+const AppOutreachRoute = AppOutreachRouteImport.update({
+  id: '/outreach',
+  path: '/outreach',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppColdRoute = AppColdRouteImport.update({
+  id: '/cold',
+  path: '/cold',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAnalyticsRoute = AppAnalyticsRouteImport.update({
@@ -68,9 +86,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/analytics': typeof AppAnalyticsRoute
+  '/cold': typeof AppColdRoute
   '/dashboard': typeof AppDashboardRoute
+  '/outreach': typeof AppOutreachRoute
   '/resumes': typeof AppResumesRoute
   '/saved': typeof AppSavedRoute
+  '/templates': typeof AppTemplatesRoute
   '/jobs/$id': typeof AppJobsIdRoute
   '/jobs/new': typeof AppJobsNewRoute
 }
@@ -78,9 +99,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/analytics': typeof AppAnalyticsRoute
+  '/cold': typeof AppColdRoute
   '/dashboard': typeof AppDashboardRoute
+  '/outreach': typeof AppOutreachRoute
   '/resumes': typeof AppResumesRoute
   '/saved': typeof AppSavedRoute
+  '/templates': typeof AppTemplatesRoute
   '/jobs/$id': typeof AppJobsIdRoute
   '/jobs/new': typeof AppJobsNewRoute
 }
@@ -90,9 +114,12 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
   '/_app/analytics': typeof AppAnalyticsRoute
+  '/_app/cold': typeof AppColdRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/outreach': typeof AppOutreachRoute
   '/_app/resumes': typeof AppResumesRoute
   '/_app/saved': typeof AppSavedRoute
+  '/_app/templates': typeof AppTemplatesRoute
   '/_app/jobs/$id': typeof AppJobsIdRoute
   '/_app/jobs/new': typeof AppJobsNewRoute
 }
@@ -102,9 +129,12 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/analytics'
+    | '/cold'
     | '/dashboard'
+    | '/outreach'
     | '/resumes'
     | '/saved'
+    | '/templates'
     | '/jobs/$id'
     | '/jobs/new'
   fileRoutesByTo: FileRoutesByTo
@@ -112,9 +142,12 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/analytics'
+    | '/cold'
     | '/dashboard'
+    | '/outreach'
     | '/resumes'
     | '/saved'
+    | '/templates'
     | '/jobs/$id'
     | '/jobs/new'
   id:
@@ -123,9 +156,12 @@ export interface FileRouteTypes {
     | '/_app'
     | '/auth'
     | '/_app/analytics'
+    | '/_app/cold'
     | '/_app/dashboard'
+    | '/_app/outreach'
     | '/_app/resumes'
     | '/_app/saved'
+    | '/_app/templates'
     | '/_app/jobs/$id'
     | '/_app/jobs/new'
   fileRoutesById: FileRoutesById
@@ -159,6 +195,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/templates': {
+      id: '/_app/templates'
+      path: '/templates'
+      fullPath: '/templates'
+      preLoaderRoute: typeof AppTemplatesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/saved': {
       id: '/_app/saved'
       path: '/saved'
@@ -173,11 +216,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppResumesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/outreach': {
+      id: '/_app/outreach'
+      path: '/outreach'
+      fullPath: '/outreach'
+      preLoaderRoute: typeof AppOutreachRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/dashboard': {
       id: '/_app/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/cold': {
+      id: '/_app/cold'
+      path: '/cold'
+      fullPath: '/cold'
+      preLoaderRoute: typeof AppColdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/analytics': {
@@ -206,18 +263,24 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAnalyticsRoute: typeof AppAnalyticsRoute
+  AppColdRoute: typeof AppColdRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppOutreachRoute: typeof AppOutreachRoute
   AppResumesRoute: typeof AppResumesRoute
   AppSavedRoute: typeof AppSavedRoute
+  AppTemplatesRoute: typeof AppTemplatesRoute
   AppJobsIdRoute: typeof AppJobsIdRoute
   AppJobsNewRoute: typeof AppJobsNewRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAnalyticsRoute: AppAnalyticsRoute,
+  AppColdRoute: AppColdRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppOutreachRoute: AppOutreachRoute,
   AppResumesRoute: AppResumesRoute,
   AppSavedRoute: AppSavedRoute,
+  AppTemplatesRoute: AppTemplatesRoute,
   AppJobsIdRoute: AppJobsIdRoute,
   AppJobsNewRoute: AppJobsNewRoute,
 }
