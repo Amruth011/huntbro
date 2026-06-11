@@ -129,13 +129,28 @@ function OutreachPage() {
   const save = useMutation({
     mutationFn: async (t: Partial<Target>) => {
       if (!user) throw new Error("No user");
-      const payload = { ...t, user_id: user.id };
-      delete (payload as any).created_at;
+      const payload = {
+        company: t.company ?? "",
+        contact_name: t.contact_name ?? null,
+        contact_title: t.contact_title ?? null,
+        contact_role: t.contact_role ?? null,
+        email: t.email ?? null,
+        linkedin_url: t.linkedin_url ?? null,
+        website: t.website ?? null,
+        job_portal_url: t.job_portal_url ?? null,
+        location: t.location ?? null,
+        company_type: t.company_type ?? null,
+        target_role: t.target_role ?? null,
+        priority: t.priority ?? "Medium",
+        status: t.status ?? "To Contact",
+        notes: t.notes ?? null,
+        user_id: user.id,
+      };
       if (t.id) {
         const { error } = await supabase.from("outreach_targets").update(payload).eq("id", t.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("outreach_targets").insert(payload as any);
+        const { error } = await supabase.from("outreach_targets").insert(payload);
         if (error) throw error;
       }
     },
