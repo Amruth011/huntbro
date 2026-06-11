@@ -327,16 +327,18 @@ function ColdPage() {
                     </Select>
                   </F>
                 )}
-                {templates.length > 0 && (
-                  <F label="Use template">
-                    <Select onValueChange={applyTemplate}>
-                      <SelectTrigger><SelectValue placeholder="Pick a template" /></SelectTrigger>
-                      <SelectContent>
-                        {templates.map((t) => <SelectItem key={t.id} value={t.id}>{t.name} ({t.channel})</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </F>
-                )}
+                <F label="Pick or generate from template">
+                  <Select onValueChange={applyTemplate}>
+                    <SelectTrigger><SelectValue placeholder="Choose built-in or saved template" /></SelectTrigger>
+                    <SelectContent>
+                      {allTemplates.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>
+                          {t.name} ({t.channel}{t.builtIn ? " · built-in" : ""})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </F>
                 <F label="Company *"><Input required value={editing.company ?? ""} onChange={(e) => setEditing({ ...editing, company: e.target.value })} /></F>
                 <F label="Recipient name"><Input value={editing.recipient_name ?? ""} onChange={(e) => setEditing({ ...editing, recipient_name: e.target.value })} /></F>
                 <F label="Recipient title"><Input value={editing.recipient_title ?? ""} onChange={(e) => setEditing({ ...editing, recipient_title: e.target.value })} /></F>
