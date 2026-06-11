@@ -191,8 +191,7 @@ function ColdPage() {
   const save = useMutation({
     mutationFn: async (l: Partial<Log>) => {
       if (!user) throw new Error("No user");
-      const payload: any = { ...l, user_id: user.id };
-      delete payload.created_at;
+      const payload = { ...l, user_id: user.id };
       if (l.id) {
         const { error } = await supabase.from("outreach_log").update(payload).eq("id", l.id);
         if (error) throw error;
@@ -223,7 +222,7 @@ function ColdPage() {
 
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const patch: any = { status };
+      const patch: Partial<Pick<Log, "status" | "reply_at">> = { status };
       if (status === "Replied" || status === "Interview")
         patch.reply_at = new Date().toISOString().slice(0, 10);
       const { error } = await supabase.from("outreach_log").update(patch).eq("id", id);
