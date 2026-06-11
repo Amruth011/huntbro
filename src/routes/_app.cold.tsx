@@ -6,15 +6,32 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Send, PlusCircle, Pencil, Trash2, Mail, Linkedin, MessageSquare } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 
 export const Route = createFileRoute("/_app/cold")({
-  head: () => ({ meta: [{ title: "Cold Outreach — Huntbro" }, { name: "description", content: "Log cold emails and LinkedIn messages." }] }),
+  head: () => ({
+    meta: [
+      { title: "Cold Outreach — Huntbro" },
+      { name: "description", content: "Log cold emails and LinkedIn messages." },
+    ],
+  }),
   component: ColdPage,
 });
 
@@ -36,7 +53,15 @@ type Log = {
   created_at: string;
 };
 
-type Template = { id: string; name: string; channel: string; purpose?: string | null; subject: string | null; body: string; builtIn?: boolean };
+type Template = {
+  id: string;
+  name: string;
+  channel: string;
+  purpose?: string | null;
+  subject: string | null;
+  body: string;
+  builtIn?: boolean;
+};
 type Target = {
   id: string;
   company: string;
@@ -48,7 +73,14 @@ type Target = {
 };
 
 const CHANNELS = ["Email", "LinkedIn", "Cold Gmail", "Twitter/X", "Other"];
-const PURPOSES = ["Job application", "Referral request", "Networking", "Hiring inquiry", "Follow-up", "Other"];
+const PURPOSES = [
+  "Job application",
+  "Referral request",
+  "Networking",
+  "Hiring inquiry",
+  "Follow-up",
+  "Other",
+];
 const STATUSES = ["Sent", "Replied", "Interview", "No reply", "Bounced"];
 const BUILT_IN_TEMPLATES: Template[] = [
   {
@@ -90,9 +122,17 @@ const BUILT_IN_TEMPLATES: Template[] = [
 ];
 
 const empty = (): Partial<Log> => ({
-  company: "", recipient_name: "", recipient_title: "", channel: "Email",
-  subject: "", message: "", purpose: "Job application", status: "Sent",
-  sent_at: new Date().toISOString().slice(0, 10), notes: "", target_id: null,
+  company: "",
+  recipient_name: "",
+  recipient_title: "",
+  channel: "Email",
+  subject: "",
+  message: "",
+  purpose: "Job application",
+  status: "Sent",
+  sent_at: new Date().toISOString().slice(0, 10),
+  notes: "",
+  target_id: null,
 });
 
 function fill(text: string, vars: Record<string, string>) {
@@ -110,7 +150,11 @@ function ColdPage() {
   const { data: logs = [], isLoading } = useQuery({
     queryKey: ["outreach_log", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("outreach_log").select("*").order("sent_at", { ascending: false }).order("created_at", { ascending: false });
+      const { data, error } = await supabase
+        .from("outreach_log")
+        .select("*")
+        .order("sent_at", { ascending: false })
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data as Log[];
     },
@@ -120,7 +164,10 @@ function ColdPage() {
   const { data: templates = [] } = useQuery({
     queryKey: ["message_templates", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("message_templates").select("id,name,channel,purpose,subject,body").order("name");
+      const { data, error } = await supabase
+        .from("message_templates")
+        .select("id,name,channel,purpose,subject,body")
+        .order("name");
       if (error) throw error;
       return data as Template[];
     },
@@ -131,7 +178,10 @@ function ColdPage() {
   const { data: targets = [] } = useQuery({
     queryKey: ["outreach_targets_min", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("outreach_targets").select("id,company,contact_name,contact_title,email,linkedin_url,target_role").order("company");
+      const { data, error } = await supabase
+        .from("outreach_targets")
+        .select("id,company,contact_name,contact_title,email,linkedin_url,target_role")
+        .order("company");
       if (error) throw error;
       return data as Target[];
     },
@@ -151,29 +201,46 @@ function ColdPage() {
         if (error) throw error;
       }
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["outreach_log"] }); setOpen(false); setEditing(null); toast.success("Saved"); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["outreach_log"] });
+      setOpen(false);
+      setEditing(null);
+      toast.success("Saved");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const del = useMutation({
-    mutationFn: async (id: string) => { const { error } = await supabase.from("outreach_log").delete().eq("id", id); if (error) throw error; },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["outreach_log"] }); toast.success("Deleted"); },
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("outreach_log").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["outreach_log"] });
+      toast.success("Deleted");
+    },
   });
 
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const patch: any = { status };
-      if (status === "Replied" || status === "Interview") patch.reply_at = new Date().toISOString().slice(0, 10);
+      if (status === "Replied" || status === "Interview")
+        patch.reply_at = new Date().toISOString().slice(0, 10);
       const { error } = await supabase.from("outreach_log").update(patch).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["outreach_log"] }),
   });
 
-  const filtered = useMemo(() => logs.filter((l) =>
-    (channelFilter === "all" || l.channel === channelFilter) &&
-    (statusFilter === "all" || l.status === statusFilter)
-  ), [logs, channelFilter, statusFilter]);
+  const filtered = useMemo(
+    () =>
+      logs.filter(
+        (l) =>
+          (channelFilter === "all" || l.channel === channelFilter) &&
+          (statusFilter === "all" || l.status === statusFilter),
+      ),
+    [logs, channelFilter, statusFilter],
+  );
 
   const stats = useMemo(() => {
     const total = logs.length;
@@ -183,8 +250,14 @@ function ColdPage() {
     return { total, replied, interviews, rate };
   }, [logs]);
 
-  const openNew = () => { setEditing(empty()); setOpen(true); };
-  const openEdit = (l: Log) => { setEditing(l); setOpen(true); };
+  const openNew = () => {
+    setEditing(empty());
+    setOpen(true);
+  };
+  const openEdit = (l: Log) => {
+    setEditing(l);
+    setOpen(true);
+  };
 
   const applyTemplate = (templateId: string) => {
     if (!editing) return;
@@ -219,7 +292,13 @@ function ColdPage() {
   };
 
   const channelIcon = (c: string) =>
-    c === "LinkedIn" ? <Linkedin className="h-3.5 w-3.5" /> : c === "Email" || c === "Cold Gmail" ? <Mail className="h-3.5 w-3.5" /> : <MessageSquare className="h-3.5 w-3.5" />;
+    c === "LinkedIn" ? (
+      <Linkedin className="h-3.5 w-3.5" />
+    ) : c === "Email" || c === "Cold Gmail" ? (
+      <Mail className="h-3.5 w-3.5" />
+    ) : (
+      <MessageSquare className="h-3.5 w-3.5" />
+    );
 
   return (
     <div className="space-y-6 pb-20 md:pb-0">
@@ -228,9 +307,13 @@ function ColdPage() {
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight md:text-3xl">
             <Send className="h-6 w-6 text-primary" /> Cold Outreach
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">Log every cold email, LinkedIn DM, and hiring message you send.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Log every cold email, LinkedIn DM, and hiring message you send.
+          </p>
         </div>
-        <Button onClick={openNew}><PlusCircle className="mr-1.5 h-4 w-4" /> Log message</Button>
+        <Button onClick={openNew}>
+          <PlusCircle className="mr-1.5 h-4 w-4" /> Log message
+        </Button>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -242,17 +325,29 @@ function ColdPage() {
 
       <div className="flex flex-wrap items-center gap-3">
         <Select value={channelFilter} onValueChange={setChannelFilter}>
-          <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[160px]">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All channels</SelectItem>
-            {CHANNELS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            {CHANNELS.map((c) => (
+              <SelectItem key={c} value={c}>
+                {c}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[160px]">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
-            {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            {STATUSES.map((s) => (
+              <SelectItem key={s} value={s}>
+                {s}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -277,26 +372,61 @@ function ColdPage() {
             <tbody>
               {filtered.map((l) => (
                 <tr key={l.id} className="border-t border-border hover:bg-card/50">
-                  <td className="px-4 py-3 text-sm text-muted-foreground">{format(parseISO(l.sent_at), "MMM d, yyyy")}</td>
-                  <td className="px-4 py-3 text-sm"><span className="inline-flex items-center gap-1.5">{channelIcon(l.channel)} {l.channel}</span></td>
-                  <td className="px-4 py-3">
-                    <div className="font-medium">{l.company}</div>
-                    {l.recipient_name && <div className="text-xs text-muted-foreground">{l.recipient_name}{l.recipient_title ? ` · ${l.recipient_title}` : ""}</div>}
+                  <td className="px-4 py-3 text-sm text-muted-foreground">
+                    {format(parseISO(l.sent_at), "MMM d, yyyy")}
                   </td>
                   <td className="px-4 py-3 text-sm">
-                    <div className="line-clamp-1">{l.subject || <span className="text-muted-foreground italic">No subject</span>}</div>
+                    <span className="inline-flex items-center gap-1.5">
+                      {channelIcon(l.channel)} {l.channel}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="font-medium">{l.company}</div>
+                    {l.recipient_name && (
+                      <div className="text-xs text-muted-foreground">
+                        {l.recipient_name}
+                        {l.recipient_title ? ` · ${l.recipient_title}` : ""}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-sm">
+                    <div className="line-clamp-1">
+                      {l.subject || (
+                        <span className="text-muted-foreground italic">No subject</span>
+                      )}
+                    </div>
                     {l.purpose && <div className="text-xs text-muted-foreground">{l.purpose}</div>}
                   </td>
                   <td className="px-4 py-3">
-                    <Select value={l.status} onValueChange={(v) => updateStatus.mutate({ id: l.id, status: v })}>
-                      <SelectTrigger className="h-7 w-[130px] text-xs"><SelectValue /></SelectTrigger>
-                      <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                    <Select
+                      value={l.status}
+                      onValueChange={(v) => updateStatus.mutate({ id: l.id, status: v })}
+                    >
+                      <SelectTrigger className="h-7 w-[130px] text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUSES.map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {s}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
                     </Select>
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex justify-end gap-1">
-                      <Button variant="outline" size="sm" onClick={() => openEdit(l)}><Pencil className="mr-1 h-3 w-3" /> Edit</Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete this entry?")) del.mutate(l.id); }}>
+                      <Button variant="outline" size="sm" onClick={() => openEdit(l)}>
+                        <Pencil className="mr-1 h-3 w-3" /> Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => {
+                          if (confirm("Delete this entry?")) del.mutate(l.id);
+                        }}
+                      >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     </div>
@@ -308,66 +438,168 @@ function ColdPage() {
         </div>
       )}
 
-      <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}>
+      <Dialog
+        open={open}
+        onOpenChange={(v) => {
+          setOpen(v);
+          if (!v) setEditing(null);
+        }}
+      >
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing?.id ? "Edit cold message" : "Log cold message"}</DialogTitle>
           </DialogHeader>
           {editing && (
-            <form onSubmit={(e) => { e.preventDefault(); save.mutate(editing); }} className="space-y-3">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                save.mutate(editing);
+              }}
+              className="space-y-3"
+            >
               <div className="grid gap-3 md:grid-cols-2">
                 {targets.length > 0 && (
                   <F label="Pre-fill from target">
-                    <Select value={editing.target_id ?? "_none"} onValueChange={(v) => v !== "_none" && applyTarget(v)}>
-                      <SelectTrigger><SelectValue placeholder="Pick a saved target" /></SelectTrigger>
+                    <Select
+                      value={editing.target_id ?? "_none"}
+                      onValueChange={(v) => v !== "_none" && applyTarget(v)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Pick a saved target" />
+                      </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="_none">—</SelectItem>
-                        {targets.map((t) => <SelectItem key={t.id} value={t.id}>{t.company}{t.contact_name ? ` — ${t.contact_name}` : ""}</SelectItem>)}
+                        {targets.map((t) => (
+                          <SelectItem key={t.id} value={t.id}>
+                            {t.company}
+                            {t.contact_name ? ` — ${t.contact_name}` : ""}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </F>
                 )}
                 <F label="Pick or generate from template">
                   <Select onValueChange={applyTemplate}>
-                    <SelectTrigger><SelectValue placeholder="Choose built-in or saved template" /></SelectTrigger>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose built-in or saved template" />
+                    </SelectTrigger>
                     <SelectContent>
                       {allTemplates.map((t) => (
                         <SelectItem key={t.id} value={t.id}>
-                          {t.name} ({t.channel}{t.builtIn ? " · built-in" : ""})
+                          {t.name} ({t.channel}
+                          {t.builtIn ? " · built-in" : ""})
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </F>
-                <F label="Company *"><Input required value={editing.company ?? ""} onChange={(e) => setEditing({ ...editing, company: e.target.value })} /></F>
-                <F label="Recipient name"><Input value={editing.recipient_name ?? ""} onChange={(e) => setEditing({ ...editing, recipient_name: e.target.value })} /></F>
-                <F label="Recipient title"><Input value={editing.recipient_title ?? ""} onChange={(e) => setEditing({ ...editing, recipient_title: e.target.value })} /></F>
+                <F label="Company *">
+                  <Input
+                    required
+                    value={editing.company ?? ""}
+                    onChange={(e) => setEditing({ ...editing, company: e.target.value })}
+                  />
+                </F>
+                <F label="Recipient name">
+                  <Input
+                    value={editing.recipient_name ?? ""}
+                    onChange={(e) => setEditing({ ...editing, recipient_name: e.target.value })}
+                  />
+                </F>
+                <F label="Recipient title">
+                  <Input
+                    value={editing.recipient_title ?? ""}
+                    onChange={(e) => setEditing({ ...editing, recipient_title: e.target.value })}
+                  />
+                </F>
                 <F label="Channel">
-                  <Select value={editing.channel || "Email"} onValueChange={(v) => setEditing({ ...editing, channel: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{CHANNELS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                  <Select
+                    value={editing.channel || "Email"}
+                    onValueChange={(v) => setEditing({ ...editing, channel: v })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CHANNELS.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
                   </Select>
                 </F>
                 <F label="Purpose">
-                  <Select value={editing.purpose || "Job application"} onValueChange={(v) => setEditing({ ...editing, purpose: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{PURPOSES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                  <Select
+                    value={editing.purpose || "Job application"}
+                    onValueChange={(v) => setEditing({ ...editing, purpose: v })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PURPOSES.map((p) => (
+                        <SelectItem key={p} value={p}>
+                          {p}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
                   </Select>
                 </F>
                 <F label="Status">
-                  <Select value={editing.status || "Sent"} onValueChange={(v) => setEditing({ ...editing, status: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                  <Select
+                    value={editing.status || "Sent"}
+                    onValueChange={(v) => setEditing({ ...editing, status: v })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUSES.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
                   </Select>
                 </F>
-                <F label="Sent date"><Input type="date" required value={editing.sent_at ?? ""} onChange={(e) => setEditing({ ...editing, sent_at: e.target.value })} /></F>
+                <F label="Sent date">
+                  <Input
+                    type="date"
+                    required
+                    value={editing.sent_at ?? ""}
+                    onChange={(e) => setEditing({ ...editing, sent_at: e.target.value })}
+                  />
+                </F>
               </div>
-              <F label="Subject"><Input value={editing.subject ?? ""} onChange={(e) => setEditing({ ...editing, subject: e.target.value })} /></F>
-              <F label="Message"><Textarea rows={6} value={editing.message ?? ""} onChange={(e) => setEditing({ ...editing, message: e.target.value })} /></F>
-              <F label="Notes"><Textarea rows={2} value={editing.notes ?? ""} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} /></F>
+              <F label="Subject">
+                <Input
+                  value={editing.subject ?? ""}
+                  onChange={(e) => setEditing({ ...editing, subject: e.target.value })}
+                />
+              </F>
+              <F label="Message">
+                <Textarea
+                  rows={6}
+                  value={editing.message ?? ""}
+                  onChange={(e) => setEditing({ ...editing, message: e.target.value })}
+                />
+              </F>
+              <F label="Notes">
+                <Textarea
+                  rows={2}
+                  value={editing.notes ?? ""}
+                  onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
+                />
+              </F>
               <DialogFooter>
-                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
+                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={save.isPending}>
+                  {save.isPending ? "Saving…" : "Save"}
+                </Button>
               </DialogFooter>
             </form>
           )}
@@ -378,10 +610,19 @@ function ColdPage() {
 }
 
 function F({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
+  return (
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      {children}
+    </div>
+  );
 }
 function Empty({ text }: { text: string }) {
-  return <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">{text}</div>;
+  return (
+    <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
+      {text}
+    </div>
+  );
 }
 function Stat({ label, value }: { label: string; value: number | string }) {
   return (

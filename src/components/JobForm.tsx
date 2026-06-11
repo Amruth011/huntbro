@@ -361,7 +361,8 @@ export function JobForm({
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
-              Attach a new file below, then keep it selected here — or choose an already saved resume from this dropdown.
+              Attach a new file below, then keep it selected here — or choose an already saved
+              resume from this dropdown.
             </p>
             <UploadRow
               kind="resume"
