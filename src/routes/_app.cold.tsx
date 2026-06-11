@@ -36,12 +36,58 @@ type Log = {
   created_at: string;
 };
 
-type Template = { id: string; name: string; channel: string; subject: string | null; body: string };
-type Target = { id: string; company: string; contact_name: string | null; email: string | null; linkedin_url: string | null };
+type Template = { id: string; name: string; channel: string; purpose?: string | null; subject: string | null; body: string; builtIn?: boolean };
+type Target = {
+  id: string;
+  company: string;
+  contact_name: string | null;
+  contact_title: string | null;
+  email: string | null;
+  linkedin_url: string | null;
+  target_role: string | null;
+};
 
 const CHANNELS = ["Email", "LinkedIn", "Cold Gmail", "Twitter/X", "Other"];
 const PURPOSES = ["Job application", "Referral request", "Networking", "Hiring inquiry", "Follow-up", "Other"];
 const STATUSES = ["Sent", "Replied", "Interview", "No reply", "Bounced"];
+const BUILT_IN_TEMPLATES: Template[] = [
+  {
+    id: "builtin-email-hiring-manager",
+    name: "Email to hiring manager",
+    channel: "Email",
+    purpose: "Hiring inquiry",
+    subject: "Interested in {role} at {company}",
+    body: "Hi {name},\n\nI noticed {company} is doing interesting work and I wanted to reach out about {role} opportunities. I have relevant experience and would be grateful if you could point me to the right person or process.\n\nThank you,\n{sender}",
+    builtIn: true,
+  },
+  {
+    id: "builtin-linkedin-connection",
+    name: "LinkedIn connection request",
+    channel: "LinkedIn",
+    purpose: "Networking",
+    subject: null,
+    body: "Hi {name}, I’m exploring {role} opportunities and admire the work at {company}. Would love to connect and learn if there’s a relevant opening or team I should reach out to.",
+    builtIn: true,
+  },
+  {
+    id: "builtin-referral-request",
+    name: "Referral request",
+    channel: "Cold Gmail",
+    purpose: "Referral request",
+    subject: "Referral request for {role} at {company}",
+    body: "Hi {name},\n\nI’m applying for {role} at {company}. If you feel comfortable, would you be open to referring me or sharing any advice about the team? I can send my resume and a short summary.\n\nThanks for considering it,\n{sender}",
+    builtIn: true,
+  },
+  {
+    id: "builtin-follow-up",
+    name: "Follow-up after no reply",
+    channel: "Email",
+    purpose: "Follow-up",
+    subject: "Following up — {role} at {company}",
+    body: "Hi {name},\n\nJust following up on my previous note about {role} opportunities at {company}. I know you’re busy, so even a quick direction to the right hiring contact would help.\n\nThank you,\n{sender}",
+    builtIn: true,
+  },
+];
 
 const empty = (): Partial<Log> => ({
   company: "", recipient_name: "", recipient_title: "", channel: "Email",
