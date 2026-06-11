@@ -7,8 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { Building2, PlusCircle, Mail, Linkedin, Globe, Pencil, Trash2, ExternalLink } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Building2, PlusCircle, Mail, Linkedin, Globe, Pencil, Trash2, MapPin, BriefcaseBusiness } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -27,6 +27,10 @@ type Target = {
   email: string | null;
   linkedin_url: string | null;
   website: string | null;
+  job_portal_url: string | null;
+  location: string | null;
+  company_type: string | null;
+  target_role: string | null;
   priority: string;
   status: string;
   notes: string | null;
@@ -34,12 +38,14 @@ type Target = {
 };
 
 const ROLES = ["CEO", "CTO", "Hiring Manager", "Recruiter", "HR", "Engineering Manager", "Founder", "Director", "Team Lead", "Other"];
+const COMPANY_TYPES = ["Startup", "Product company", "Service company", "Agency", "Enterprise", "Remote-first", "Other"];
 const PRIORITIES = ["High", "Medium", "Low"];
 const STATUSES = ["To Contact", "Contacted", "Replied", "Interviewing", "Closed", "No Response"];
 
 const empty = (): Partial<Target> => ({
   company: "", contact_name: "", contact_title: "", contact_role: "", email: "",
-  linkedin_url: "", website: "", priority: "Medium", status: "To Contact", notes: "",
+  linkedin_url: "", website: "", job_portal_url: "", location: "", company_type: "",
+  target_role: "", priority: "Medium", status: "To Contact", notes: "",
 });
 
 function OutreachPage() {
@@ -103,7 +109,8 @@ function OutreachPage() {
       if (statusFilter !== "all" && t.status !== statusFilter) return false;
       if (search) {
         const s = search.toLowerCase();
-        return t.company.toLowerCase().includes(s) || (t.contact_name ?? "").toLowerCase().includes(s);
+        return [t.company, t.contact_name, t.target_role, t.location, t.company_type]
+          .some((value) => (value ?? "").toLowerCase().includes(s));
       }
       return true;
     });
@@ -151,6 +158,11 @@ function OutreachPage() {
                       {t.contact_name}{t.contact_title ? ` · ${t.contact_title}` : ""}{t.contact_role ? ` (${t.contact_role})` : ""}
                     </div>
                   )}
+                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {t.target_role && <span className="inline-flex items-center gap-1"><BriefcaseBusiness className="h-3 w-3" /> {t.target_role}</span>}
+                    {t.location && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" /> {t.location}</span>}
+                    {t.company_type && <span>{t.company_type}</span>}
+                  </div>
                 </div>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${t.priority === "High" ? "bg-destructive/15 text-destructive" : t.priority === "Low" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}`}>
                   {t.priority}
@@ -171,6 +183,11 @@ function OutreachPage() {
                 {t.website && (
                   <a href={t.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50">
                     <Globe className="h-3 w-3" /> Website
+                  </a>
+                )}
+                {t.job_portal_url && (
+                  <a href={t.job_portal_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50">
+                    <BriefcaseBusiness className="h-3 w-3" /> Job portal
                   </a>
                 )}
               </div>
@@ -208,6 +225,17 @@ function OutreachPage() {
             >
               <div className="grid gap-3 md:grid-cols-2">
                 <F label="Company *"><Input required value={editing.company ?? ""} onChange={(e) => setEditing({ ...editing, company: e.target.value })} /></F>
+                <F label="Target role"><Input placeholder="e.g. Frontend Developer" value={editing.target_role ?? ""} onChange={(e) => setEditing({ ...editing, target_role: e.target.value })} /></F>
+                <F label="Location"><Input placeholder="City, country, remote" value={editing.location ?? ""} onChange={(e) => setEditing({ ...editing, location: e.target.value })} /></F>
+                <F label="Company type">
+                  <Select value={editing.company_type || "_none"} onValueChange={(v) => setEditing({ ...editing, company_type: v === "_none" ? "" : v })}>
+                    <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="_none">—</SelectItem>
+                      {COMPANY_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </F>
                 <F label="Contact name"><Input value={editing.contact_name ?? ""} onChange={(e) => setEditing({ ...editing, contact_name: e.target.value })} /></F>
                 <F label="Title"><Input placeholder="e.g. VP Engineering" value={editing.contact_title ?? ""} onChange={(e) => setEditing({ ...editing, contact_title: e.target.value })} /></F>
                 <F label="Role">
@@ -222,6 +250,7 @@ function OutreachPage() {
                 <F label="Email"><Input type="email" value={editing.email ?? ""} onChange={(e) => setEditing({ ...editing, email: e.target.value })} /></F>
                 <F label="LinkedIn URL"><Input type="url" placeholder="https://linkedin.com/in/..." value={editing.linkedin_url ?? ""} onChange={(e) => setEditing({ ...editing, linkedin_url: e.target.value })} /></F>
                 <F label="Website"><Input type="url" value={editing.website ?? ""} onChange={(e) => setEditing({ ...editing, website: e.target.value })} /></F>
+                <F label="Job portal URL"><Input type="url" placeholder="Company careers page or job post" value={editing.job_portal_url ?? ""} onChange={(e) => setEditing({ ...editing, job_portal_url: e.target.value })} /></F>
                 <F label="Priority">
                   <Select value={editing.priority || "Medium"} onValueChange={(v) => setEditing({ ...editing, priority: v })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
