@@ -120,17 +120,18 @@ function ColdPage() {
   const { data: templates = [] } = useQuery({
     queryKey: ["message_templates", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("message_templates").select("id,name,channel,subject,body").order("name");
+      const { data, error } = await supabase.from("message_templates").select("id,name,channel,purpose,subject,body").order("name");
       if (error) throw error;
       return data as Template[];
     },
     enabled: !!user,
   });
+  const allTemplates = useMemo(() => [...BUILT_IN_TEMPLATES, ...templates], [templates]);
 
   const { data: targets = [] } = useQuery({
     queryKey: ["outreach_targets_min", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("outreach_targets").select("id,company,contact_name,email,linkedin_url").order("company");
+      const { data, error } = await supabase.from("outreach_targets").select("id,company,contact_name,contact_title,email,linkedin_url,target_role").order("company");
       if (error) throw error;
       return data as Target[];
     },
@@ -187,16 +188,18 @@ function ColdPage() {
 
   const applyTemplate = (templateId: string) => {
     if (!editing) return;
-    const t = templates.find((x) => x.id === templateId);
+    const t = allTemplates.find((x) => x.id === templateId);
     if (!t) return;
     const vars = {
       company: editing.company || "{company}",
       name: editing.recipient_name || "{name}",
       role: editing.recipient_title || "{role}",
+      sender: "{your_name}",
     };
     setEditing({
       ...editing,
       channel: t.channel,
+      purpose: t.purpose || editing.purpose,
       subject: t.subject ? fill(t.subject, vars) : editing.subject,
       message: fill(t.body, vars),
     });
@@ -211,6 +214,7 @@ function ColdPage() {
       target_id: t.id,
       company: t.company,
       recipient_name: t.contact_name ?? editing.recipient_name,
+      recipient_title: t.contact_title ?? t.target_role ?? editing.recipient_title,
     });
   };
 
