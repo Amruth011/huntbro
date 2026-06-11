@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { PlusCircle, Search, ExternalLink, Trash2, Pencil, Sparkles, FileText, Target, TrendingUp, Lightbulb, ChevronRight, ChevronLeft, CalendarDays, Bell, Clock, Upload, X } from "lucide-react";
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { format, differenceInCalendarDays, startOfDay, startOfWeek, startOfMonth, isAfter, isSameDay, parseISO } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
@@ -44,6 +44,37 @@ function Dashboard() {
   const [tipIndex, setTipIndex] = useState(0);
   const [dragId, setDragId] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+
+  // Auto-scroll the window while dragging a kanban card near the viewport edges
+  useEffect(() => {
+    if (!dragId) return;
+    let raf = 0;
+    let dy = 0;
+    const EDGE = 100; // px from edge that triggers scroll
+    const MAX_SPEED = 24; // px per frame
+    const onDragOver = (e: DragEvent) => {
+      const h = window.innerHeight;
+      const y = e.clientY;
+      if (y < EDGE) dy = -Math.ceil(((EDGE - y) / EDGE) * MAX_SPEED);
+      else if (y > h - EDGE) dy = Math.ceil(((y - (h - EDGE)) / EDGE) * MAX_SPEED);
+      else dy = 0;
+    };
+    const tick = () => {
+      if (dy !== 0) window.scrollBy(0, dy);
+      raf = requestAnimationFrame(tick);
+    };
+    window.addEventListener("dragover", onDragOver);
+    raf = requestAnimationFrame(tick);
+    const stop = () => setDragId(null);
+    window.addEventListener("drop", stop);
+    window.addEventListener("dragend", stop);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("drop", stop);
+      window.removeEventListener("dragend", stop);
+    };
+  }, [dragId]);
 
   const { data: jobs = [], isLoading } = useQuery({
     queryKey: ["jobs", user?.id],
