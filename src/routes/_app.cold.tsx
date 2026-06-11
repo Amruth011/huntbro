@@ -191,7 +191,21 @@ function ColdPage() {
   const save = useMutation({
     mutationFn: async (l: Partial<Log>) => {
       if (!user) throw new Error("No user");
-      const payload = { ...l, user_id: user.id };
+      const payload = {
+        target_id: l.target_id ?? null,
+        company: l.company ?? "",
+        recipient_name: l.recipient_name ?? null,
+        recipient_title: l.recipient_title ?? null,
+        channel: l.channel ?? "Email",
+        subject: l.subject ?? null,
+        message: l.message ?? null,
+        purpose: l.purpose ?? null,
+        status: l.status ?? "Sent",
+        sent_at: l.sent_at ?? new Date().toISOString().slice(0, 10),
+        reply_at: l.reply_at ?? null,
+        notes: l.notes ?? null,
+        user_id: user.id,
+      };
       if (l.id) {
         const { error } = await supabase.from("outreach_log").update(payload).eq("id", l.id);
         if (error) throw error;
