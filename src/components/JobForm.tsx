@@ -82,6 +82,11 @@ function displayDocName(option: DocOption) {
   return option.file_name || option.name;
 }
 
+function selectedDocLabel(options: DocOption[], selectedValue: string, fallback: string) {
+  const selected = options.find((option) => option.id === selectedValue);
+  return selected ? displayDocName(selected) : fallback;
+}
+
 function mergeDocOptions(base: DocOption[], local: DocOption[]) {
   const seen = new Set<string>();
   return [...local, ...base].filter((option) => {
@@ -207,8 +212,8 @@ export function JobForm({
       const option = { id: doc.id, name: doc.name, file_name: doc.file_name };
       setF((p) =>
         kind === "resume"
-          ? { ...p, resume_id: doc.id, resume_version: doc.name }
-          : { ...p, cover_letter_id: doc.id, cover_letter_version: doc.name },
+          ? { ...p, resume_id: doc.id, resume_version: displayDocName(option) }
+          : { ...p, cover_letter_id: doc.id, cover_letter_version: displayDocName(option) },
       );
       setLocalDocs((p) => ({
         ...p,
@@ -335,45 +340,34 @@ export function JobForm({
         </Field>
         <Field label="Resume version used">
           <div className="space-y-1.5">
-            {resumeOptions.length > 0 ? (
-              <Select
-                value={selectedResumeValue}
-                onValueChange={(v) => {
-                  const selected = resumeOptions.find((option) => option.id === v);
-                  set("resume_id", v === "_none" || isSyntheticOption(v) ? "" : v);
-                  set("resume_version", selected?.name ?? "");
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select..." />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="_none">—</SelectItem>
-                  {resumeOptions.map((r) => (
-                    <SelectItem key={r.id} value={r.id}>
-                      {displayDocName(r)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <Input
-                value={f.resume_version}
-                onChange={(e) => {
-                  set("resume_id", "");
-                  set("resume_version", e.target.value);
-                }}
-                placeholder="e.g. Frontend v3"
-                maxLength={100}
-              />
-            )}
+            <Select
+              value={selectedResumeValue}
+              onValueChange={(v) => {
+                const selected = resumeOptions.find((option) => option.id === v);
+                set("resume_id", v === "_none" || isSyntheticOption(v) ? "" : v);
+                set("resume_version", selected ? displayDocName(selected) : "");
+              }}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select saved resume" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="_none">No resume selected</SelectItem>
+                {resumeOptions.map((r) => (
+                  <SelectItem key={r.id} value={r.id}>
+                    {displayDocName(r)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Attach a new file below, then keep it selected here — or choose an already saved
+              resume from this dropdown.
+            </p>
             <UploadRow
               kind="resume"
               uploading={uploading}
-              attached={
-                resumeOptions.find((option) => option.id === selectedResumeValue)?.file_name ??
-                undefined
-              }
+              attached={selectedDocLabel(resumeOptions, selectedResumeValue, f.resume_version)}
               onFile={(file) => handleUpload("resume", file)}
             />
           </div>
@@ -386,7 +380,7 @@ export function JobForm({
                 onValueChange={(v) => {
                   const selected = coverLetterOptions.find((option) => option.id === v);
                   set("cover_letter_id", v === "_none" || isSyntheticOption(v) ? "" : v);
-                  set("cover_letter_version", selected?.name ?? "");
+                  set("cover_letter_version", selected ? displayDocName(selected) : "");
                 }}
               >
                 <SelectTrigger>

@@ -6,14 +6,41 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { Building2, PlusCircle, Mail, Linkedin, Globe, Pencil, Trash2, ExternalLink } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Building2,
+  PlusCircle,
+  Mail,
+  Linkedin,
+  Globe,
+  Pencil,
+  Trash2,
+  MapPin,
+  BriefcaseBusiness,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/outreach")({
-  head: () => ({ meta: [{ title: "Outreach — Huntbro" }, { name: "description", content: "Companies and people to reach out to." }] }),
+  head: () => ({
+    meta: [
+      { title: "Outreach — Huntbro" },
+      { name: "description", content: "Companies and people to reach out to." },
+    ],
+  }),
   component: OutreachPage,
 });
 
@@ -27,19 +54,55 @@ type Target = {
   email: string | null;
   linkedin_url: string | null;
   website: string | null;
+  job_portal_url: string | null;
+  location: string | null;
+  company_type: string | null;
+  target_role: string | null;
   priority: string;
   status: string;
   notes: string | null;
   created_at: string;
 };
 
-const ROLES = ["CEO", "CTO", "Hiring Manager", "Recruiter", "HR", "Engineering Manager", "Founder", "Director", "Team Lead", "Other"];
+const ROLES = [
+  "CEO",
+  "CTO",
+  "Hiring Manager",
+  "Recruiter",
+  "HR",
+  "Engineering Manager",
+  "Founder",
+  "Director",
+  "Team Lead",
+  "Other",
+];
+const COMPANY_TYPES = [
+  "Startup",
+  "Product company",
+  "Service company",
+  "Agency",
+  "Enterprise",
+  "Remote-first",
+  "Other",
+];
 const PRIORITIES = ["High", "Medium", "Low"];
 const STATUSES = ["To Contact", "Contacted", "Replied", "Interviewing", "Closed", "No Response"];
 
 const empty = (): Partial<Target> => ({
-  company: "", contact_name: "", contact_title: "", contact_role: "", email: "",
-  linkedin_url: "", website: "", priority: "Medium", status: "To Contact", notes: "",
+  company: "",
+  contact_name: "",
+  contact_title: "",
+  contact_role: "",
+  email: "",
+  linkedin_url: "",
+  website: "",
+  job_portal_url: "",
+  location: "",
+  company_type: "",
+  target_role: "",
+  priority: "Medium",
+  status: "To Contact",
+  notes: "",
 });
 
 function OutreachPage() {
@@ -53,7 +116,10 @@ function OutreachPage() {
   const { data: targets = [], isLoading } = useQuery({
     queryKey: ["outreach_targets", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("outreach_targets").select("*").order("created_at", { ascending: false });
+      const { data, error } = await supabase
+        .from("outreach_targets")
+        .select("*")
+        .order("created_at", { ascending: false });
       if (error) throw error;
       return data as Target[];
     },
@@ -63,13 +129,28 @@ function OutreachPage() {
   const save = useMutation({
     mutationFn: async (t: Partial<Target>) => {
       if (!user) throw new Error("No user");
-      const payload = { ...t, user_id: user.id };
-      delete (payload as any).created_at;
+      const payload = {
+        company: t.company ?? "",
+        contact_name: t.contact_name ?? null,
+        contact_title: t.contact_title ?? null,
+        contact_role: t.contact_role ?? null,
+        email: t.email ?? null,
+        linkedin_url: t.linkedin_url ?? null,
+        website: t.website ?? null,
+        job_portal_url: t.job_portal_url ?? null,
+        location: t.location ?? null,
+        company_type: t.company_type ?? null,
+        target_role: t.target_role ?? null,
+        priority: t.priority ?? "Medium",
+        status: t.status ?? "To Contact",
+        notes: t.notes ?? null,
+        user_id: user.id,
+      };
       if (t.id) {
         const { error } = await supabase.from("outreach_targets").update(payload).eq("id", t.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("outreach_targets").insert(payload as any);
+        const { error } = await supabase.from("outreach_targets").insert(payload);
         if (error) throw error;
       }
     },
@@ -87,7 +168,10 @@ function OutreachPage() {
       const { error } = await supabase.from("outreach_targets").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["outreach_targets"] }); toast.success("Deleted"); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["outreach_targets"] });
+      toast.success("Deleted");
+    },
   });
 
   const updateStatus = useMutation({
@@ -103,14 +187,22 @@ function OutreachPage() {
       if (statusFilter !== "all" && t.status !== statusFilter) return false;
       if (search) {
         const s = search.toLowerCase();
-        return t.company.toLowerCase().includes(s) || (t.contact_name ?? "").toLowerCase().includes(s);
+        return [t.company, t.contact_name, t.target_role, t.location, t.company_type].some(
+          (value) => (value ?? "").toLowerCase().includes(s),
+        );
       }
       return true;
     });
   }, [targets, search, statusFilter]);
 
-  const openNew = () => { setEditing(empty()); setOpen(true); };
-  const openEdit = (t: Target) => { setEditing(t); setOpen(true); };
+  const openNew = () => {
+    setEditing(empty());
+    setOpen(true);
+  };
+  const openEdit = (t: Target) => {
+    setEditing(t);
+    setOpen(true);
+  };
 
   return (
     <div className="space-y-6 pb-20 md:pb-0">
@@ -119,18 +211,33 @@ function OutreachPage() {
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight md:text-3xl">
             <Building2 className="h-6 w-6 text-primary" /> Outreach
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">Companies, hiring managers, CEOs, CTOs — anyone you want to reach directly.</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Companies, hiring managers, CEOs, CTOs — anyone you want to reach directly.
+          </p>
         </div>
-        <Button onClick={openNew}><PlusCircle className="mr-1.5 h-4 w-4" /> Add target</Button>
+        <Button onClick={openNew}>
+          <PlusCircle className="mr-1.5 h-4 w-4" /> Add target
+        </Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Input placeholder="Search company or person..." value={search} onChange={(e) => setSearch(e.target.value)} className="max-w-xs" />
+        <Input
+          placeholder="Search company or person..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="max-w-xs"
+        />
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-[180px]">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
-            {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            {STATUSES.map((s) => (
+              <SelectItem key={s} value={s}>
+                {s}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -148,45 +255,105 @@ function OutreachPage() {
                   <div className="font-semibold">{t.company}</div>
                   {t.contact_name && (
                     <div className="text-sm text-muted-foreground">
-                      {t.contact_name}{t.contact_title ? ` · ${t.contact_title}` : ""}{t.contact_role ? ` (${t.contact_role})` : ""}
+                      {t.contact_name}
+                      {t.contact_title ? ` · ${t.contact_title}` : ""}
+                      {t.contact_role ? ` (${t.contact_role})` : ""}
                     </div>
                   )}
+                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {t.target_role && (
+                      <span className="inline-flex items-center gap-1">
+                        <BriefcaseBusiness className="h-3 w-3" /> {t.target_role}
+                      </span>
+                    )}
+                    {t.location && (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="h-3 w-3" /> {t.location}
+                      </span>
+                    )}
+                    {t.company_type && <span>{t.company_type}</span>}
+                  </div>
                 </div>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${t.priority === "High" ? "bg-destructive/15 text-destructive" : t.priority === "Low" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}`}>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${t.priority === "High" ? "bg-destructive/15 text-destructive" : t.priority === "Low" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}`}
+                >
                   {t.priority}
                 </span>
               </div>
 
               <div className="mt-3 flex flex-wrap gap-2">
                 {t.email && (
-                  <a href={`mailto:${t.email}`} className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50">
+                  <a
+                    href={`mailto:${t.email}`}
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
+                  >
                     <Mail className="h-3 w-3" /> Email
                   </a>
                 )}
                 {t.linkedin_url && (
-                  <a href={t.linkedin_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50">
+                  <a
+                    href={t.linkedin_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
+                  >
                     <Linkedin className="h-3 w-3" /> LinkedIn
                   </a>
                 )}
                 {t.website && (
-                  <a href={t.website} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50">
+                  <a
+                    href={t.website}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
+                  >
                     <Globe className="h-3 w-3" /> Website
+                  </a>
+                )}
+                {t.job_portal_url && (
+                  <a
+                    href={t.job_portal_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
+                  >
+                    <BriefcaseBusiness className="h-3 w-3" /> Job portal
                   </a>
                 )}
               </div>
 
-              {t.notes && <p className="mt-3 line-clamp-2 text-xs text-muted-foreground">{t.notes}</p>}
+              {t.notes && (
+                <p className="mt-3 line-clamp-2 text-xs text-muted-foreground">{t.notes}</p>
+              )}
 
               <div className="mt-3 flex items-center justify-between gap-2">
-                <Select value={t.status} onValueChange={(v) => updateStatus.mutate({ id: t.id, status: v })}>
-                  <SelectTrigger className="h-7 w-[160px] text-xs"><SelectValue /></SelectTrigger>
+                <Select
+                  value={t.status}
+                  onValueChange={(v) => updateStatus.mutate({ id: t.id, status: v })}
+                >
+                  <SelectTrigger className="h-7 w-[160px] text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    {STATUSES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <div className="flex gap-1">
-                  <Button variant="outline" size="sm" onClick={() => openEdit(t)}><Pencil className="mr-1 h-3 w-3" /> Edit</Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete this target?")) del.mutate(t.id); }}>
+                  <Button variant="outline" size="sm" onClick={() => openEdit(t)}>
+                    <Pencil className="mr-1 h-3 w-3" /> Edit
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={() => {
+                      if (confirm("Delete this target?")) del.mutate(t.id);
+                    }}
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
@@ -196,49 +363,179 @@ function OutreachPage() {
         </div>
       )}
 
-      <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}>
+      <Dialog
+        open={open}
+        onOpenChange={(v) => {
+          setOpen(v);
+          if (!v) setEditing(null);
+        }}
+      >
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{editing?.id ? "Edit target" : "Add target"}</DialogTitle>
           </DialogHeader>
           {editing && (
             <form
-              onSubmit={(e) => { e.preventDefault(); save.mutate(editing); }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                save.mutate(editing);
+              }}
               className="space-y-3"
             >
               <div className="grid gap-3 md:grid-cols-2">
-                <F label="Company *"><Input required value={editing.company ?? ""} onChange={(e) => setEditing({ ...editing, company: e.target.value })} /></F>
-                <F label="Contact name"><Input value={editing.contact_name ?? ""} onChange={(e) => setEditing({ ...editing, contact_name: e.target.value })} /></F>
-                <F label="Title"><Input placeholder="e.g. VP Engineering" value={editing.contact_title ?? ""} onChange={(e) => setEditing({ ...editing, contact_title: e.target.value })} /></F>
-                <F label="Role">
-                  <Select value={editing.contact_role || "_none"} onValueChange={(v) => setEditing({ ...editing, contact_role: v === "_none" ? "" : v })}>
-                    <SelectTrigger><SelectValue placeholder="Select role" /></SelectTrigger>
+                <F label="Company *">
+                  <Input
+                    required
+                    value={editing.company ?? ""}
+                    onChange={(e) => setEditing({ ...editing, company: e.target.value })}
+                  />
+                </F>
+                <F label="Target role">
+                  <Input
+                    placeholder="e.g. Frontend Developer"
+                    value={editing.target_role ?? ""}
+                    onChange={(e) => setEditing({ ...editing, target_role: e.target.value })}
+                  />
+                </F>
+                <F label="Location">
+                  <Input
+                    placeholder="City, country, remote"
+                    value={editing.location ?? ""}
+                    onChange={(e) => setEditing({ ...editing, location: e.target.value })}
+                  />
+                </F>
+                <F label="Company type">
+                  <Select
+                    value={editing.company_type || "_none"}
+                    onValueChange={(v) =>
+                      setEditing({ ...editing, company_type: v === "_none" ? "" : v })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="_none">—</SelectItem>
-                      {ROLES.map((r) => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                      {COMPANY_TYPES.map((t) => (
+                        <SelectItem key={t} value={t}>
+                          {t}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </F>
-                <F label="Email"><Input type="email" value={editing.email ?? ""} onChange={(e) => setEditing({ ...editing, email: e.target.value })} /></F>
-                <F label="LinkedIn URL"><Input type="url" placeholder="https://linkedin.com/in/..." value={editing.linkedin_url ?? ""} onChange={(e) => setEditing({ ...editing, linkedin_url: e.target.value })} /></F>
-                <F label="Website"><Input type="url" value={editing.website ?? ""} onChange={(e) => setEditing({ ...editing, website: e.target.value })} /></F>
+                <F label="Contact name">
+                  <Input
+                    value={editing.contact_name ?? ""}
+                    onChange={(e) => setEditing({ ...editing, contact_name: e.target.value })}
+                  />
+                </F>
+                <F label="Title">
+                  <Input
+                    placeholder="e.g. VP Engineering"
+                    value={editing.contact_title ?? ""}
+                    onChange={(e) => setEditing({ ...editing, contact_title: e.target.value })}
+                  />
+                </F>
+                <F label="Role">
+                  <Select
+                    value={editing.contact_role || "_none"}
+                    onValueChange={(v) =>
+                      setEditing({ ...editing, contact_role: v === "_none" ? "" : v })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="_none">—</SelectItem>
+                      {ROLES.map((r) => (
+                        <SelectItem key={r} value={r}>
+                          {r}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </F>
+                <F label="Email">
+                  <Input
+                    type="email"
+                    value={editing.email ?? ""}
+                    onChange={(e) => setEditing({ ...editing, email: e.target.value })}
+                  />
+                </F>
+                <F label="LinkedIn URL">
+                  <Input
+                    type="url"
+                    placeholder="https://linkedin.com/in/..."
+                    value={editing.linkedin_url ?? ""}
+                    onChange={(e) => setEditing({ ...editing, linkedin_url: e.target.value })}
+                  />
+                </F>
+                <F label="Website">
+                  <Input
+                    type="url"
+                    value={editing.website ?? ""}
+                    onChange={(e) => setEditing({ ...editing, website: e.target.value })}
+                  />
+                </F>
+                <F label="Job portal URL">
+                  <Input
+                    type="url"
+                    placeholder="Company careers page or job post"
+                    value={editing.job_portal_url ?? ""}
+                    onChange={(e) => setEditing({ ...editing, job_portal_url: e.target.value })}
+                  />
+                </F>
                 <F label="Priority">
-                  <Select value={editing.priority || "Medium"} onValueChange={(v) => setEditing({ ...editing, priority: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{PRIORITIES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}</SelectContent>
+                  <Select
+                    value={editing.priority || "Medium"}
+                    onValueChange={(v) => setEditing({ ...editing, priority: v })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PRIORITIES.map((p) => (
+                        <SelectItem key={p} value={p}>
+                          {p}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
                   </Select>
                 </F>
                 <F label="Status">
-                  <Select value={editing.status || "To Contact"} onValueChange={(v) => setEditing({ ...editing, status: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                  <Select
+                    value={editing.status || "To Contact"}
+                    onValueChange={(v) => setEditing({ ...editing, status: v })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUSES.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
                   </Select>
                 </F>
               </div>
-              <F label="Notes"><Textarea rows={3} value={editing.notes ?? ""} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} /></F>
+              <F label="Notes">
+                <Textarea
+                  rows={3}
+                  value={editing.notes ?? ""}
+                  onChange={(e) => setEditing({ ...editing, notes: e.target.value })}
+                />
+              </F>
               <DialogFooter>
-                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={save.isPending}>{save.isPending ? "Saving…" : "Save"}</Button>
+                <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={save.isPending}>
+                  {save.isPending ? "Saving…" : "Save"}
+                </Button>
               </DialogFooter>
             </form>
           )}
@@ -249,8 +546,17 @@ function OutreachPage() {
 }
 
 function F({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
+  return (
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      {children}
+    </div>
+  );
 }
 function Empty({ text }: { text: string }) {
-  return <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">{text}</div>;
+  return (
+    <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
+      {text}
+    </div>
+  );
 }

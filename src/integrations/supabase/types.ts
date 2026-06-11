@@ -243,48 +243,60 @@ export type Database = {
       outreach_targets: {
         Row: {
           company: string
+          company_type: string | null
           contact_name: string | null
           contact_role: string | null
           contact_title: string | null
           created_at: string
           email: string | null
           id: string
+          job_portal_url: string | null
           linkedin_url: string | null
+          location: string | null
           notes: string | null
           priority: string
           status: string
+          target_role: string | null
           updated_at: string
           user_id: string
           website: string | null
         }
         Insert: {
           company: string
+          company_type?: string | null
           contact_name?: string | null
           contact_role?: string | null
           contact_title?: string | null
           created_at?: string
           email?: string | null
           id?: string
+          job_portal_url?: string | null
           linkedin_url?: string | null
+          location?: string | null
           notes?: string | null
           priority?: string
           status?: string
+          target_role?: string | null
           updated_at?: string
           user_id: string
           website?: string | null
         }
         Update: {
           company?: string
+          company_type?: string | null
           contact_name?: string | null
           contact_role?: string | null
           contact_title?: string | null
           created_at?: string
           email?: string | null
           id?: string
+          job_portal_url?: string | null
           linkedin_url?: string | null
+          location?: string | null
           notes?: string | null
           priority?: string
           status?: string
+          target_role?: string | null
           updated_at?: string
           user_id?: string
           website?: string | null
