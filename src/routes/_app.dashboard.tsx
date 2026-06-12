@@ -300,6 +300,10 @@ function Dashboard() {
         <CadenceCard label="This month" value={cadence.month} hint="Track trends and double down." />
       </div>
 
+      {/* Quick add from link */}
+      <QuickAddFromLink />
+
+
       {/* Calendar widget */}
       <div className="rounded-xl border border-border bg-card p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
