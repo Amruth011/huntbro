@@ -4,6 +4,7 @@ export const STATUSES = [
   "Interview",
   "Offer",
   "Rejected",
+  "iRejected",
   "Ghosted",
 ] as const;
 export type Status = (typeof STATUSES)[number];
@@ -30,6 +31,7 @@ export const statusVar: Record<Status, string> = {
   Interview: "var(--status-interview)",
   Offer: "var(--status-offer)",
   Rejected: "var(--status-rejected)",
+  iRejected: "var(--status-irejected)",
   Ghosted: "var(--status-ghosted)",
 };
 
