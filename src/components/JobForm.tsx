@@ -134,6 +134,9 @@ export function JobForm({
   const { user } = useAuth();
   const qc = useQueryClient();
   const [f, setF] = useState<JobFormData>(initial);
+  const [fixedSalary, setFixedSalary] = useState<boolean>(
+    !initial.expected_ctc_max && !initial.offered_ctc_max,
+  );
   const [uploading, setUploading] = useState<"resume" | "cover_letter" | null>(null);
   const [localDocs, setLocalDocs] = useState<{ resume: DocOption[]; cover_letter: DocOption[] }>({
     resume: [],
