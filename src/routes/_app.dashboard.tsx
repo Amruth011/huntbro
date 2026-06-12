@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -299,6 +299,10 @@ function Dashboard() {
         <CadenceCard label="This week" value={cadence.week} hint="20+ apps keeps the funnel hot." />
         <CadenceCard label="This month" value={cadence.month} hint="Track trends and double down." />
       </div>
+
+      {/* Quick add from link */}
+      <QuickAddFromLink />
+
 
       {/* Calendar widget */}
       <div className="rounded-xl border border-border bg-card p-4">
@@ -696,3 +700,46 @@ function HeroStat({ icon, label, value }: { icon: React.ReactNode; label: string
     </div>
   );
 }
+
+function QuickAddFromLink() {
+  const navigate = useNavigate();
+  const [url, setUrl] = useState("");
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const v = url.trim();
+    if (!v) return;
+    try {
+      new URL(v);
+    } catch {
+      toast.error("Paste a full URL (https://…)");
+      return;
+    }
+    navigate({ to: "/jobs/new", search: { url: v } });
+  };
+  return (
+    <form
+      onSubmit={submit}
+      className="flex flex-col gap-2 rounded-xl border border-dashed border-border bg-card/50 p-4 sm:flex-row sm:items-center"
+    >
+      <div className="flex-1">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <ExternalLink className="h-4 w-4 text-primary" /> Quick add from a job link
+        </div>
+        <div className="text-xs text-muted-foreground">
+          Paste a LinkedIn / Naukri / Indeed URL — we'll pre-fill role, company and source.
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Input
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="https://linkedin.com/jobs/view/…"
+          className="sm:w-80"
+          type="url"
+        />
+        <Button type="submit" size="sm">Add</Button>
+      </div>
+    </form>
+  );
+}
+
