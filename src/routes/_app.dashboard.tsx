@@ -702,19 +702,38 @@ function HeroStat({ icon, label, value }: { icon: React.ReactNode; label: string
 }
 
 function QuickAddFromLink() {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [url, setUrl] = useState("");
-  const submit = (e: React.FormEvent) => {
+  const [saving, setSaving] = useState(false);
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) return;
     const v = url.trim();
     if (!v) return;
+    let parsed: URL;
     try {
-      new URL(v);
+      parsed = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
     } catch {
       toast.error("Paste a full URL (https://…)");
       return;
     }
-    navigate({ to: "/jobs/new", search: { url: v } });
+    setSaving(true);
+    const { error } = await supabase.from("saved_jobs").insert({
+      user_id: user.id,
+      title: parsed.hostname.replace(/^www\./, ""),
+      url: parsed.toString(),
+      status: "Saved",
+    });
+    setSaving(false);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setUrl("");
+    toast.success("Saved — add details anytime", {
+      action: { label: "Open", onClick: () => navigate({ to: "/saved" }) },
+    });
   };
   return (
     <form
@@ -723,10 +742,10 @@ function QuickAddFromLink() {
     >
       <div className="flex-1">
         <div className="flex items-center gap-2 text-sm font-medium">
-          <ExternalLink className="h-4 w-4 text-primary" /> Quick add from a job link
+          <ExternalLink className="h-4 w-4 text-primary" /> Quick save a job link
         </div>
         <div className="text-xs text-muted-foreground">
-          Paste a LinkedIn / Naukri / Indeed URL — we'll pre-fill role, company and source.
+          Paste any job URL — we'll stash it in Saved jobs. Add role, company or notes later.
         </div>
       </div>
       <div className="flex gap-2">
@@ -737,7 +756,7 @@ function QuickAddFromLink() {
           className="sm:w-80"
           type="url"
         />
-        <Button type="submit" size="sm">Add</Button>
+        <Button type="submit" size="sm" disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
       </div>
     </form>
   );
