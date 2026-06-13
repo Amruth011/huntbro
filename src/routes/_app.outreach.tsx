@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -30,9 +30,14 @@ import {
   Trash2,
   MapPin,
   BriefcaseBusiness,
+  Send,
+  MessageSquare,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { format, parseISO } from "date-fns";
 
 export const Route = createFileRoute("/_app/outreach")({
   head: () => ({
@@ -64,6 +69,32 @@ type Target = {
   created_at: string;
 };
 
+type Mail = {
+  id: string;
+  target_id: string | null;
+  company: string;
+  recipient_name: string | null;
+  recipient_title: string | null;
+  channel: string;
+  subject: string | null;
+  message: string | null;
+  purpose: string | null;
+  status: string;
+  sent_at: string;
+  reply_at: string | null;
+  notes: string | null;
+};
+
+type Template = {
+  id: string;
+  name: string;
+  channel: string;
+  purpose: string | null;
+  subject: string | null;
+  body: string;
+  builtIn?: boolean;
+};
+
 const ROLES = [
   "CEO",
   "CTO",
@@ -87,6 +118,55 @@ const COMPANY_TYPES = [
 ];
 const PRIORITIES = ["High", "Medium", "Low"];
 const STATUSES = ["To Contact", "Contacted", "Replied", "Interviewing", "Closed", "No Response"];
+const CHANNELS = ["Email", "LinkedIn", "Cold Gmail", "Twitter/X", "Other"];
+const PURPOSES = [
+  "Job application",
+  "Referral request",
+  "Networking",
+  "Hiring inquiry",
+  "Follow-up",
+  "Other",
+];
+const MAIL_STATUSES = ["Sent", "Replied", "Interview", "No reply", "Bounced"];
+
+const BUILT_IN_TEMPLATES: Template[] = [
+  {
+    id: "builtin-email-hiring-manager",
+    name: "Email to hiring manager",
+    channel: "Email",
+    purpose: "Hiring inquiry",
+    subject: "Interested in {role} at {company}",
+    body: "Hi {name},\n\nI noticed {company} is doing interesting work and I wanted to reach out about {role} opportunities. I have relevant experience and would be grateful if you could point me to the right person or process.\n\nThank you,\n{sender}",
+    builtIn: true,
+  },
+  {
+    id: "builtin-linkedin-connection",
+    name: "LinkedIn connection request",
+    channel: "LinkedIn",
+    purpose: "Networking",
+    subject: null,
+    body: "Hi {name}, I’m exploring {role} opportunities and admire the work at {company}. Would love to connect and learn if there’s a relevant opening or team I should reach out to.",
+    builtIn: true,
+  },
+  {
+    id: "builtin-referral-request",
+    name: "Referral request",
+    channel: "Cold Gmail",
+    purpose: "Referral request",
+    subject: "Referral request for {role} at {company}",
+    body: "Hi {name},\n\nI’m applying for {role} at {company}. If you feel comfortable, would you be open to referring me or sharing any advice about the team? I can send my resume and a short summary.\n\nThanks for considering it,\n{sender}",
+    builtIn: true,
+  },
+  {
+    id: "builtin-follow-up",
+    name: "Follow-up after no reply",
+    channel: "Email",
+    purpose: "Follow-up",
+    subject: "Following up — {role} at {company}",
+    body: "Hi {name},\n\nJust following up on my previous note about {role} opportunities at {company}. I know you’re busy, so even a quick direction to the right hiring contact would help.\n\nThank you,\n{sender}",
+    builtIn: true,
+  },
+];
 
 const empty = (): Partial<Target> => ({
   company: "",
@@ -105,6 +185,24 @@ const empty = (): Partial<Target> => ({
   notes: "",
 });
 
+const emptyMail = (t: Target): Partial<Mail> => ({
+  target_id: t.id,
+  company: t.company,
+  recipient_name: t.contact_name,
+  recipient_title: t.contact_title ?? t.target_role,
+  channel: "Email",
+  subject: "",
+  message: "",
+  purpose: "Hiring inquiry",
+  status: "Sent",
+  sent_at: new Date().toISOString().slice(0, 10),
+  notes: "",
+});
+
+function fill(text: string, vars: Record<string, string>) {
+  return text.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? `{${k}}`);
+}
+
 function OutreachPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -112,6 +210,10 @@ function OutreachPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [editing, setEditing] = useState<Partial<Target> | null>(null);
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [mailEditing, setMailEditing] = useState<{ target: Target; mail: Partial<Mail> } | null>(
+    null,
+  );
 
   const { data: targets = [], isLoading } = useQuery({
     queryKey: ["outreach_targets", user?.id],
@@ -125,6 +227,48 @@ function OutreachPage() {
     },
     enabled: !!user,
   });
+
+  const { data: mails = [] } = useQuery({
+    queryKey: ["outreach_log", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("outreach_log")
+        .select("*")
+        .order("sent_at", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as Mail[];
+    },
+    enabled: !!user,
+  });
+
+  const { data: userTemplates = [] } = useQuery({
+    queryKey: ["message_templates", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("message_templates")
+        .select("id,name,channel,purpose,subject,body")
+        .order("name");
+      if (error) throw error;
+      return data as Template[];
+    },
+    enabled: !!user,
+  });
+  const allTemplates = useMemo(
+    () => [...BUILT_IN_TEMPLATES, ...userTemplates],
+    [userTemplates],
+  );
+
+  const mailsByTarget = useMemo(() => {
+    const m = new Map<string, Mail[]>();
+    for (const x of mails) {
+      if (!x.target_id) continue;
+      const arr = m.get(x.target_id) ?? [];
+      arr.push(x);
+      m.set(x.target_id, arr);
+    }
+    return m;
+  }, [mails]);
 
   const save = useMutation({
     mutationFn: async (t: Partial<Target>) => {
@@ -182,6 +326,62 @@ function OutreachPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["outreach_targets"] }),
   });
 
+  const saveMail = useMutation({
+    mutationFn: async (m: Partial<Mail>) => {
+      if (!user) throw new Error("No user");
+      const payload = {
+        target_id: m.target_id ?? null,
+        company: m.company ?? "",
+        recipient_name: m.recipient_name ?? null,
+        recipient_title: m.recipient_title ?? null,
+        channel: m.channel ?? "Email",
+        subject: m.subject ?? null,
+        message: m.message ?? null,
+        purpose: m.purpose ?? null,
+        status: m.status ?? "Sent",
+        sent_at: m.sent_at ?? new Date().toISOString().slice(0, 10),
+        reply_at: m.reply_at ?? null,
+        notes: m.notes ?? null,
+        user_id: user.id,
+      };
+      if (m.id) {
+        const { error } = await supabase.from("outreach_log").update(payload).eq("id", m.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("outreach_log").insert(payload);
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["outreach_log"] });
+      setMailEditing(null);
+      toast.success("Saved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const delMail = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("outreach_log").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["outreach_log"] });
+      toast.success("Deleted");
+    },
+  });
+
+  const updateMailStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const patch: Partial<Pick<Mail, "status" | "reply_at">> = { status };
+      if (status === "Replied" || status === "Interview")
+        patch.reply_at = new Date().toISOString().slice(0, 10);
+      const { error } = await supabase.from("outreach_log").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["outreach_log"] }),
+  });
+
   const filtered = useMemo(() => {
     return targets.filter((t) => {
       if (statusFilter !== "all" && t.status !== statusFilter) return false;
@@ -203,6 +403,44 @@ function OutreachPage() {
     setEditing(t);
     setOpen(true);
   };
+  const openCompose = (t: Target) => {
+    setMailEditing({ target: t, mail: emptyMail(t) });
+  };
+  const openEditMail = (t: Target, m: Mail) => {
+    setMailEditing({ target: t, mail: m });
+  };
+
+  const applyTemplate = (templateId: string) => {
+    if (!mailEditing) return;
+    const tpl = allTemplates.find((x) => x.id === templateId);
+    if (!tpl) return;
+    const t = mailEditing.target;
+    const vars = {
+      company: t.company,
+      name: t.contact_name || "{name}",
+      role: t.target_role || t.contact_title || "{role}",
+      sender: "{your_name}",
+    };
+    setMailEditing({
+      ...mailEditing,
+      mail: {
+        ...mailEditing.mail,
+        channel: tpl.channel,
+        purpose: tpl.purpose || mailEditing.mail.purpose,
+        subject: tpl.subject ? fill(tpl.subject, vars) : mailEditing.mail.subject,
+        message: fill(tpl.body, vars),
+      },
+    });
+  };
+
+  const channelIcon = (c: string) =>
+    c === "LinkedIn" ? (
+      <Linkedin className="h-3 w-3" />
+    ) : c === "Email" || c === "Cold Gmail" ? (
+      <Mail className="h-3 w-3" />
+    ) : (
+      <MessageSquare className="h-3 w-3" />
+    );
 
   return (
     <div className="space-y-6 pb-20 md:pb-0">
@@ -212,7 +450,10 @@ function OutreachPage() {
             <Building2 className="h-6 w-6 text-primary" /> Outreach
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Companies, hiring managers, CEOs, CTOs — anyone you want to reach directly.
+            Companies, people, and the cold mails you’ve sent them — all in one place.{" "}
+            <Link to="/templates" className="text-primary hover:underline">
+              Manage templates
+            </Link>
           </p>
         </div>
         <Button onClick={openNew}>
@@ -248,121 +489,230 @@ function OutreachPage() {
         <Empty text="No targets yet. Add a company or person to reach." />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {filtered.map((t) => (
-            <div key={t.id} className="rounded-xl border border-border bg-card p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-semibold">{t.company}</div>
-                  {t.contact_name && (
-                    <div className="text-sm text-muted-foreground">
-                      {t.contact_name}
-                      {t.contact_title ? ` · ${t.contact_title}` : ""}
-                      {t.contact_role ? ` (${t.contact_role})` : ""}
+          {filtered.map((t) => {
+            const tMails = mailsByTarget.get(t.id) ?? [];
+            const isOpen = expanded[t.id] ?? false;
+            return (
+              <div key={t.id} className="rounded-xl border border-border bg-card p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold">{t.company}</div>
+                    {t.contact_name && (
+                      <div className="text-sm text-muted-foreground">
+                        {t.contact_name}
+                        {t.contact_title ? ` · ${t.contact_title}` : ""}
+                        {t.contact_role ? ` (${t.contact_role})` : ""}
+                      </div>
+                    )}
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      {t.target_role && (
+                        <span className="inline-flex items-center gap-1">
+                          <BriefcaseBusiness className="h-3 w-3" /> {t.target_role}
+                        </span>
+                      )}
+                      {t.location && (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3 w-3" /> {t.location}
+                        </span>
+                      )}
+                      {t.company_type && <span>{t.company_type}</span>}
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${t.priority === "High" ? "bg-destructive/15 text-destructive" : t.priority === "Low" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}`}
+                  >
+                    {t.priority}
+                  </span>
+                </div>
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {t.email && (
+                    <a
+                      href={`mailto:${t.email}`}
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
+                    >
+                      <Mail className="h-3 w-3" /> Email
+                    </a>
+                  )}
+                  {t.linkedin_url && (
+                    <a
+                      href={t.linkedin_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
+                    >
+                      <Linkedin className="h-3 w-3" /> LinkedIn
+                    </a>
+                  )}
+                  {t.website && (
+                    <a
+                      href={t.website}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
+                    >
+                      <Globe className="h-3 w-3" /> Website
+                    </a>
+                  )}
+                  {t.job_portal_url && (
+                    <a
+                      href={t.job_portal_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
+                    >
+                      <BriefcaseBusiness className="h-3 w-3" /> Job portal
+                    </a>
+                  )}
+                </div>
+
+                {t.notes && (
+                  <p className="mt-3 line-clamp-2 text-xs text-muted-foreground">{t.notes}</p>
+                )}
+
+                {/* Cold mails section */}
+                <div className="mt-3 rounded-lg border border-border/60 bg-background/40">
+                  <button
+                    type="button"
+                    onClick={() => setExpanded((p) => ({ ...p, [t.id]: !isOpen }))}
+                    className="flex w-full items-center justify-between px-3 py-2 text-xs font-medium"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <Send className="h-3.5 w-3.5 text-primary" />
+                      Cold mails ({tMails.length})
+                      {tMails[0] && (
+                        <span className="ml-1 text-muted-foreground font-normal">
+                          · last: {tMails[0].status}
+                        </span>
+                      )}
+                    </span>
+                    {isOpen ? (
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                  {isOpen && (
+                    <div className="space-y-2 border-t border-border/60 p-3">
+                      {tMails.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                          No mails logged for this target yet.
+                        </p>
+                      ) : (
+                        tMails.map((m) => (
+                          <div
+                            key={m.id}
+                            className="rounded-md border border-border/50 bg-card/60 p-2 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="inline-flex items-center gap-1.5 text-muted-foreground">
+                                  {channelIcon(m.channel)}
+                                  {m.channel}
+                                  <span>·</span>
+                                  {format(parseISO(m.sent_at), "MMM d")}
+                                </div>
+                                <div className="truncate font-medium text-foreground">
+                                  {m.subject || (
+                                    <span className="italic text-muted-foreground">
+                                      No subject
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <Select
+                                value={m.status}
+                                onValueChange={(v) =>
+                                  updateMailStatus.mutate({ id: m.id, status: v })
+                                }
+                              >
+                                <SelectTrigger className="h-6 w-[110px] text-[11px]">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {MAIL_STATUSES.map((s) => (
+                                    <SelectItem key={s} value={s}>
+                                      {s}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div className="mt-1.5 flex justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 px-2 text-[11px]"
+                                onClick={() => openEditMail(t, m)}
+                              >
+                                <Pencil className="mr-1 h-3 w-3" /> Edit
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                onClick={() => {
+                                  if (confirm("Delete this mail?")) delMail.mutate(m.id);
+                                }}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => openCompose(t)}
+                      >
+                        <PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Compose cold mail
+                      </Button>
                     </div>
                   )}
-                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    {t.target_role && (
-                      <span className="inline-flex items-center gap-1">
-                        <BriefcaseBusiness className="h-3 w-3" /> {t.target_role}
-                      </span>
-                    )}
-                    {t.location && (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3 w-3" /> {t.location}
-                      </span>
-                    )}
-                    {t.company_type && <span>{t.company_type}</span>}
+                </div>
+
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <Select
+                    value={t.status}
+                    onValueChange={(v) => updateStatus.mutate({ id: t.id, status: v })}
+                  >
+                    <SelectTrigger className="h-7 w-[160px] text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUSES.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <div className="flex gap-1">
+                    <Button variant="outline" size="sm" onClick={() => openEdit(t)}>
+                      <Pencil className="mr-1 h-3 w-3" /> Edit
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => {
+                        if (confirm("Delete this target?")) del.mutate(t.id);
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
                 </div>
-                <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${t.priority === "High" ? "bg-destructive/15 text-destructive" : t.priority === "Low" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}`}
-                >
-                  {t.priority}
-                </span>
               </div>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                {t.email && (
-                  <a
-                    href={`mailto:${t.email}`}
-                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
-                  >
-                    <Mail className="h-3 w-3" /> Email
-                  </a>
-                )}
-                {t.linkedin_url && (
-                  <a
-                    href={t.linkedin_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
-                  >
-                    <Linkedin className="h-3 w-3" /> LinkedIn
-                  </a>
-                )}
-                {t.website && (
-                  <a
-                    href={t.website}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
-                  >
-                    <Globe className="h-3 w-3" /> Website
-                  </a>
-                )}
-                {t.job_portal_url && (
-                  <a
-                    href={t.job_portal_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
-                  >
-                    <BriefcaseBusiness className="h-3 w-3" /> Job portal
-                  </a>
-                )}
-              </div>
-
-              {t.notes && (
-                <p className="mt-3 line-clamp-2 text-xs text-muted-foreground">{t.notes}</p>
-              )}
-
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <Select
-                  value={t.status}
-                  onValueChange={(v) => updateStatus.mutate({ id: t.id, status: v })}
-                >
-                  <SelectTrigger className="h-7 w-[160px] text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STATUSES.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {s}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <div className="flex gap-1">
-                  <Button variant="outline" size="sm" onClick={() => openEdit(t)}>
-                    <Pencil className="mr-1 h-3 w-3" /> Edit
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => {
-                      if (confirm("Delete this target?")) del.mutate(t.id);
-                    }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
+      {/* Target edit dialog */}
       <Dialog
         open={open}
         onOpenChange={(v) => {
@@ -370,7 +720,7 @@ function OutreachPage() {
           if (!v) setEditing(null);
         }}
       >
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing?.id ? "Edit target" : "Add target"}</DialogTitle>
           </DialogHeader>
@@ -535,6 +885,177 @@ function OutreachPage() {
                 </Button>
                 <Button type="submit" disabled={save.isPending}>
                   {save.isPending ? "Saving…" : "Save"}
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Cold mail compose / edit dialog */}
+      <Dialog
+        open={!!mailEditing}
+        onOpenChange={(v) => {
+          if (!v) setMailEditing(null);
+        }}
+      >
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              {mailEditing?.mail.id ? "Edit cold mail" : "Compose cold mail"}
+              {mailEditing && (
+                <span className="ml-2 text-sm font-normal text-muted-foreground">
+                  for {mailEditing.target.company}
+                </span>
+              )}
+            </DialogTitle>
+          </DialogHeader>
+          {mailEditing && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveMail.mutate(mailEditing.mail);
+              }}
+              className="space-y-3"
+            >
+              <F label="Use template">
+                <Select onValueChange={applyTemplate}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Pick a template (built-in or yours)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allTemplates.map((tpl) => (
+                      <SelectItem key={tpl.id} value={tpl.id}>
+                        {tpl.builtIn ? "★ " : ""}
+                        {tpl.name} · {tpl.channel}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </F>
+              <div className="grid gap-3 md:grid-cols-3">
+                <F label="Channel">
+                  <Select
+                    value={mailEditing.mail.channel || "Email"}
+                    onValueChange={(v) =>
+                      setMailEditing({
+                        ...mailEditing,
+                        mail: { ...mailEditing.mail, channel: v },
+                      })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CHANNELS.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </F>
+                <F label="Purpose">
+                  <Select
+                    value={mailEditing.mail.purpose || "Hiring inquiry"}
+                    onValueChange={(v) =>
+                      setMailEditing({
+                        ...mailEditing,
+                        mail: { ...mailEditing.mail, purpose: v },
+                      })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PURPOSES.map((p) => (
+                        <SelectItem key={p} value={p}>
+                          {p}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </F>
+                <F label="Status">
+                  <Select
+                    value={mailEditing.mail.status || "Sent"}
+                    onValueChange={(v) =>
+                      setMailEditing({
+                        ...mailEditing,
+                        mail: { ...mailEditing.mail, status: v },
+                      })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MAIL_STATUSES.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </F>
+              </div>
+              <F label="Subject">
+                <Input
+                  value={mailEditing.mail.subject ?? ""}
+                  onChange={(e) =>
+                    setMailEditing({
+                      ...mailEditing,
+                      mail: { ...mailEditing.mail, subject: e.target.value },
+                    })
+                  }
+                />
+              </F>
+              <F label="Message">
+                <Textarea
+                  rows={10}
+                  value={mailEditing.mail.message ?? ""}
+                  onChange={(e) =>
+                    setMailEditing({
+                      ...mailEditing,
+                      mail: { ...mailEditing.mail, message: e.target.value },
+                    })
+                  }
+                />
+              </F>
+              <div className="grid gap-3 md:grid-cols-2">
+                <F label="Sent on">
+                  <Input
+                    type="date"
+                    value={mailEditing.mail.sent_at ?? ""}
+                    onChange={(e) =>
+                      setMailEditing({
+                        ...mailEditing,
+                        mail: { ...mailEditing.mail, sent_at: e.target.value },
+                      })
+                    }
+                  />
+                </F>
+                <F label="Reply received on">
+                  <Input
+                    type="date"
+                    value={mailEditing.mail.reply_at ?? ""}
+                    onChange={(e) =>
+                      setMailEditing({
+                        ...mailEditing,
+                        mail: { ...mailEditing.mail, reply_at: e.target.value || null },
+                      })
+                    }
+                  />
+                </F>
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="ghost" onClick={() => setMailEditing(null)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saveMail.isPending}>
+                  {saveMail.isPending ? "Saving…" : "Save"}
                 </Button>
               </DialogFooter>
             </form>
