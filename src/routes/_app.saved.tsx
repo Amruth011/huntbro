@@ -94,13 +94,24 @@ function SavedJobs() {
   const addItem = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Not signed in");
-      if (!form.title.trim()) throw new Error("Title or job name is required");
+      const title = form.title.trim();
+      const company = form.company.trim();
+      const url = form.url.trim();
+      const notes = form.notes.trim();
+      if (!title && !company && !url && !notes) {
+        throw new Error("Add a title, company, link or note to save");
+      }
+      const normalizedUrl = url ? normalizeUrl(url) : null;
+      const fallbackTitle = title
+        || company
+        || (normalizedUrl ? new URL(normalizedUrl).hostname.replace(/^www\./, "") : "")
+        || "Untitled";
       const { error } = await supabase.from("saved_jobs").insert({
         user_id: user.id,
-        title: form.title.trim(),
-        company: form.company.trim() || null,
-        url: form.url.trim() ? normalizeUrl(form.url) : null,
-        notes: form.notes.trim() || null,
+        title: fallbackTitle,
+        company: company || null,
+        url: normalizedUrl,
+        notes: notes || null,
         reminder_at: form.reminderAt ? new Date(form.reminderAt).toISOString() : null,
         status: form.status,
       });
