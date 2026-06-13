@@ -138,12 +138,23 @@ function SavedJobs() {
 
   const updateItem = useMutation({
     mutationFn: async ({ id, values }: { id: string; values: SavedForm }) => {
-      if (!values.title.trim()) throw new Error("Title or job name is required");
+      const title = values.title.trim();
+      const company = values.company.trim();
+      const url = values.url.trim();
+      const notes = values.notes.trim();
+      if (!title && !company && !url && !notes) {
+        throw new Error("Add a title, company, link or note to save");
+      }
+      const normalizedUrl = url ? normalizeUrl(url) : null;
+      const fallbackTitle = title
+        || company
+        || (normalizedUrl ? new URL(normalizedUrl).hostname.replace(/^www\./, "") : "")
+        || "Untitled";
       const { error } = await supabase.from("saved_jobs").update({
-        title: values.title.trim(),
-        company: values.company.trim() || null,
-        url: values.url.trim() ? normalizeUrl(values.url) : null,
-        notes: values.notes.trim() || null,
+        title: fallbackTitle,
+        company: company || null,
+        url: normalizedUrl,
+        notes: notes || null,
         reminder_at: values.reminderAt ? new Date(values.reminderAt).toISOString() : null,
         status: values.status,
       }).eq("id", id);
