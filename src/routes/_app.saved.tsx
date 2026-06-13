@@ -94,13 +94,24 @@ function SavedJobs() {
   const addItem = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Not signed in");
-      if (!form.title.trim()) throw new Error("Title or job name is required");
+      const title = form.title.trim();
+      const company = form.company.trim();
+      const url = form.url.trim();
+      const notes = form.notes.trim();
+      if (!title && !company && !url && !notes) {
+        throw new Error("Add a title, company, link or note to save");
+      }
+      const normalizedUrl = url ? normalizeUrl(url) : null;
+      const fallbackTitle = title
+        || company
+        || (normalizedUrl ? new URL(normalizedUrl).hostname.replace(/^www\./, "") : "")
+        || "Untitled";
       const { error } = await supabase.from("saved_jobs").insert({
         user_id: user.id,
-        title: form.title.trim(),
-        company: form.company.trim() || null,
-        url: form.url.trim() ? normalizeUrl(form.url) : null,
-        notes: form.notes.trim() || null,
+        title: fallbackTitle,
+        company: company || null,
+        url: normalizedUrl,
+        notes: notes || null,
         reminder_at: form.reminderAt ? new Date(form.reminderAt).toISOString() : null,
         status: form.status,
       });
@@ -127,12 +138,23 @@ function SavedJobs() {
 
   const updateItem = useMutation({
     mutationFn: async ({ id, values }: { id: string; values: SavedForm }) => {
-      if (!values.title.trim()) throw new Error("Title or job name is required");
+      const title = values.title.trim();
+      const company = values.company.trim();
+      const url = values.url.trim();
+      const notes = values.notes.trim();
+      if (!title && !company && !url && !notes) {
+        throw new Error("Add a title, company, link or note to save");
+      }
+      const normalizedUrl = url ? normalizeUrl(url) : null;
+      const fallbackTitle = title
+        || company
+        || (normalizedUrl ? new URL(normalizedUrl).hostname.replace(/^www\./, "") : "")
+        || "Untitled";
       const { error } = await supabase.from("saved_jobs").update({
-        title: values.title.trim(),
-        company: values.company.trim() || null,
-        url: values.url.trim() ? normalizeUrl(values.url) : null,
-        notes: values.notes.trim() || null,
+        title: fallbackTitle,
+        company: company || null,
+        url: normalizedUrl,
+        notes: notes || null,
         reminder_at: values.reminderAt ? new Date(values.reminderAt).toISOString() : null,
         status: values.status,
       }).eq("id", id);
@@ -200,7 +222,7 @@ function SavedJobs() {
         <h2 className="mb-4 text-lg font-medium">Add a saved job</h2>
         <div className="grid gap-3 md:grid-cols-2">
           <div>
-            <Label>Job title / name *</Label>
+            <Label>Job title / name</Label>
             <Input value={form.title} onChange={(e) => setAdd("title", e.target.value)} placeholder="Senior Frontend Engineer" />
           </div>
           <div>
@@ -252,7 +274,7 @@ function SavedJobs() {
                 <div className="space-y-3">
                   <div className="grid gap-3 md:grid-cols-2">
                     <div>
-                      <Label>Job title / name *</Label>
+                      <Label>Job title / name</Label>
                       <Input value={editForm.title} onChange={(e) => setEdit("title", e.target.value)} />
                     </div>
                     <div>
