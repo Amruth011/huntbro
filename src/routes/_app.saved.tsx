@@ -222,7 +222,7 @@ function SavedJobs() {
         <h2 className="mb-4 text-lg font-medium">Add a saved job</h2>
         <div className="grid gap-3 md:grid-cols-2">
           <div>
-            <Label>Job title / name *</Label>
+            <Label>Job title / name</Label>
             <Input value={form.title} onChange={(e) => setAdd("title", e.target.value)} placeholder="Senior Frontend Engineer" />
           </div>
           <div>
@@ -274,7 +274,7 @@ function SavedJobs() {
                 <div className="space-y-3">
                   <div className="grid gap-3 md:grid-cols-2">
                     <div>
-                      <Label>Job title / name *</Label>
+                      <Label>Job title / name</Label>
                       <Input value={editForm.title} onChange={(e) => setEdit("title", e.target.value)} />
                     </div>
                     <div>
