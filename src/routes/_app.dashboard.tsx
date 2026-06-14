@@ -293,11 +293,11 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* Cadence strip */}
+      {/* Cadence strip with progress vs goals */}
       <div className="grid gap-3 sm:grid-cols-3">
-        <CadenceCard label="Applied today" value={cadence.day} hint="Aim for 2–5 quality apps." />
-        <CadenceCard label="This week" value={cadence.week} hint="20+ apps keeps the funnel hot." />
-        <CadenceCard label="This month" value={cadence.month} hint="Track trends and double down." />
+        <CadenceCard label="Today" value={cadence.day} goal={3} hint="Aim for 2–5 quality apps." />
+        <CadenceCard label="This week" value={cadence.week} goal={20} hint="20+ keeps the funnel hot." />
+        <CadenceCard label="This month" value={cadence.month} goal={80} hint="Track trends, double down." />
       </div>
 
       {/* Quick add from link */}
@@ -570,17 +570,26 @@ function Dashboard() {
   );
 }
 
-function CadenceCard({ label, value, hint }: { label: string; value: number; hint: string }) {
+function CadenceCard({ label, value, goal, hint }: { label: string; value: number; goal: number; hint: string }) {
+  const pct = Math.min(100, Math.round((value / goal) * 100));
+  const hit = value >= goal;
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <CalendarDays className="h-3.5 w-3.5" /> {label}
+    <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" /> {label}</span>
+        <span className={hit ? "font-medium text-primary" : ""}>{value}/{goal}</span>
       </div>
-      <div className="mt-1 flex items-baseline gap-2">
-        <div className="text-3xl font-semibold">{value}</div>
+      <div className="mt-2 flex items-baseline gap-2">
+        <div className="text-3xl font-semibold tracking-tight">{value}</div>
         <div className="text-xs text-muted-foreground">apps</div>
       </div>
-      <div className="mt-1 text-xs text-muted-foreground">{hint}</div>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+        <div
+          className={`h-full rounded-full transition-all ${hit ? "bg-primary" : "bg-primary/60"}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <div className="mt-2 text-xs text-muted-foreground">{hit ? "Goal hit — great pace." : hint}</div>
     </div>
   );
 }
