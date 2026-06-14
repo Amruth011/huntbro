@@ -87,17 +87,26 @@ function AppLayout() {
         </div>
       </main>
 
-      {/* Mobile bottom nav */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 flex border-t border-border bg-sidebar md:hidden">
-        {navItems.map((item) => {
-          const active = location.pathname === item.to;
-          return (
-            <Link key={item.to} to={item.to} className={cn("flex flex-1 flex-col items-center gap-1 py-2 text-xs", active ? "text-primary" : "text-muted-foreground")}>
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </Link>
-          );
-        })}
+      {/* Mobile bottom nav — horizontally scrollable so all items fit comfortably */}
+      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-sidebar/95 backdrop-blur md:hidden">
+        <div className="flex overflow-x-auto scrollbar-none">
+          {navItems.map((item) => {
+            const active = location.pathname === item.to || (item.to === "/dashboard" && location.pathname === "/");
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={cn(
+                  "flex min-w-[72px] flex-1 flex-col items-center gap-1 px-2 py-2 text-[11px] font-medium transition-colors",
+                  active ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <item.icon className={cn("h-[18px] w-[18px]", active && "drop-shadow-[0_0_6px_var(--primary)]")} />
+                <span className="truncate">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
       </nav>
     </div>
   );

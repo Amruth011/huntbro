@@ -293,11 +293,11 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* Cadence strip */}
+      {/* Cadence strip with progress vs goals */}
       <div className="grid gap-3 sm:grid-cols-3">
-        <CadenceCard label="Applied today" value={cadence.day} hint="Aim for 2–5 quality apps." />
-        <CadenceCard label="This week" value={cadence.week} hint="20+ apps keeps the funnel hot." />
-        <CadenceCard label="This month" value={cadence.month} hint="Track trends and double down." />
+        <CadenceCard label="Today" value={cadence.day} goal={3} hint="Aim for 2–5 quality apps." />
+        <CadenceCard label="This week" value={cadence.week} goal={20} hint="20+ keeps the funnel hot." />
+        <CadenceCard label="This month" value={cadence.month} goal={80} hint="Track trends, double down." />
       </div>
 
       {/* Quick add from link */}
@@ -438,80 +438,114 @@ function Dashboard() {
           {isLoading ? <EmptyState text="Loading…" /> : filtered.length === 0 ? (
             <EmptyState text="No applications yet. Add your first one." />
           ) : (
-            <div className="overflow-hidden rounded-xl border border-border">
-              <table className="w-full">
-                <thead className="bg-card text-xs uppercase text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-3 text-left font-medium">Company</th>
-                    <th className="px-4 py-3 text-left font-medium">Role</th>
-                    <th className="px-4 py-3 text-left font-medium">Status</th>
-                    <th className="px-4 py-3 text-left font-medium">Applied</th>
-                    <th className="px-4 py-3 text-left font-medium">Source</th>
-                    <th className="px-4 py-3 text-left font-medium">Resume</th>
-                    <th className="px-4 py-3 text-left font-medium">Cover letter</th>
-                    <th className="px-4 py-3 text-right font-medium">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((j) => {
-                    const resume = getDoc("resume", j.resume_id, j.resume_version);
-                    const cover = getDoc("cover_letter", j.cover_letter_id, j.cover_letter_version);
-                    return (
-                    <tr key={j.id} className="border-t border-border hover:bg-card/50">
-                      <td className="px-4 py-3 font-medium">
-                        <div>{j.company}</div>
-                        <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
-                          <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="mr-1 h-3 w-3" /> Edit application</Link>
+            <>
+              {/* Mobile: card list */}
+              <div className="space-y-2 md:hidden">
+                {filtered.map((j) => (
+                  <div key={j.id} className="rounded-xl border border-border bg-card p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <Link to="/jobs/$id" params={{ id: j.id }} className="min-w-0 flex-1">
+                        <div className="truncate font-medium">{j.company}</div>
+                        <div className="truncate text-sm text-muted-foreground">{j.role}</div>
+                      </Link>
+                      <StatusBadge status={j.status} />
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+                      <span>{format(new Date(j.applied_date), "MMM d")} · {j.source ?? "—"}</span>
+                      <div className="flex gap-1">
+                        {j.url && (
+                          <Button asChild variant="ghost" size="icon" className="h-7 w-7">
+                            <a href={j.url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a>
+                          </Button>
+                        )}
+                        <Button asChild variant="ghost" size="icon" className="h-7 w-7">
+                          <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="h-3.5 w-3.5" /></Link>
                         </Button>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {j.role}
-                        {j.location && <span className="ml-2 text-xs">· {j.location}</span>}
-                      </td>
-                      <td className="px-4 py-3">
-                        <Select value={j.status} onValueChange={(v) => updateStatus.mutate({ id: j.id, status: v })}>
-                          <SelectTrigger className="h-7 w-auto border-0 bg-transparent p-0 hover:bg-transparent [&>svg]:hidden">
-                            <StatusBadge status={j.status} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">{format(new Date(j.applied_date), "MMM d, yyyy")}</td>
-                      <td className="px-4 py-3 text-sm text-muted-foreground">{j.source ?? "—"}</td>
-                      <td className="px-4 py-3 text-sm">
-                        <DocCell doc={resume} fallbackName={j.resume_version} onOpen={openFile}
-                          onAttach={(file) => attachDoc({ job: j, kind: "resume", file })}
-                          uploading={attachingKey === `${j.id}:resume`}
-                          canAttach />
-                      </td>
-                      <td className="px-4 py-3 text-sm">
-                        <DocCell doc={cover} fallbackName={j.cover_letter_version} onOpen={openFile}
-                          onAttach={(file) => attachDoc({ job: j, kind: "cover_letter", file })}
-                          uploading={attachingKey === `${j.id}:cover_letter`}
-                          canAttach />
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex justify-end gap-1">
-                          {j.url && (
-                            <Button asChild variant="ghost" size="icon" className="h-8 w-8">
-                              <a href={j.url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a>
-                            </Button>
-                          )}
-                          <Button asChild variant="outline" size="sm" className="h-8 whitespace-nowrap">
-                            <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="mr-1 h-3.5 w-3.5" /> Edit</Link>
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete this job?")) del.mutate(j.id); }}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </td>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => { if (confirm("Delete this job?")) del.mutate(j.id); }}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop: full table */}
+              <div className="hidden overflow-hidden rounded-xl border border-border md:block">
+                <table className="w-full">
+                  <thead className="bg-card text-xs uppercase text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-3 text-left font-medium">Company</th>
+                      <th className="px-4 py-3 text-left font-medium">Role</th>
+                      <th className="px-4 py-3 text-left font-medium">Status</th>
+                      <th className="px-4 py-3 text-left font-medium">Applied</th>
+                      <th className="hidden px-4 py-3 text-left font-medium lg:table-cell">Source</th>
+                      <th className="px-4 py-3 text-left font-medium">Resume</th>
+                      <th className="hidden px-4 py-3 text-left font-medium xl:table-cell">Cover letter</th>
+                      <th className="px-4 py-3 text-right font-medium">Actions</th>
                     </tr>
-                  );})}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {filtered.map((j) => {
+                      const resume = getDoc("resume", j.resume_id, j.resume_version);
+                      const cover = getDoc("cover_letter", j.cover_letter_id, j.cover_letter_version);
+                      return (
+                      <tr key={j.id} className="border-t border-border hover:bg-card/50">
+                        <td className="px-4 py-3 font-medium">
+                          <div>{j.company}</div>
+                          <Button asChild variant="link" size="sm" className="h-auto p-0 text-xs">
+                            <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="mr-1 h-3 w-3" /> Edit application</Link>
+                          </Button>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {j.role}
+                          {j.location && <span className="ml-2 text-xs">· {j.location}</span>}
+                        </td>
+                        <td className="px-4 py-3">
+                          <Select value={j.status} onValueChange={(v) => updateStatus.mutate({ id: j.id, status: v })}>
+                            <SelectTrigger className="h-7 w-auto border-0 bg-transparent p-0 hover:bg-transparent [&>svg]:hidden">
+                              <StatusBadge status={j.status} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </td>
+                        <td className="px-4 py-3 text-sm text-muted-foreground">{format(new Date(j.applied_date), "MMM d, yyyy")}</td>
+                        <td className="hidden px-4 py-3 text-sm text-muted-foreground lg:table-cell">{j.source ?? "—"}</td>
+                        <td className="px-4 py-3 text-sm">
+                          <DocCell doc={resume} fallbackName={j.resume_version} onOpen={openFile}
+                            onAttach={(file) => attachDoc({ job: j, kind: "resume", file })}
+                            uploading={attachingKey === `${j.id}:resume`}
+                            canAttach />
+                        </td>
+                        <td className="hidden px-4 py-3 text-sm xl:table-cell">
+                          <DocCell doc={cover} fallbackName={j.cover_letter_version} onOpen={openFile}
+                            onAttach={(file) => attachDoc({ job: j, kind: "cover_letter", file })}
+                            uploading={attachingKey === `${j.id}:cover_letter`}
+                            canAttach />
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex justify-end gap-1">
+                            {j.url && (
+                              <Button asChild variant="ghost" size="icon" className="h-8 w-8">
+                                <a href={j.url} target="_blank" rel="noreferrer"><ExternalLink className="h-3.5 w-3.5" /></a>
+                              </Button>
+                            )}
+                            <Button asChild variant="outline" size="sm" className="h-8 whitespace-nowrap">
+                              <Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="mr-1 h-3.5 w-3.5" /> Edit</Link>
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete this job?")) del.mutate(j.id); }}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    );})}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </TabsContent>
 
@@ -566,21 +600,39 @@ function Dashboard() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Mobile FAB — always-reachable Add Job */}
+      <Link
+        to="/jobs/new"
+        className="fixed bottom-20 right-4 z-20 grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform hover:scale-105 active:scale-95 md:hidden"
+        aria-label="Add job"
+      >
+        <PlusCircle className="h-6 w-6" />
+      </Link>
     </div>
   );
 }
 
-function CadenceCard({ label, value, hint }: { label: string; value: number; hint: string }) {
+function CadenceCard({ label, value, goal, hint }: { label: string; value: number; goal: number; hint: string }) {
+  const pct = Math.min(100, Math.round((value / goal) * 100));
+  const hit = value >= goal;
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <CalendarDays className="h-3.5 w-3.5" /> {label}
+    <div className="group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" /> {label}</span>
+        <span className={hit ? "font-medium text-primary" : ""}>{value}/{goal}</span>
       </div>
-      <div className="mt-1 flex items-baseline gap-2">
-        <div className="text-3xl font-semibold">{value}</div>
+      <div className="mt-2 flex items-baseline gap-2">
+        <div className="text-3xl font-semibold tracking-tight">{value}</div>
         <div className="text-xs text-muted-foreground">apps</div>
       </div>
-      <div className="mt-1 text-xs text-muted-foreground">{hint}</div>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+        <div
+          className={`h-full rounded-full transition-all ${hit ? "bg-primary" : "bg-primary/60"}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+      <div className="mt-2 text-xs text-muted-foreground">{hit ? "Goal hit — great pace." : hint}</div>
     </div>
   );
 }
