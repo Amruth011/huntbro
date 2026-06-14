@@ -13,6 +13,9 @@ import {
   Bookmark,
   FileText,
   DollarSign,
+  Mail,
+  Users,
+  Zap,
 } from "lucide-react";
 
 const SITE_URL = "https://huntbro.lovable.app";
@@ -187,9 +190,12 @@ function Landing() {
           </div>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
             {[
-              { icon: Sparkles, title: "Extract from any link", desc: "Paste a job URL — AI fills in role, company, location, and source." },
+              { icon: Zap, title: "Quick save from any link", desc: "Paste a job URL on the dashboard — saved in one click, complete it later." },
+              { icon: Sparkles, title: "Extract from any link", desc: "AI fills in role, company, location, and source from a pasted job URL." },
               { icon: Kanban, title: "Kanban pipeline", desc: "Applied → Screening → Interview → Offer. Move cards as you progress." },
               { icon: Clock, title: "Per-job timeline", desc: "Log every email, call, and interview with timestamps. See the full story per role." },
+              { icon: Users, title: "Outreach + Cold mail", desc: "Track each contact you reach out to with the cold mail you sent and its status — all on one card." },
+              { icon: Mail, title: "Reusable templates", desc: "Save cold-mail and follow-up templates with {company}, {name}, {role} placeholders that auto-fill." },
               { icon: LineChart, title: "Funnel & response rate", desc: "See conversion at every stage, average time-to-reply, and where things stall." },
               { icon: FileText, title: "Resume performance", desc: "Rank resume versions and sources (LinkedIn, Indeed, referral) by reply rate." },
               { icon: DollarSign, title: "Salary benchmarking", desc: "Expected vs offered CTC per role and level. See who pays above your market." },

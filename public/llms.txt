@@ -16,8 +16,11 @@ Huntbro is a web application (free to use, account required). Built for individu
 
 ## Core features
 
+- Quick save: paste a job URL on the dashboard and save in one click — complete details later
 - Per-job timeline of every email, call, interview, offer, and note with timestamps
 - Kanban board and list view of all applications
+- Outreach CRM linked to Cold Mail: each contact card shows the cold mails sent to them, status (Sent / Replied / Bounced), and lets you compose new mails from saved templates with {company}, {name}, {role} placeholders
+- Reusable cold-mail and follow-up templates
 - Daily / weekly / monthly follow-up reminders
 - Application funnel chart (Applied → Screening → Interview → Offer)
 - Response rate and average time-to-reply metrics
