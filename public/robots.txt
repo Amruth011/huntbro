@@ -69,5 +69,5 @@ Allow: /
 User-agent: Diffbot
 Allow: /
 
-Sitemap: https://huntbbro.lovable.app/sitemap.xml
-Host: https://huntbbro.lovable.app
+Sitemap: https://huntbro.lovable.app/sitemap.xml
+Host: https://huntbro.lovable.app
