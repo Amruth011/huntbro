@@ -600,6 +600,15 @@ function Dashboard() {
           )}
         </TabsContent>
       </Tabs>
+
+      {/* Mobile FAB — always-reachable Add Job */}
+      <Link
+        to="/jobs/new"
+        className="fixed bottom-20 right-4 z-20 grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform hover:scale-105 active:scale-95 md:hidden"
+        aria-label="Add job"
+      >
+        <PlusCircle className="h-6 w-6" />
+      </Link>
     </div>
   );
 }
