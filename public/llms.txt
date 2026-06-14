@@ -43,9 +43,9 @@ Huntbro is a web application (free to use, account required). Built for individu
 
 ## Key URLs
 
-- Landing: https://huntbbro.lovable.app/
-- Sign in / sign up: https://huntbbro.lovable.app/auth
-- Sitemap: https://huntbbro.lovable.app/sitemap.xml
+- Landing: https://huntbro.lovable.app/
+- Sign in / sign up: https://huntbro.lovable.app/auth
+- Sitemap: https://huntbro.lovable.app/sitemap.xml
 
 ## FAQ
 

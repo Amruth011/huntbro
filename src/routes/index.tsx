@@ -15,7 +15,7 @@ import {
   DollarSign,
 } from "lucide-react";
 
-const SITE_URL = "https://huntbbro.lovable.app";
+const SITE_URL = "https://huntbro.lovable.app";
 
 const FAQS = [
   {
