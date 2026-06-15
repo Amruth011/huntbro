@@ -98,7 +98,7 @@ function Analytics() {
       const v = j.resume_version || "—";
       const entry = map.get(v) ?? { total: 0, responses: 0, offers: 0 };
       entry.total += 1;
-      if (!["Applied", "Ghosted"].includes(j.status)) entry.responses += 1;
+      if (!isNoResponse(j.status)) entry.responses += 1;
       if (j.status === "Offer") entry.offers += 1;
       map.set(v, entry);
     });
