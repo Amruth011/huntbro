@@ -88,7 +88,7 @@ function AppLayout() {
       </main>
 
       {/* Mobile bottom nav — horizontally scrollable so all items fit comfortably */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-sidebar/95 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border/60 glass-strong md:hidden">
         <div className="flex overflow-x-auto scrollbar-none">
           {navItems.map((item) => {
             const active = location.pathname === item.to || (item.to === "/dashboard" && location.pathname === "/");
