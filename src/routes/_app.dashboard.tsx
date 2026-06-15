@@ -288,7 +288,7 @@ function Dashboard() {
           </div>
           <div className="grid grid-cols-3 gap-3 text-center">
             <HeroStat icon={<Target className="h-4 w-4" />} label="Total" value={counts.total} />
-            <HeroStat icon={<Sparkles className="h-4 w-4" />} label="Active" value={(counts.Applied ?? 0) + (counts.Screening ?? 0) + (counts.Interview ?? 0)} />
+            <HeroStat icon={<Sparkles className="h-4 w-4" />} label="Active" value={jobs.filter((j) => isActive(j.status)).length} />
             <HeroStat icon={<TrendingUp className="h-4 w-4" />} label="Offers" value={counts.Offer ?? 0} />
           </div>
         </div>
