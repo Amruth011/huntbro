@@ -253,11 +253,12 @@ function Dashboard() {
     const active = jobs.filter((j) => isActive(j.status)).length;
     const offers = counts.Offer ?? 0;
     if (offers > 0) return { title: `${offers} offer${offers === 1 ? "" : "s"} on the table 🎉`, sub: "Negotiate boldly — you earned this seat." };
-    if ((counts.Interview ?? 0) > 0) return { title: "Interviews in motion", sub: "Prep one story per role. You're closer than yesterday." };
+    const inInterview = jobs.filter((j) => isInterviewStage(j.status)).length;
+    if (inInterview > 0) return { title: "Interviews in motion", sub: "Prep one story per role. You're closer than yesterday." };
     if (active >= 5) return { title: "Momentum is building", sub: `${active} live conversations. Keep the funnel full.` };
     if (total > 0) return { title: "Every application is a rep", sub: "Consistency beats intensity. Add today's hunt." };
     return { title: "Your hunt starts here", sub: "Track every shot. Spot what works. Land the role." };
-  }, [jobs.length, counts]);
+  }, [jobs, counts]);
 
   const onDropToStatus = (status: Status) => {
     if (!dragId) return;
