@@ -124,3 +124,46 @@
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
 }
+
+/* Glass morphism — keeps the existing slate/navy theme, just adds translucency + blur */
+@utility glass {
+  background: color-mix(in oklab, var(--color-card) 65%, transparent);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 8%, transparent);
+  box-shadow:
+    0 1px 0 0 color-mix(in oklab, white 60%, transparent) inset,
+    0 10px 30px -12px color-mix(in oklab, var(--color-primary) 18%, transparent);
+}
+
+@utility glass-strong {
+  background: color-mix(in oklab, var(--color-card) 80%, transparent);
+  backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 10%, transparent);
+  box-shadow:
+    0 1px 0 0 color-mix(in oklab, white 70%, transparent) inset,
+    0 12px 40px -14px color-mix(in oklab, var(--color-primary) 22%, transparent);
+}
+
+@utility glass-subtle {
+  background: color-mix(in oklab, var(--color-card) 45%, transparent);
+  backdrop-filter: blur(14px) saturate(130%);
+  border: 1px solid color-mix(in oklab, var(--color-foreground) 6%, transparent);
+}
+
+/* Ambient gradient backdrop so the glass actually has something to refract */
+@utility app-aurora {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 50% at 12% 8%, color-mix(in oklab, var(--color-primary) 14%, transparent) 0%, transparent 60%),
+      radial-gradient(50% 45% at 92% 18%, color-mix(in oklab, var(--chart-3) 18%, transparent) 0%, transparent 65%),
+      radial-gradient(55% 50% at 80% 95%, color-mix(in oklab, var(--chart-4) 14%, transparent) 0%, transparent 65%),
+      var(--color-background);
+  }
+}
