@@ -115,7 +115,7 @@ function Analytics() {
       const s = j.source || "Other";
       const e = map.get(s) ?? { total: 0, responses: 0 };
       e.total += 1;
-      if (!["Applied", "Ghosted"].includes(j.status)) e.responses += 1;
+      if (!isNoResponse(j.status)) e.responses += 1;
       map.set(s, e);
     });
     return Array.from(map, ([name, v]) => ({ name, total: v.total, rate: conv(v.responses, v.total) }))
