@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { STATUSES, type Job, type JobEvent } from "@/lib/jobs-shared";
+import { STATUSES, statusVar, isNoResponse, isInterviewStage, type Job, type JobEvent } from "@/lib/jobs-shared";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, PieChart, Pie, Legend, FunnelChart, Funnel, LabelList } from "recharts";
 import { useMemo } from "react";
 
