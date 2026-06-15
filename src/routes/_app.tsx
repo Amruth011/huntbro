@@ -69,7 +69,7 @@ function AppLayout() {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur md:hidden">
+      <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border/60 glass px-4 md:hidden">
         <Link to="/dashboard" className="flex items-center gap-2">
           <div className="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground">
             <Target className="h-3.5 w-3.5" />
