@@ -41,7 +41,7 @@ function Analytics() {
   });
 
   const statusData = useMemo(() =>
-    STATUSES.map((s) => ({ name: s, value: jobs.filter((j) => j.status === s).length, fill: `var(--status-${s.toLowerCase()})` })),
+    STATUSES.map((s) => ({ name: s, value: jobs.filter((j) => j.status === s).length, fill: statusVar[s] ?? "var(--status-applied)" })),
   [jobs]);
 
   const sourceData = useMemo(() => {
@@ -53,9 +53,9 @@ function Analytics() {
   // Funnel: count jobs that REACHED each stage (cumulative pipeline)
   const stageRank = (s: string) => {
     if (s === "Offer") return 4;
-    if (s === "Interview") return 3;
-    if (s === "Screening") return 2;
-    if (s === "Applied" || s === "Rejected" || s === "Ghosted") return 1;
+    if (s === "Final Round" || s === "Rejected — Final") return 4;
+    if (isInterviewStage(s) || s === "Rejected — R1" || s === "Rejected — R2") return 3;
+    if (s === "Screening" || s === "Rejected — Screening") return 2;
     return 1;
   };
   const funnelData = useMemo(() => FUNNEL_ORDER.map((stage, i) => {
@@ -67,7 +67,7 @@ function Analytics() {
   // Conversion %
   const conv = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
   const total = jobs.length;
-  const responses = jobs.filter((j) => !["Applied", "Ghosted"].includes(j.status)).length;
+  const responses = jobs.filter((j) => !isNoResponse(j.status)).length;
   const responseRate = conv(responses, total);
   const offers = jobs.filter((j) => j.status === "Offer").length;
 
