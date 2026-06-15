@@ -34,10 +34,10 @@ function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-sidebar md:flex">
-        <div className="flex h-16 items-center gap-2 border-b border-border px-5">
-          <div className="grid h-8 w-8 place-items-center rounded-md bg-primary text-primary-foreground">
+    <div className="min-h-screen app-aurora">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border/60 glass-strong md:flex">
+        <div className="flex h-16 items-center gap-2 border-b border-border/60 px-5">
+          <div className="grid h-8 w-8 place-items-center rounded-md bg-primary text-primary-foreground shadow-[0_6px_20px_-6px_var(--primary)]">
             <Target className="h-4 w-4" />
           </div>
           <span className="text-base font-semibold">Huntbro</span>
@@ -69,7 +69,7 @@ function AppLayout() {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur md:hidden">
+      <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border/60 glass px-4 md:hidden">
         <Link to="/dashboard" className="flex items-center gap-2">
           <div className="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground">
             <Target className="h-3.5 w-3.5" />
@@ -88,7 +88,7 @@ function AppLayout() {
       </main>
 
       {/* Mobile bottom nav — horizontally scrollable so all items fit comfortably */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-sidebar/95 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border/60 glass-strong md:hidden">
         <div className="flex overflow-x-auto scrollbar-none">
           {navItems.map((item) => {
             const active = location.pathname === item.to || (item.to === "/dashboard" && location.pathname === "/");
