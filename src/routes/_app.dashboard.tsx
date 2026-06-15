@@ -250,7 +250,7 @@ function Dashboard() {
 
   const heroMsg = useMemo(() => {
     const total = jobs.length;
-    const active = (counts.Applied ?? 0) + (counts.Screening ?? 0) + (counts.Interview ?? 0);
+    const active = jobs.filter((j) => isActive(j.status)).length;
     const offers = counts.Offer ?? 0;
     if (offers > 0) return { title: `${offers} offer${offers === 1 ? "" : "s"} on the table 🎉`, sub: "Negotiate boldly — you earned this seat." };
     if ((counts.Interview ?? 0) > 0) return { title: "Interviews in motion", sub: "Prep one story per role. You're closer than yesterday." };
