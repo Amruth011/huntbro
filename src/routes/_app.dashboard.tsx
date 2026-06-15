@@ -552,7 +552,7 @@ function Dashboard() {
 
         <TabsContent value="board" className="mt-4">
           <p className="mb-3 text-xs text-muted-foreground">Drag a card between columns to update its status.</p>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {STATUSES.map((status) => (
               <BoardColumn
                 key={status}
@@ -653,29 +653,29 @@ function BoardColumn({ status, jobs, onDragStart, onDrop, isDragOver }: { status
   const [over, setOver] = useState(false);
   return (
     <div
-      className={`rounded-xl border bg-card/40 p-3 transition-colors ${over && isDragOver ? "border-primary bg-primary/5" : "border-border"}`}
+      className={`rounded-xl border bg-card/40 p-2 transition-colors ${over && isDragOver ? "border-primary bg-primary/5" : "border-border"}`}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={() => { setOver(false); onDrop(); }}
     >
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-2 flex items-center justify-between">
         <StatusBadge status={status} />
-        <span className="text-xs text-muted-foreground">{jobs.length}</span>
+        <span className="text-[10px] text-muted-foreground">{jobs.length}</span>
       </div>
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {jobs.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">Drop here</div>
+          <div className="rounded-lg border border-dashed border-border p-2 text-center text-[10px] text-muted-foreground">Drop here</div>
         ) : jobs.map((j) => (
           <div
             key={j.id}
             draggable
             onDragStart={() => onDragStart(j.id)}
-            className="cursor-grab active:cursor-grabbing rounded-lg border border-border bg-background p-3 hover:border-primary/50"
+            className="cursor-grab active:cursor-grabbing rounded-md border border-border bg-background px-2 py-1.5 hover:border-primary/50"
           >
             <Link to="/jobs/$id" params={{ id: j.id }} className="block">
-              <div className="font-medium">{j.company}</div>
-              <div className="text-sm text-muted-foreground">{j.role}</div>
-              <div className="mt-1 text-xs text-muted-foreground">{format(new Date(j.applied_date), "MMM d")}</div>
+              <div className="text-sm font-medium truncate">{j.company}</div>
+              <div className="text-xs text-muted-foreground truncate">{j.role}</div>
+              <div className="mt-0.5 text-[10px] text-muted-foreground">{format(new Date(j.applied_date), "MMM d")}</div>
             </Link>
           </div>
         ))}
