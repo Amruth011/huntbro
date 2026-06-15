@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { STATUSES, type Job, type JobEvent } from "@/lib/jobs-shared";
+import { STATUSES, statusVar, isNoResponse, isInterviewStage, type Job, type JobEvent } from "@/lib/jobs-shared";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, PieChart, Pie, Legend, FunnelChart, Funnel, LabelList } from "recharts";
 import { useMemo } from "react";
 
@@ -41,7 +41,7 @@ function Analytics() {
   });
 
   const statusData = useMemo(() =>
-    STATUSES.map((s) => ({ name: s, value: jobs.filter((j) => j.status === s).length, fill: `var(--status-${s.toLowerCase()})` })),
+    STATUSES.map((s) => ({ name: s, value: jobs.filter((j) => j.status === s).length, fill: statusVar[s] ?? "var(--status-applied)" })),
   [jobs]);
 
   const sourceData = useMemo(() => {
@@ -53,9 +53,9 @@ function Analytics() {
   // Funnel: count jobs that REACHED each stage (cumulative pipeline)
   const stageRank = (s: string) => {
     if (s === "Offer") return 4;
-    if (s === "Interview") return 3;
-    if (s === "Screening") return 2;
-    if (s === "Applied" || s === "Rejected" || s === "Ghosted") return 1;
+    if (s === "Final Round" || s === "Rejected — Final") return 4;
+    if (isInterviewStage(s) || s === "Rejected — R1" || s === "Rejected — R2") return 3;
+    if (s === "Screening" || s === "Rejected — Screening") return 2;
     return 1;
   };
   const funnelData = useMemo(() => FUNNEL_ORDER.map((stage, i) => {
@@ -67,7 +67,7 @@ function Analytics() {
   // Conversion %
   const conv = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
   const total = jobs.length;
-  const responses = jobs.filter((j) => !["Applied", "Ghosted"].includes(j.status)).length;
+  const responses = jobs.filter((j) => !isNoResponse(j.status)).length;
   const responseRate = conv(responses, total);
   const offers = jobs.filter((j) => j.status === "Offer").length;
 
@@ -98,7 +98,7 @@ function Analytics() {
       const v = j.resume_version || "—";
       const entry = map.get(v) ?? { total: 0, responses: 0, offers: 0 };
       entry.total += 1;
-      if (!["Applied", "Ghosted"].includes(j.status)) entry.responses += 1;
+      if (!isNoResponse(j.status)) entry.responses += 1;
       if (j.status === "Offer") entry.offers += 1;
       map.set(v, entry);
     });
@@ -115,7 +115,7 @@ function Analytics() {
       const s = j.source || "Other";
       const e = map.get(s) ?? { total: 0, responses: 0 };
       e.total += 1;
-      if (!["Applied", "Ghosted"].includes(j.status)) e.responses += 1;
+      if (!isNoResponse(j.status)) e.responses += 1;
       map.set(s, e);
     });
     return Array.from(map, ([name, v]) => ({ name, total: v.total, rate: conv(v.responses, v.total) }))

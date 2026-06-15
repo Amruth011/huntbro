@@ -1,10 +1,16 @@
 export const STATUSES = [
   "Applied",
   "Screening",
-  "Interview",
+  "Interview R1",
+  "Interview R2",
+  "Final Round",
   "Offer",
-  "Rejected",
-  "iRejected",
+  "Rejected — Direct",
+  "Rejected — Screening",
+  "Rejected — R1",
+  "Rejected — R2",
+  "Rejected — Final",
+  "Withdrew",
   "Ghosted",
 ] as const;
 export type Status = (typeof STATUSES)[number];
@@ -25,15 +31,30 @@ export const SOURCES = [
 export const CTC_PERIODS = ["Annual", "Monthly", "Stipend"] as const;
 export type CtcPeriod = (typeof CTC_PERIODS)[number];
 
-export const statusVar: Record<Status, string> = {
+export const statusVar: Record<string, string> = {
   Applied: "var(--status-applied)",
   Screening: "var(--status-screening)",
-  Interview: "var(--status-interview)",
+  "Interview R1": "var(--status-interview)",
+  "Interview R2": "var(--status-interview)",
+  "Final Round": "var(--status-interview)",
+  Interview: "var(--status-interview)", // legacy rows
   Offer: "var(--status-offer)",
-  Rejected: "var(--status-rejected)",
-  iRejected: "var(--status-irejected)",
+  "Rejected — Direct": "var(--status-rejected)",
+  "Rejected — Screening": "var(--status-rejected)",
+  "Rejected — R1": "var(--status-rejected)",
+  "Rejected — R2": "var(--status-rejected)",
+  "Rejected — Final": "var(--status-rejected)",
+  Rejected: "var(--status-rejected)", // legacy
+  Withdrew: "var(--status-irejected)",
+  iRejected: "var(--status-irejected)", // legacy
   Ghosted: "var(--status-ghosted)",
 };
+
+export const isRejected = (s: string) => s.startsWith("Rejected") || s === "Rejected";
+export const isInterviewStage = (s: string) =>
+  s === "Interview R1" || s === "Interview R2" || s === "Final Round" || s === "Interview";
+export const isActive = (s: string) => s === "Applied" || s === "Screening" || isInterviewStage(s);
+export const isNoResponse = (s: string) => s === "Applied" || s === "Ghosted";
 
 export type Job = {
   id: string;

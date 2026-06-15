@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { STATUSES, type Job, type Status } from "@/lib/jobs-shared";
+import { STATUSES, isActive, isInterviewStage, type Job, type Status } from "@/lib/jobs-shared";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -250,14 +250,15 @@ function Dashboard() {
 
   const heroMsg = useMemo(() => {
     const total = jobs.length;
-    const active = (counts.Applied ?? 0) + (counts.Screening ?? 0) + (counts.Interview ?? 0);
+    const active = jobs.filter((j) => isActive(j.status)).length;
     const offers = counts.Offer ?? 0;
     if (offers > 0) return { title: `${offers} offer${offers === 1 ? "" : "s"} on the table 🎉`, sub: "Negotiate boldly — you earned this seat." };
-    if ((counts.Interview ?? 0) > 0) return { title: "Interviews in motion", sub: "Prep one story per role. You're closer than yesterday." };
+    const inInterview = jobs.filter((j) => isInterviewStage(j.status)).length;
+    if (inInterview > 0) return { title: "Interviews in motion", sub: "Prep one story per role. You're closer than yesterday." };
     if (active >= 5) return { title: "Momentum is building", sub: `${active} live conversations. Keep the funnel full.` };
     if (total > 0) return { title: "Every application is a rep", sub: "Consistency beats intensity. Add today's hunt." };
     return { title: "Your hunt starts here", sub: "Track every shot. Spot what works. Land the role." };
-  }, [jobs.length, counts]);
+  }, [jobs, counts]);
 
   const onDropToStatus = (status: Status) => {
     if (!dragId) return;
@@ -287,7 +288,7 @@ function Dashboard() {
           </div>
           <div className="grid grid-cols-3 gap-3 text-center">
             <HeroStat icon={<Target className="h-4 w-4" />} label="Total" value={counts.total} />
-            <HeroStat icon={<Sparkles className="h-4 w-4" />} label="Active" value={(counts.Applied ?? 0) + (counts.Screening ?? 0) + (counts.Interview ?? 0)} />
+            <HeroStat icon={<Sparkles className="h-4 w-4" />} label="Active" value={jobs.filter((j) => isActive(j.status)).length} />
             <HeroStat icon={<TrendingUp className="h-4 w-4" />} label="Offers" value={counts.Offer ?? 0} />
           </div>
         </div>
