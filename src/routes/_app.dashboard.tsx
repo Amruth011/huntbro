@@ -552,16 +552,17 @@ function Dashboard() {
 
         <TabsContent value="board" className="mt-4">
           <p className="mb-3 text-xs text-muted-foreground">Drag a card between columns to update its status.</p>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          <div className="gap-3 [column-fill:_balance] columns-1 md:columns-2 xl:columns-3">
             {STATUSES.map((status) => (
-              <BoardColumn
-                key={status}
-                status={status}
-                jobs={filtered.filter((j) => j.status === status)}
-                onDragStart={(id) => setDragId(id)}
-                onDrop={() => onDropToStatus(status)}
-                isDragOver={!!dragId}
-              />
+              <div key={status} className="mb-3 break-inside-avoid">
+                <BoardColumn
+                  status={status}
+                  jobs={filtered.filter((j) => j.status === status)}
+                  onDragStart={(id) => setDragId(id)}
+                  onDrop={() => onDropToStatus(status)}
+                  isDragOver={!!dragId}
+                />
+              </div>
             ))}
           </div>
         </TabsContent>
