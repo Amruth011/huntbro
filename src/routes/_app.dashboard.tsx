@@ -423,17 +423,12 @@ function Dashboard() {
         </Select>
       </div>
 
-      <Tabs value={view} onValueChange={(v) => setView(v as "table" | "board" | "reminders")}>
+      <Tabs value={view === "reminders" ? "table" : view} onValueChange={(v) => setView(v as "table" | "board")}>
         <TabsList>
           <TabsTrigger value="table">Table</TabsTrigger>
           <TabsTrigger value="board">Kanban</TabsTrigger>
-          <TabsTrigger value="reminders" className="gap-1.5">
-            <Bell className="h-3.5 w-3.5" /> Reminders
-            {followUps.length > 0 && (
-              <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">{followUps.length}</span>
-            )}
-          </TabsTrigger>
         </TabsList>
+
 
         <TabsContent value="table" className="mt-4">
           {isLoading ? <EmptyState text="Loading…" /> : filtered.length === 0 ? (
