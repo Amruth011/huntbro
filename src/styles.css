@@ -118,6 +118,37 @@
     font-family: var(--font-heading);
     letter-spacing: -0.01em;
   }
+
+  /* Global glassmorphism — any panel surface using bg-card / bg-background
+     automatically becomes a frosted glass layer that lets the aurora bleed through */
+  [class~="bg-card"],
+  [class*="bg-card/"],
+  [class~="bg-background"],
+  [class*="bg-background/"] {
+    background: linear-gradient(
+      135deg,
+      color-mix(in oklab, white 30%, transparent) 0%,
+      color-mix(in oklab, white 16%, transparent) 100%
+    ) !important;
+    backdrop-filter: blur(22px) saturate(180%);
+    border-color: color-mix(in oklab, white 55%, transparent);
+    box-shadow:
+      inset 0 1px 0 0 color-mix(in oklab, white 65%, transparent),
+      0 8px 24px -10px rgb(31 38 135 / 0.18),
+      0 20px 50px -18px rgb(76 29 149 / 0.16);
+  }
+
+  /* Don't glassify form controls / interactive bits that happen to use these tokens */
+  input[class~="bg-background"],
+  textarea[class~="bg-background"],
+  select[class~="bg-background"],
+  button[class~="bg-background"],
+  [role="combobox"][class~="bg-background"],
+  [role="listbox"][class~="bg-background"] {
+    background: color-mix(in oklab, white 60%, transparent) !important;
+    backdrop-filter: blur(10px) saturate(160%);
+    box-shadow: inset 0 1px 0 0 color-mix(in oklab, white 70%, transparent);
+  }
 }
 
 @utility scrollbar-none {
