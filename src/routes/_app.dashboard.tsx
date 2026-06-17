@@ -562,40 +562,8 @@ function Dashboard() {
           </div>
         </TabsContent>
 
-        <TabsContent value="reminders" className="mt-4">
-          {followUps.length === 0 ? (
-            <EmptyState text="No follow-ups due. You're on top of it." />
-          ) : (
-            <div className="space-y-2">
-              {followUps.map(({ j, days }) => {
-                const stale = days >= STALE_DAYS;
-                return (
-                  <div key={j.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
-                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${stale ? "bg-destructive/15 text-destructive" : "bg-primary/10 text-primary"}`}>
-                      <Clock className="h-4 w-4" />
-                    </div>
-                    <div className="flex-1 min-w-[200px]">
-                      <div className="font-medium">{j.company} · <span className="text-muted-foreground font-normal">{j.role}</span></div>
-                      <div className="text-xs text-muted-foreground">
-                        Applied {format(new Date(j.applied_date), "MMM d")} · {days} days ago · <StatusBadge status={j.status} />
-                      </div>
-                    </div>
-                    <div className="text-xs text-muted-foreground italic">
-                      {stale ? "Stale — send a nudge or mark Ghosted" : "Time to follow up"}
-                    </div>
-                    <div className="flex gap-1.5">
-                      {j.url && (
-                        <Button asChild size="sm" variant="outline"><a href={j.url} target="_blank" rel="noreferrer"><ExternalLink className="mr-1 h-3.5 w-3.5" /> Job</a></Button>
-                      )}
-                      <Button asChild size="sm" variant="outline"><Link to="/jobs/$id" params={{ id: j.id }}><Pencil className="mr-1 h-3.5 w-3.5" /> Open</Link></Button>
-                      <Button size="sm" variant="ghost" onClick={() => updateStatus.mutate({ id: j.id, status: "Ghosted" })}>Ghosted</Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </TabsContent>
+
+
       </Tabs>
 
       {/* Mobile FAB — always-reachable Add Job */}
