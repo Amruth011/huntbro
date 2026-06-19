@@ -271,13 +271,13 @@ function Dashboard() {
   return (
     <div className="space-y-6 pb-20 md:pb-0">
       {/* Hero */}
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-primary/10 via-card to-accent/10 p-6 md:p-8">
-        <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
-        <div className="absolute -bottom-12 -left-8 h-40 w-40 rounded-full bg-accent/20 blur-3xl" />
+      <div className="glass-strong relative overflow-hidden rounded-2xl p-6 md:p-8">
+        <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-foreground/[0.04] blur-3xl" />
+        <div className="absolute -bottom-16 -left-12 h-56 w-56 rounded-full bg-foreground/[0.05] blur-3xl" />
         <div className="relative flex flex-wrap items-start justify-between gap-6">
           <div className="max-w-xl">
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-background/60 px-2.5 py-0.5 text-xs font-medium text-muted-foreground backdrop-blur">
-              <Sparkles className="h-3 w-3 text-primary" /> Huntbro
+            <div className="glass-subtle mb-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              <Sparkles className="h-3 w-3" /> Huntbro
             </div>
             <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{heroMsg.title}</h1>
             <p className="mt-1.5 text-sm text-muted-foreground md:text-base">{heroMsg.sub}</p>
