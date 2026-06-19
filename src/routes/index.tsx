@@ -16,6 +16,7 @@ import {
   Mail,
   Users,
   Zap,
+  Check,
 } from "lucide-react";
 
 const SITE_URL = "https://huntbro.lovable.app";
@@ -58,6 +59,28 @@ const STEPS = [
   { icon: Bell, title: "Set follow-up reminders", desc: "Daily, weekly, or monthly nudges so nothing falls through the cracks." },
   { icon: FileText, title: "Attach resume versions", desc: "Tag which resume you used so Huntbro can rank what is actually getting replies." },
   { icon: DollarSign, title: "Benchmark your offers", desc: "Compare expected vs offered CTC per role, level, and company." },
+];
+
+const FEATURES = [
+  { icon: Zap, title: "Quick save from any link", desc: "Paste a job URL on the dashboard — saved in one click, complete it later." },
+  { icon: Sparkles, title: "Extract from any link", desc: "AI fills in role, company, location, and source from a pasted job URL." },
+  { icon: Kanban, title: "Kanban pipeline", desc: "Applied → Screening → Interview → Offer. Move cards as you progress." },
+  { icon: Clock, title: "Per-job timeline", desc: "Log every email, call, and interview with timestamps. See the full story per role." },
+  { icon: Users, title: "Outreach + Cold mail", desc: "Track each contact you reach out to with the cold mail you sent and its status — all on one card." },
+  { icon: Mail, title: "Reusable templates", desc: "Save cold-mail and follow-up templates with {company}, {name}, {role} placeholders that auto-fill." },
+  { icon: LineChart, title: "Funnel & response rate", desc: "See conversion at every stage, average time-to-reply, and where things stall." },
+  { icon: FileText, title: "Resume performance", desc: "Rank resume versions and sources (LinkedIn, Indeed, referral) by reply rate." },
+  { icon: DollarSign, title: "Salary benchmarking", desc: "Expected vs offered CTC per role and level. See who pays above your market." },
+  { icon: Bell, title: "Follow-up reminders", desc: "Daily, weekly, or monthly nudges on every open application." },
+  { icon: Bookmark, title: "Saved jobs", desc: "Stash links and titles to apply to later, with optional reminders." },
+  { icon: Briefcase, title: "Private by default", desc: "Row-level security — only you can read your own applications." },
+];
+
+const STATS = [
+  { k: "100%", v: "Free to use" },
+  { k: "0", v: "Things slip through" },
+  { k: "1", v: "Place for everything" },
+  { k: "∞", v: "Applications tracked" },
 ];
 
 export const Route = createFileRoute("/")({
@@ -112,122 +135,232 @@ function Landing() {
   const { user, loading } = useAuth();
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--gradient-hero)" }}>
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <div className="flex items-center gap-2">
-          <div className="grid h-8 w-8 place-items-center rounded-md bg-primary text-primary-foreground">
-            <Target className="h-4 w-4" />
+    <div className="app-aurora min-h-screen">
+      {/* Header */}
+      <header className="sticky top-0 z-40">
+        <div className="mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-2xl glass px-5 py-3">
+          <div className="flex items-center gap-2">
+            <div className="grid h-8 w-8 place-items-center rounded-lg bg-foreground text-background">
+              <Target className="h-4 w-4" />
+            </div>
+            <span className="text-lg font-semibold tracking-tight">Huntbro</span>
           </div>
-          <span className="text-lg font-semibold tracking-tight">Huntbro</span>
+          <nav aria-label="Primary" className="hidden gap-7 text-sm text-muted-foreground md:flex">
+            <a href="#how-it-works" className="transition hover:text-foreground">How it works</a>
+            <a href="#features" className="transition hover:text-foreground">Features</a>
+            <a href="#faq" className="transition hover:text-foreground">FAQ</a>
+          </nav>
+          {!loading && user ? (
+            <Link to="/dashboard"><Button size="sm">Dashboard <ArrowRight className="ml-1.5 h-3.5 w-3.5" /></Button></Link>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link to="/auth" className="hidden sm:block"><Button variant="ghost" size="sm">Sign in</Button></Link>
+              <Link to="/auth"><Button size="sm">Get started</Button></Link>
+            </div>
+          )}
         </div>
-        <nav aria-label="Primary" className="hidden gap-6 text-sm text-muted-foreground md:flex">
-          <a href="#how-it-works" className="hover:text-foreground">How it works</a>
-          <a href="#features" className="hover:text-foreground">Features</a>
-          <a href="#faq" className="hover:text-foreground">FAQ</a>
-        </nav>
-        {!loading && user ? (
-          <Link to="/dashboard"><Button variant="ghost" size="sm">Dashboard</Button></Link>
-        ) : (
-          <Link to="/auth"><Button variant="ghost" size="sm">Sign in</Button></Link>
-        )}
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 pt-16 pb-24">
-        <section className="mx-auto max-w-3xl text-center">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-card/50 px-3 py-1 text-xs text-muted-foreground">
-            <Sparkles className="h-3 w-3 text-primary" />
-            AI-powered job extraction
+      <main className="mx-auto max-w-6xl px-6 pt-20 pb-24">
+        {/* Hero */}
+        <section className="relative mx-auto max-w-3xl text-center">
+          <div className="mb-6 inline-flex items-center gap-2 rounded-full glass-subtle px-3 py-1 text-xs text-muted-foreground">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-foreground/40" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-foreground" />
+            </span>
+            AI-powered job extraction · Free forever
           </div>
-          <h1 className="text-5xl font-bold tracking-tight md:text-6xl">
+          <h1 className="text-5xl font-semibold tracking-tight md:text-7xl">
             Your job hunt,
-            <span className="block text-primary">finally organized.</span>
+            <span className="block italic font-light text-muted-foreground">finally organized.</span>
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-            Huntbro is a free job-application tracker for serious job seekers. Log every email, call, and
-            interview on a per-job timeline. See your application funnel, response rate, top resumes, and
-            benchmark expected vs offered CTC — all in one dashboard.
+          <p className="mx-auto mt-6 max-w-2xl text-base text-muted-foreground md:text-lg">
+            A free job-application tracker for serious job seekers. Log every email, call, and
+            interview on a per-job timeline. See your funnel, response rate, top resumes, and
+            benchmark expected vs offered CTC — in one quiet dashboard.
           </p>
-          <div className="mt-8 flex justify-center gap-3">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
             {!loading && user ? (
               <Link to="/dashboard">
-                <Button size="lg" style={{ boxShadow: "var(--shadow-glow)" }}>
-                  Go to Dashboard <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
+                <Button size="lg">Go to Dashboard <ArrowRight className="ml-2 h-4 w-4" /></Button>
               </Link>
             ) : (
-              <Link to="/auth">
-                <Button size="lg" style={{ boxShadow: "var(--shadow-glow)" }}>
-                  Get started — free
-                </Button>
-              </Link>
+              <>
+                <Link to="/auth">
+                  <Button size="lg">Get started — free <ArrowRight className="ml-2 h-4 w-4" /></Button>
+                </Link>
+                <a href="#how-it-works">
+                  <Button size="lg" variant="ghost">See how it works</Button>
+                </a>
+              </>
             )}
+          </div>
+          <ul className="mx-auto mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+            {["No credit card", "Private by default", "Cancel anytime"].map((t) => (
+              <li key={t} className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5" /> {t}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Hero preview mock */}
+        <section className="mx-auto mt-16 max-w-5xl">
+          <div className="glass-strong rounded-3xl p-3 md:p-4">
+            <div className="rounded-2xl glass p-5 md:p-8">
+              {/* Stats strip inside mock */}
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                {[
+                  { k: "42", v: "Applied" },
+                  { k: "11", v: "Screening" },
+                  { k: "5", v: "Interview" },
+                  { k: "2", v: "Offer" },
+                ].map((s) => (
+                  <div key={s.v} className="rounded-xl glass-subtle p-4">
+                    <div className="text-2xl font-semibold tracking-tight">{s.k}</div>
+                    <div className="mt-0.5 text-xs uppercase tracking-wider text-muted-foreground">{s.v}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Mock kanban + timeline */}
+              <div className="mt-5 grid gap-4 md:grid-cols-3">
+                {["Applied", "Screening", "Interview"].map((col, ci) => (
+                  <div key={col} className="rounded-xl glass-subtle p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{col}</span>
+                      <span className="text-xs text-muted-foreground">{[12, 6, 3][ci]}</span>
+                    </div>
+                    <div className="space-y-2">
+                      {[0, 1, 2].map((i) => (
+                        <div key={i} className="rounded-lg glass p-3">
+                          <div className="text-sm font-medium">{["Senior PM", "Staff Eng", "Designer", "Frontend", "Data Sci", "DevRel", "PMM", "Founder AE", "Recruiter"][ci * 3 + i]}</div>
+                          <div className="mt-0.5 text-xs text-muted-foreground">{["Linear", "Stripe", "Vercel", "Figma", "Notion", "Loom", "Cursor", "Replit", "Plaid"][ci * 3 + i]}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <p className="mt-3 text-center text-xs text-muted-foreground">A glimpse of your dashboard.</p>
+        </section>
+
+        {/* Stats */}
+        <section className="mt-24">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {STATS.map((s) => (
+              <div key={s.v} className="rounded-2xl glass p-6 text-center">
+                <div className="text-3xl font-semibold tracking-tight md:text-4xl">{s.k}</div>
+                <div className="mt-1 text-xs uppercase tracking-wider text-muted-foreground">{s.v}</div>
+              </div>
+            ))}
           </div>
         </section>
 
-        <section id="how-it-works" className="mt-24 scroll-mt-24">
+        {/* How it works */}
+        <section id="how-it-works" className="mt-28 scroll-mt-24">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight">How Huntbro works</h2>
+            <span className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Process</span>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">How Huntbro works</h2>
             <p className="mt-3 text-muted-foreground">
               From the first application to a signed offer — every step is tracked, timestamped, and analyzed.
             </p>
           </div>
-          <ol className="mt-10 grid gap-6 md:grid-cols-3">
+          <ol className="mt-12 grid gap-5 md:grid-cols-3">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="rounded-xl border border-border bg-card p-6">
-                <div className="mb-3 flex items-center gap-2 text-xs font-medium text-primary">
-                  <s.icon className="h-4 w-4" /> Step {i + 1}
+              <li key={s.title} className="group relative rounded-2xl glass p-6 transition hover:-translate-y-0.5">
+                <div className="mb-4 flex items-center justify-between">
+                  <div className="grid h-10 w-10 place-items-center rounded-xl glass-subtle">
+                    <s.icon className="h-4 w-4" />
+                  </div>
+                  <span className="text-xs font-mono text-muted-foreground">0{i + 1}</span>
                 </div>
-                <h3 className="font-semibold">{s.title}</h3>
+                <h3 className="text-base font-semibold tracking-tight">{s.title}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{s.desc}</p>
               </li>
             ))}
           </ol>
         </section>
 
-        <section id="features" className="mt-24 scroll-mt-24">
+        {/* Features */}
+        <section id="features" className="mt-28 scroll-mt-24">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight">Everything in one job-hunt dashboard</h2>
+            <span className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Features</span>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">Everything in one job-hunt dashboard</h2>
+            <p className="mt-3 text-muted-foreground">Quiet, deliberate, and built around the rituals of a serious job hunt.</p>
           </div>
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {[
-              { icon: Zap, title: "Quick save from any link", desc: "Paste a job URL on the dashboard — saved in one click, complete it later." },
-              { icon: Sparkles, title: "Extract from any link", desc: "AI fills in role, company, location, and source from a pasted job URL." },
-              { icon: Kanban, title: "Kanban pipeline", desc: "Applied → Screening → Interview → Offer. Move cards as you progress." },
-              { icon: Clock, title: "Per-job timeline", desc: "Log every email, call, and interview with timestamps. See the full story per role." },
-              { icon: Users, title: "Outreach + Cold mail", desc: "Track each contact you reach out to with the cold mail you sent and its status — all on one card." },
-              { icon: Mail, title: "Reusable templates", desc: "Save cold-mail and follow-up templates with {company}, {name}, {role} placeholders that auto-fill." },
-              { icon: LineChart, title: "Funnel & response rate", desc: "See conversion at every stage, average time-to-reply, and where things stall." },
-              { icon: FileText, title: "Resume performance", desc: "Rank resume versions and sources (LinkedIn, Indeed, referral) by reply rate." },
-              { icon: DollarSign, title: "Salary benchmarking", desc: "Expected vs offered CTC per role and level. See who pays above your market." },
-              { icon: Bell, title: "Follow-up reminders", desc: "Daily, weekly, or monthly nudges on every open application." },
-              { icon: Bookmark, title: "Saved jobs", desc: "Stash links and titles to apply to later, with optional reminders." },
-              { icon: Briefcase, title: "Private by default", desc: "Row-level security — only you can read your own applications." },
-            ].map((f) => (
-              <article key={f.title} className="rounded-xl border border-border bg-card p-6">
-                <f.icon className="mb-4 h-5 w-5 text-primary" />
-                <h3 className="font-semibold">{f.title}</h3>
+          <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map((f) => (
+              <article key={f.title} className="group rounded-2xl glass p-6 transition hover:-translate-y-0.5">
+                <div className="mb-4 grid h-10 w-10 place-items-center rounded-xl glass-subtle">
+                  <f.icon className="h-4 w-4" />
+                </div>
+                <h3 className="text-base font-semibold tracking-tight">{f.title}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{f.desc}</p>
               </article>
             ))}
           </div>
         </section>
 
-        <section id="faq" className="mt-24 scroll-mt-24">
+        {/* FAQ */}
+        <section id="faq" className="mt-28 scroll-mt-24">
           <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-3xl font-bold tracking-tight">Frequently asked questions</h2>
+            <span className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">FAQ</span>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">Frequently asked questions</h2>
           </div>
-          <div className="mx-auto mt-10 max-w-3xl space-y-4">
+          <div className="mx-auto mt-10 max-w-3xl space-y-3">
             {FAQS.map((f) => (
-              <details key={f.q} className="group rounded-xl border border-border bg-card p-5 open:bg-card">
-                <summary className="cursor-pointer list-none text-base font-medium">
+              <details key={f.q} className="group rounded-2xl glass p-5 transition open:p-6">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-medium">
                   <span itemProp="name">{f.q}</span>
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full glass-subtle text-lg leading-none transition group-open:rotate-45">+</span>
                 </summary>
                 <p className="mt-3 text-sm text-muted-foreground">{f.a}</p>
               </details>
             ))}
           </div>
         </section>
+
+        {/* Final CTA */}
+        <section className="mt-28">
+          <div className="relative overflow-hidden rounded-3xl glass-strong p-10 text-center md:p-16">
+            <h2 className="text-3xl font-semibold tracking-tight md:text-5xl">
+              Stop losing track.
+              <span className="block italic font-light text-muted-foreground">Start landing offers.</span>
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
+              Join Huntbro and turn a chaotic spreadsheet into a calm, measurable pipeline.
+            </p>
+            <div className="mt-8 flex justify-center">
+              {!loading && user ? (
+                <Link to="/dashboard"><Button size="lg">Open Dashboard <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
+              ) : (
+                <Link to="/auth"><Button size="lg">Get started — free <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
+              )}
+            </div>
+          </div>
+        </section>
       </main>
+
+      <footer className="mx-auto max-w-6xl px-6 pb-10">
+        <div className="flex flex-col items-center justify-between gap-4 rounded-2xl glass px-6 py-5 text-sm text-muted-foreground md:flex-row">
+          <div className="flex items-center gap-2">
+            <div className="grid h-6 w-6 place-items-center rounded-md bg-foreground text-background">
+              <Target className="h-3 w-3" />
+            </div>
+            <span className="font-medium text-foreground">Huntbro</span>
+            <span>· © {new Date().getFullYear()}</span>
+          </div>
+          <div className="flex items-center gap-5">
+            <a href="#how-it-works" className="hover:text-foreground">How it works</a>
+            <a href="#features" className="hover:text-foreground">Features</a>
+            <a href="#faq" className="hover:text-foreground">FAQ</a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
