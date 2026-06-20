@@ -79,6 +79,10 @@ export type Job = {
   expected_ctc_max: number | null;
   offered_ctc: number | null;
   offered_ctc_max: number | null;
+  jd_text: string | null;
+  jd_file_path: string | null;
+  jd_file_name: string | null;
+
   created_at: string;
   updated_at: string;
 };
