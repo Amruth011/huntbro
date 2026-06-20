@@ -370,18 +370,18 @@ export function JobForm({
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">
-              Attach a new file below, then keep it selected here — or choose an already saved
-              resume from this dropdown.
-            </p>
-            <UploadRow
-              kind="resume"
-              uploading={uploading}
-              attached={selectedDocLabel(resumeOptions, selectedResumeValue, f.resume_version)}
-              onFile={(file) => handleUpload("resume", file)}
-            />
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground">
+              <span>Pick a saved resume above, or</span>
+              <UploadRow
+                kind="resume"
+                uploading={uploading}
+                attached={selectedDocLabel(resumeOptions, selectedResumeValue, f.resume_version)}
+                onFile={(file) => handleUpload("resume", file)}
+              />
+            </div>
           </div>
         </Field>
+
         <Field label="Cover letter used">
           <div className="space-y-1.5">
             {coverLetterOptions.length > 0 ? (
