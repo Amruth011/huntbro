@@ -139,6 +139,10 @@ function EditJob() {
     expected_ctc_max: job.expected_ctc_max != null ? String(job.expected_ctc_max) : "",
     offered_ctc: job.offered_ctc != null ? String(job.offered_ctc) : "",
     offered_ctc_max: job.offered_ctc_max != null ? String(job.offered_ctc_max) : "",
+    jd_text: job.jd_text ?? "",
+    jd_file_path: job.jd_file_path ?? "",
+    jd_file_name: job.jd_file_name ?? "",
+
   };
 
   const save = async (f: JobFormData) => {
