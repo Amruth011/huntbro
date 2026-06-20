@@ -439,7 +439,7 @@ export function JobForm({
               const checked = e.target.checked;
               setFixedSalary(checked);
               if (checked) {
-                setF((p) => ({ ...p, expected_ctc_max: "", offered_ctc_max: "" }));
+                setF((p) => ({ ...p, expected_ctc: "", expected_ctc_max: "", offered_ctc_max: "" }));
               }
             }}
           />
@@ -448,7 +448,7 @@ export function JobForm({
         <div
           className={
             fixedSalary
-              ? "grid gap-4 md:grid-cols-3 lg:grid-cols-5"
+              ? "grid gap-4 md:grid-cols-2 lg:grid-cols-4"
               : "grid gap-4 md:grid-cols-3 lg:grid-cols-7"
           }
         >
@@ -499,30 +499,19 @@ export function JobForm({
             </Select>
           </Field>
           {fixedSalary ? (
-            <>
-              <Field label={f.ctc_period === "Annual" ? "Expected" : "Expected monthly"}>
-                <Input
-                  type="number"
-                  min="0"
-                  step={f.ctc_period === "Annual" ? "1000" : "100"}
-                  value={f.expected_ctc}
-                  onChange={(e) => set("expected_ctc", e.target.value)}
-                  placeholder={f.ctc_period === "Annual" ? "e.g. 2000000" : "e.g. 45000"}
-                />
-              </Field>
-              <Field label={f.ctc_period === "Annual" ? "Offered" : "Offered monthly"}>
-                <Input
-                  type="number"
-                  min="0"
-                  step={f.ctc_period === "Annual" ? "1000" : "100"}
-                  value={f.offered_ctc}
-                  onChange={(e) => set("offered_ctc", e.target.value)}
-                  placeholder={f.ctc_period === "Annual" ? "e.g. 2000000" : "e.g. 45000"}
-                />
-              </Field>
-            </>
+            <Field label={f.ctc_period === "Annual" ? "Offered" : "Offered monthly"}>
+              <Input
+                type="number"
+                min="0"
+                step={f.ctc_period === "Annual" ? "1000" : "100"}
+                value={f.offered_ctc}
+                onChange={(e) => set("offered_ctc", e.target.value)}
+                placeholder={f.ctc_period === "Annual" ? "e.g. 2000000" : "e.g. 45000"}
+              />
+            </Field>
           ) : (
             <>
+
               <Field label={f.ctc_period === "Annual" ? "Expected from" : "Expected monthly from"}>
                 <Input
                   type="number"
