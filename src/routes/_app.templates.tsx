@@ -54,7 +54,16 @@ function TemplatesPage() {
   const save = useMutation({
     mutationFn: async (t: Partial<Template>) => {
       if (!user) throw new Error("No user");
-      const payload: any = { ...t, user_id: user.id };
+      if (!t.body || !t.body.trim()) throw new Error("Message body is required");
+      const fallbackName = () => {
+        const firstLine = (t.body ?? "").trim().split("\n")[0].replace(/^subject:\s*/i, "").slice(0, 40).trim();
+        return firstLine || `Untitled template · ${new Date().toLocaleDateString()}`;
+      };
+      const payload: any = {
+        ...t,
+        user_id: user.id,
+        name: (t.name && t.name.trim()) ? t.name.trim() : fallbackName(),
+      };
       delete payload.created_at;
       if (t.id) {
         const { error } = await supabase.from("message_templates").update(payload).eq("id", t.id);
