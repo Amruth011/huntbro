@@ -54,7 +54,16 @@ function TemplatesPage() {
   const save = useMutation({
     mutationFn: async (t: Partial<Template>) => {
       if (!user) throw new Error("No user");
-      const payload: any = { ...t, user_id: user.id };
+      if (!t.body || !t.body.trim()) throw new Error("Message body is required");
+      const fallbackName = () => {
+        const firstLine = (t.body ?? "").trim().split("\n")[0].replace(/^subject:\s*/i, "").slice(0, 40).trim();
+        return firstLine || `Untitled template · ${new Date().toLocaleDateString()}`;
+      };
+      const payload: any = {
+        ...t,
+        user_id: user.id,
+        name: (t.name && t.name.trim()) ? t.name.trim() : fallbackName(),
+      };
       delete payload.created_at;
       if (t.id) {
         const { error } = await supabase.from("message_templates").update(payload).eq("id", t.id);
@@ -127,7 +136,9 @@ function TemplatesPage() {
           {editing && (
             <form onSubmit={(e) => { e.preventDefault(); save.mutate(editing); }} className="space-y-3">
               <div className="grid gap-3 md:grid-cols-2">
-                <F label="Name *"><Input required value={editing.name ?? ""} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="e.g. Cold email to HM" /></F>
+                <F label="Template name" hint="Optional — a label like 'Cold email to HM' or 'Referral ask'. Skip and we'll use the first line.">
+                  <Input value={editing.name ?? ""} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="e.g. Cold email to HM (optional)" />
+                </F>
                 <F label="Channel">
                   <Select value={editing.channel || "Email"} onValueChange={(v) => setEditing({ ...editing, channel: v })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
@@ -141,8 +152,10 @@ function TemplatesPage() {
                   </Select>
                 </F>
               </div>
-              <F label="Subject (for email)"><Input value={editing.subject ?? ""} onChange={(e) => setEditing({ ...editing, subject: e.target.value })} placeholder="e.g. Interested in {role} at {company}" /></F>
-              <F label="Body *">
+              <F label="Subject" hint="Optional — only needed for email.">
+                <Input value={editing.subject ?? ""} onChange={(e) => setEditing({ ...editing, subject: e.target.value })} placeholder="e.g. Interested in {role} at {company}" />
+              </F>
+              <F label="Message *">
                 <Textarea
                   required
                   rows={10}
@@ -163,8 +176,8 @@ function TemplatesPage() {
   );
 }
 
-function F({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="space-y-1.5"><Label>{label}</Label>{children}</div>;
+function F({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return <div className="space-y-1.5"><Label>{label}</Label>{children}{hint && <p className="text-xs text-muted-foreground">{hint}</p>}</div>;
 }
 function Empty({ text }: { text: string }) {
   return <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">{text}</div>;
