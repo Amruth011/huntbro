@@ -662,7 +662,8 @@ function UploadRow({
   onFile,
 }: {
   kind: "resume" | "cover_letter";
-  uploading: "resume" | "cover_letter" | null;
+  uploading: "resume" | "cover_letter" | "jd" | null;
+
   attached?: string;
   onFile: (file: File) => void;
 }) {
