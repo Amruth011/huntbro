@@ -125,6 +125,10 @@ function NewJob() {
       expected_ctc_max: f.expected_ctc_max ? Number(f.expected_ctc_max) : null,
       offered_ctc: f.offered_ctc ? Number(f.offered_ctc) : null,
       offered_ctc_max: f.offered_ctc_max ? Number(f.offered_ctc_max) : null,
+      jd_text: f.jd_text || null,
+      jd_file_path: f.jd_file_path || null,
+      jd_file_name: f.jd_file_name || null,
+
     };
     const { error } = await supabase.from("jobs").insert(payload);
     if (error) {

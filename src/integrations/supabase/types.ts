@@ -67,6 +67,9 @@ export type Database = {
           expected_ctc: number | null
           expected_ctc_max: number | null
           id: string
+          jd_file_name: string | null
+          jd_file_path: string | null
+          jd_text: string | null
           job_type: string | null
           legacy_owner_email: string | null
           level: string | null
@@ -94,6 +97,9 @@ export type Database = {
           expected_ctc?: number | null
           expected_ctc_max?: number | null
           id?: string
+          jd_file_name?: string | null
+          jd_file_path?: string | null
+          jd_text?: string | null
           job_type?: string | null
           legacy_owner_email?: string | null
           level?: string | null
@@ -121,6 +127,9 @@ export type Database = {
           expected_ctc?: number | null
           expected_ctc_max?: number | null
           id?: string
+          jd_file_name?: string | null
+          jd_file_path?: string | null
+          jd_text?: string | null
           job_type?: string | null
           legacy_owner_email?: string | null
           level?: string | null

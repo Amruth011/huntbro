@@ -139,6 +139,10 @@ function EditJob() {
     expected_ctc_max: job.expected_ctc_max != null ? String(job.expected_ctc_max) : "",
     offered_ctc: job.offered_ctc != null ? String(job.offered_ctc) : "",
     offered_ctc_max: job.offered_ctc_max != null ? String(job.offered_ctc_max) : "",
+    jd_text: job.jd_text ?? "",
+    jd_file_path: job.jd_file_path ?? "",
+    jd_file_name: job.jd_file_name ?? "",
+
   };
 
   const save = async (f: JobFormData) => {
@@ -163,6 +167,10 @@ function EditJob() {
       expected_ctc_max: f.expected_ctc_max ? Number(f.expected_ctc_max) : null,
       offered_ctc: f.offered_ctc ? Number(f.offered_ctc) : null,
       offered_ctc_max: f.offered_ctc_max ? Number(f.offered_ctc_max) : null,
+      jd_text: f.jd_text || null,
+      jd_file_path: f.jd_file_path || null,
+      jd_file_name: f.jd_file_name || null,
+
     };
     const { error } = await supabase.from("jobs").update(payload).eq("id", id);
     if (error) {

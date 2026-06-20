@@ -38,6 +38,9 @@ export type JobFormData = {
   expected_ctc_max: string;
   offered_ctc: string;
   offered_ctc_max: string;
+  jd_text: string;
+  jd_file_path: string;
+  jd_file_name: string;
 };
 
 export const emptyJob = (): JobFormData => ({
@@ -61,7 +64,11 @@ export const emptyJob = (): JobFormData => ({
   expected_ctc_max: "",
   offered_ctc: "",
   offered_ctc_max: "",
+  jd_text: "",
+  jd_file_path: "",
+  jd_file_name: "",
 });
+
 
 export const LEVELS = [
   "Intern",
@@ -137,7 +144,7 @@ export function JobForm({
   const [fixedSalary, setFixedSalary] = useState<boolean>(
     !initial.expected_ctc_max && !initial.offered_ctc_max,
   );
-  const [uploading, setUploading] = useState<"resume" | "cover_letter" | null>(null);
+  const [uploading, setUploading] = useState<"resume" | "cover_letter" | "jd" | null>(null);
   const [localDocs, setLocalDocs] = useState<{ resume: DocOption[]; cover_letter: DocOption[] }>({
     resume: [],
     cover_letter: [],
@@ -363,18 +370,18 @@ export function JobForm({
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">
-              Attach a new file below, then keep it selected here — or choose an already saved
-              resume from this dropdown.
-            </p>
-            <UploadRow
-              kind="resume"
-              uploading={uploading}
-              attached={selectedDocLabel(resumeOptions, selectedResumeValue, f.resume_version)}
-              onFile={(file) => handleUpload("resume", file)}
-            />
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground">
+              <span>Pick a saved resume above, or</span>
+              <UploadRow
+                kind="resume"
+                uploading={uploading}
+                attached={selectedDocLabel(resumeOptions, selectedResumeValue, f.resume_version)}
+                onFile={(file) => handleUpload("resume", file)}
+              />
+            </div>
           </div>
         </Field>
+
         <Field label="Cover letter used">
           <div className="space-y-1.5">
             {coverLetterOptions.length > 0 ? (
@@ -432,7 +439,7 @@ export function JobForm({
               const checked = e.target.checked;
               setFixedSalary(checked);
               if (checked) {
-                setF((p) => ({ ...p, expected_ctc_max: "", offered_ctc_max: "" }));
+                setF((p) => ({ ...p, expected_ctc: "", expected_ctc_max: "", offered_ctc_max: "" }));
               }
             }}
           />
@@ -441,7 +448,7 @@ export function JobForm({
         <div
           className={
             fixedSalary
-              ? "grid gap-4 md:grid-cols-3 lg:grid-cols-5"
+              ? "grid gap-4 md:grid-cols-2 lg:grid-cols-4"
               : "grid gap-4 md:grid-cols-3 lg:grid-cols-7"
           }
         >
@@ -492,30 +499,19 @@ export function JobForm({
             </Select>
           </Field>
           {fixedSalary ? (
-            <>
-              <Field label={f.ctc_period === "Annual" ? "Expected" : "Expected monthly"}>
-                <Input
-                  type="number"
-                  min="0"
-                  step={f.ctc_period === "Annual" ? "1000" : "100"}
-                  value={f.expected_ctc}
-                  onChange={(e) => set("expected_ctc", e.target.value)}
-                  placeholder={f.ctc_period === "Annual" ? "e.g. 2000000" : "e.g. 45000"}
-                />
-              </Field>
-              <Field label={f.ctc_period === "Annual" ? "Offered" : "Offered monthly"}>
-                <Input
-                  type="number"
-                  min="0"
-                  step={f.ctc_period === "Annual" ? "1000" : "100"}
-                  value={f.offered_ctc}
-                  onChange={(e) => set("offered_ctc", e.target.value)}
-                  placeholder={f.ctc_period === "Annual" ? "e.g. 2000000" : "e.g. 45000"}
-                />
-              </Field>
-            </>
+            <Field label={f.ctc_period === "Annual" ? "Offered" : "Offered monthly"}>
+              <Input
+                type="number"
+                min="0"
+                step={f.ctc_period === "Annual" ? "1000" : "100"}
+                value={f.offered_ctc}
+                onChange={(e) => set("offered_ctc", e.target.value)}
+                placeholder={f.ctc_period === "Annual" ? "e.g. 2000000" : "e.g. 45000"}
+              />
+            </Field>
           ) : (
             <>
+
               <Field label={f.ctc_period === "Annual" ? "Expected from" : "Expected monthly from"}>
                 <Input
                   type="number"
@@ -562,6 +558,65 @@ export function JobForm({
       </div>
 
 
+      <Field label="Job description (optional)">
+        <div className="space-y-2">
+          <Textarea
+            rows={5}
+            value={f.jd_text}
+            onChange={(e) => set("jd_text", e.target.value)}
+            maxLength={20000}
+            placeholder="Paste the job description here…"
+          />
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground">
+            <span>Or attach a file —</span>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1.5 text-xs font-medium hover:bg-accent">
+              {uploading === "jd" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Upload className="h-3.5 w-3.5" />
+              )}
+              {uploading === "jd" ? "Uploading…" : "Attach JD file"}
+              <input
+                type="file"
+                className="hidden"
+                accept=".pdf,.doc,.docx,.txt,.rtf,.odt,.md"
+                disabled={uploading === "jd"}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file || !user) return;
+                  setUploading("jd");
+                  try {
+                    const ext = file.name.split(".").pop() || "bin";
+                    const path = `${user.id}/jd/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+                    const { error: upErr } = await supabase.storage.from("resumes").upload(path, file);
+                    if (upErr) throw upErr;
+                    setF((p) => ({ ...p, jd_file_path: path, jd_file_name: file.name }));
+                    toast.success("JD attached");
+                  } catch (err: unknown) {
+                    toast.error(err instanceof Error ? err.message : "Upload failed");
+                  } finally {
+                    setUploading(null);
+                  }
+                }}
+              />
+            </label>
+            {f.jd_file_name && (
+              <span className="inline-flex items-center gap-1 truncate">
+                <Paperclip className="h-3 w-3" /> {f.jd_file_name}
+                <button
+                  type="button"
+                  className="ml-1 underline hover:text-foreground"
+                  onClick={() => setF((p) => ({ ...p, jd_file_path: "", jd_file_name: "" }))}
+                >
+                  remove
+                </button>
+              </span>
+            )}
+          </div>
+        </div>
+      </Field>
+
       <Field label="Notes">
         <Textarea
           rows={4}
@@ -570,6 +625,7 @@ export function JobForm({
           maxLength={5000}
         />
       </Field>
+
 
       <div className="flex justify-end">
         <Button type="submit" disabled={!!uploading}>
@@ -606,7 +662,8 @@ function UploadRow({
   onFile,
 }: {
   kind: "resume" | "cover_letter";
-  uploading: "resume" | "cover_letter" | null;
+  uploading: "resume" | "cover_letter" | "jd" | null;
+
   attached?: string;
   onFile: (file: File) => void;
 }) {
