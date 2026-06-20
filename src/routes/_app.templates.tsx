@@ -136,7 +136,9 @@ function TemplatesPage() {
           {editing && (
             <form onSubmit={(e) => { e.preventDefault(); save.mutate(editing); }} className="space-y-3">
               <div className="grid gap-3 md:grid-cols-2">
-                <F label="Name *"><Input required value={editing.name ?? ""} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="e.g. Cold email to HM" /></F>
+                <F label="Template name" hint="Optional — a label like 'Cold email to HM' or 'Referral ask'. Skip and we'll use the first line.">
+                  <Input value={editing.name ?? ""} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="e.g. Cold email to HM (optional)" />
+                </F>
                 <F label="Channel">
                   <Select value={editing.channel || "Email"} onValueChange={(v) => setEditing({ ...editing, channel: v })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
@@ -150,8 +152,10 @@ function TemplatesPage() {
                   </Select>
                 </F>
               </div>
-              <F label="Subject (for email)"><Input value={editing.subject ?? ""} onChange={(e) => setEditing({ ...editing, subject: e.target.value })} placeholder="e.g. Interested in {role} at {company}" /></F>
-              <F label="Body *">
+              <F label="Subject" hint="Optional — only needed for email.">
+                <Input value={editing.subject ?? ""} onChange={(e) => setEditing({ ...editing, subject: e.target.value })} placeholder="e.g. Interested in {role} at {company}" />
+              </F>
+              <F label="Message *">
                 <Textarea
                   required
                   rows={10}
