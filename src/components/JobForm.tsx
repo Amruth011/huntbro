@@ -38,6 +38,9 @@ export type JobFormData = {
   expected_ctc_max: string;
   offered_ctc: string;
   offered_ctc_max: string;
+  jd_text: string;
+  jd_file_path: string;
+  jd_file_name: string;
 };
 
 export const emptyJob = (): JobFormData => ({
@@ -61,7 +64,11 @@ export const emptyJob = (): JobFormData => ({
   expected_ctc_max: "",
   offered_ctc: "",
   offered_ctc_max: "",
+  jd_text: "",
+  jd_file_path: "",
+  jd_file_name: "",
 });
+
 
 export const LEVELS = [
   "Intern",
