@@ -519,7 +519,11 @@ function OutreachPage() {
                     </div>
                   </div>
                   <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${t.priority === "High" ? "bg-destructive/15 text-destructive" : t.priority === "Low" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"}`}
+                    className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium"
+                    style={{
+                      backgroundColor: `color-mix(in oklab, var(--priority-${(t.priority || "Medium").toLowerCase()}) 15%, transparent)`,
+                      color: `var(--priority-${(t.priority || "Medium").toLowerCase()})`,
+                    }}
                   >
                     {t.priority}
                   </span>
