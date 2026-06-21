@@ -324,9 +324,10 @@ function Landing() {
           </div>
         </section>
 
-        {/* Final CTA */}
+        {/* Final CTA — borderless, fades into background */}
         <section className="mt-28">
-          <div className="relative overflow-hidden rounded-3xl glass-strong p-10 text-center md:p-16">
+          <div className="relative px-6 py-16 text-center md:py-24">
+            <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-px max-w-md bg-gradient-to-r from-transparent via-border to-transparent" />
             <h2 className="text-3xl font-semibold tracking-tight md:text-5xl">
               Stop losing track.
               <span className="block italic font-light text-muted-foreground">Start landing offers.</span>
@@ -345,8 +346,8 @@ function Landing() {
         </section>
       </main>
 
-      <footer className="mx-auto max-w-6xl px-6 pb-10">
-        <div className="flex flex-col items-center justify-between gap-4 rounded-2xl glass px-6 py-5 text-sm text-muted-foreground md:flex-row">
+      <footer className="mx-auto max-w-6xl px-6 pb-10 pt-6">
+        <div className="flex flex-col items-center justify-between gap-4 px-2 py-5 text-sm text-muted-foreground md:flex-row">
           <div className="flex items-center gap-2">
             <div className="grid h-6 w-6 place-items-center rounded-md bg-foreground text-background">
               <Target className="h-3 w-3" />
@@ -361,6 +362,7 @@ function Landing() {
           </div>
         </div>
       </footer>
+
     </div>
   );
 }
