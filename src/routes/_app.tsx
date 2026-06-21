@@ -37,10 +37,10 @@ function AppLayout() {
     <div className="min-h-screen app-aurora">
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border/60 glass-strong md:flex">
         <div className="flex h-16 items-center gap-2 border-b border-border/60 px-5">
-          <div className="grid h-8 w-8 place-items-center rounded-md bg-primary text-primary-foreground shadow-[0_6px_20px_-6px_var(--primary)]">
+          <div className="grid h-8 w-8 place-items-center rounded-lg bg-foreground text-background">
             <Target className="h-4 w-4" />
           </div>
-          <span className="text-base font-semibold">Huntbro</span>
+          <span className="text-base font-semibold tracking-tight">Huntbro</span>
         </div>
         <nav className="flex-1 space-y-1 p-3">
           {navItems.map((item) => {
@@ -51,7 +51,7 @@ function AppLayout() {
                 to={item.to}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-                  active ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                  active ? "bg-foreground/10 text-foreground font-medium" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
                 )}
               >
                 <item.icon className="h-4 w-4" />
@@ -60,7 +60,7 @@ function AppLayout() {
             );
           })}
         </nav>
-        <div className="border-t border-border p-3">
+        <div className="border-t border-border/60 p-3">
           <div className="mb-2 truncate px-3 text-xs text-muted-foreground">{user.email}</div>
           <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => signOut().then(() => navigate({ to: "/" }))}>
             <LogOut className="mr-2 h-4 w-4" /> Sign out
@@ -71,15 +71,16 @@ function AppLayout() {
       {/* Mobile top bar */}
       <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border/60 glass px-4 md:hidden">
         <Link to="/dashboard" className="flex items-center gap-2">
-          <div className="grid h-7 w-7 place-items-center rounded-md bg-primary text-primary-foreground">
+          <div className="grid h-7 w-7 place-items-center rounded-lg bg-foreground text-background">
             <Target className="h-3.5 w-3.5" />
           </div>
-          <span className="font-semibold">Huntbro</span>
+          <span className="font-semibold tracking-tight">Huntbro</span>
         </Link>
         <Button variant="ghost" size="sm" onClick={() => signOut().then(() => navigate({ to: "/" }))}>
           <LogOut className="h-4 w-4" />
         </Button>
       </header>
+
 
       <main className="md:pl-60">
         <div className="mx-auto max-w-6xl p-6 md:p-10">
