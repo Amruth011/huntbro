@@ -102,6 +102,11 @@
   --status-irejected: oklch(0.55 0.15 340);
   --status-ghosted: oklch(0.6 0.02 256);
 
+  /* Priority accents — shared across reminders, outreach, tasks */
+  --priority-high: var(--status-rejected);   /* red */
+  --priority-medium: var(--status-screening); /* amber */
+  --priority-low: var(--status-ghosted);     /* neutral */
+
   --gradient-hero: linear-gradient(180deg, #ffffff 0%, #ececee 100%);
   --shadow-glow: 0 12px 40px -12px rgb(0 0 0 / 0.25);
   --shadow-premium:
