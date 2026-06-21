@@ -99,11 +99,12 @@ function AppLayout() {
                 to={item.to}
                 className={cn(
                   "flex min-w-[72px] flex-1 flex-col items-center gap-1 px-2 py-2 text-[11px] font-medium transition-colors",
-                  active ? "text-primary" : "text-muted-foreground hover:text-foreground"
+                  active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <item.icon className={cn("h-[18px] w-[18px]", active && "drop-shadow-[0_0_6px_var(--primary)]")} />
+                <item.icon className="h-[18px] w-[18px]" />
                 <span className="truncate">{item.label}</span>
+
               </Link>
             );
           })}
