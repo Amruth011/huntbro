@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
   Briefcase,
@@ -24,15 +26,11 @@ const SITE_URL = "https://huntbro.lovable.app";
 const FAQS = [
   {
     q: "What is Huntbro?",
-    a: "Huntbro is a free web app that helps job seekers track every application, log emails / calls / interviews on a per-job timeline, visualize their application funnel, and benchmark expected vs offered CTC across companies.",
+    a: "Huntbro is a web app that helps job seekers track every application, log emails / calls / interviews on a per-job timeline, visualize their application funnel, and benchmark expected vs offered CTC across companies.",
   },
   {
     q: "How does Huntbro work?",
     a: "Add a job (paste a URL or fill it manually), move it through stages on a Kanban board, log every interaction with timestamps, set follow-up reminders, and read your analytics — funnel, response rate, top resume versions, top sources, and salary benchmarks.",
-  },
-  {
-    q: "Is Huntbro free?",
-    a: "Yes. The core application tracker, timeline, analytics, and salary benchmarking are free to use with an account.",
   },
   {
     q: "Does Huntbro auto-apply to jobs for me?",
@@ -77,10 +75,10 @@ const FEATURES = [
 ];
 
 const STATS = [
-  { k: "100%", v: "Free to use" },
-  { k: "0", v: "Things slip through" },
   { k: "1", v: "Place for everything" },
+  { k: "0", v: "Things slip through" },
   { k: "∞", v: "Applications tracked" },
+  { k: "100%", v: "Yours, private" },
 ];
 
 export const Route = createFileRoute("/")({
@@ -90,7 +88,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Huntbro is a free job-application tracker: per-job timeline of emails/calls/interviews, Kanban pipeline, funnel analytics, response-rate insights, resume performance, and salary (CTC) benchmarking.",
+          "Huntbro is a job-application tracker: per-job timeline of emails/calls/interviews, Kanban pipeline, funnel analytics, response-rate insights, resume performance, and salary (CTC) benchmarking.",
       },
       { property: "og:title", content: "Huntbro — Job application tracker with timeline, funnel & salary benchmarking" },
       { property: "og:description", content: "Track every job application. Log every interaction. See your funnel, response rate, and offered vs expected CTC." },
@@ -133,12 +131,27 @@ export const Route = createFileRoute("/")({
 
 function Landing() {
   const { user, loading } = useAuth();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
     <div className="app-aurora min-h-screen">
       {/* Header */}
       <header className="sticky top-0 z-40">
-        <div className="mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-2xl glass px-5 py-3">
+        <div
+          className={cn(
+            "mx-auto flex max-w-6xl items-center justify-between rounded-2xl px-5 transition-all duration-500 ease-out",
+            scrolled
+              ? "mt-2 py-2.5 glass-scrolled shadow-[0_10px_40px_-18px_rgba(0,0,0,0.18)]"
+              : "mt-4 py-3 glass"
+          )}
+        >
           <div className="flex items-center gap-2">
             <div className="grid h-8 w-8 place-items-center rounded-lg bg-foreground text-background">
               <Target className="h-4 w-4" />
@@ -169,14 +182,14 @@ function Landing() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-foreground/40" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-foreground" />
             </span>
-            AI-powered job extraction · Free forever
+            AI-powered job extraction
           </div>
           <h1 className="text-5xl font-semibold tracking-tight md:text-7xl">
             Your job hunt,
             <span className="block italic font-light text-muted-foreground">finally organized.</span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base text-muted-foreground md:text-lg">
-            A free job-application tracker for serious job seekers. Log every email, call, and
+            A job-application tracker for serious job seekers. Log every email, call, and
             interview on a per-job timeline. See your funnel, response rate, top resumes, and
             benchmark expected vs offered CTC — in one quiet dashboard.
           </p>
@@ -188,7 +201,7 @@ function Landing() {
             ) : (
               <>
                 <Link to="/auth">
-                  <Button size="lg">Get started — free <ArrowRight className="ml-2 h-4 w-4" /></Button>
+                  <Button size="lg">Get started <ArrowRight className="ml-2 h-4 w-4" /></Button>
                 </Link>
                 <a href="#how-it-works">
                   <Button size="lg" variant="ghost">See how it works</Button>
@@ -197,7 +210,7 @@ function Landing() {
             )}
           </div>
           <ul className="mx-auto mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
-            {["No credit card", "Private by default", "Cancel anytime"].map((t) => (
+            {["Private by default", "Yours, always", "Built for focus"].map((t) => (
               <li key={t} className="inline-flex items-center gap-1.5">
                 <Check className="h-3.5 w-3.5" /> {t}
               </li>
@@ -339,7 +352,7 @@ function Landing() {
               {!loading && user ? (
                 <Link to="/dashboard"><Button size="lg">Open Dashboard <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
               ) : (
-                <Link to="/auth"><Button size="lg">Get started — free <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
+                <Link to="/auth"><Button size="lg">Get started <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
               )}
             </div>
           </div>
