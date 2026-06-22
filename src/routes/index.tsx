@@ -24,15 +24,11 @@ const SITE_URL = "https://huntbro.lovable.app";
 const FAQS = [
   {
     q: "What is Huntbro?",
-    a: "Huntbro is a free web app that helps job seekers track every application, log emails / calls / interviews on a per-job timeline, visualize their application funnel, and benchmark expected vs offered CTC across companies.",
+    a: "Huntbro is a web app that helps job seekers track every application, log emails / calls / interviews on a per-job timeline, visualize their application funnel, and benchmark expected vs offered CTC across companies.",
   },
   {
     q: "How does Huntbro work?",
     a: "Add a job (paste a URL or fill it manually), move it through stages on a Kanban board, log every interaction with timestamps, set follow-up reminders, and read your analytics — funnel, response rate, top resume versions, top sources, and salary benchmarks.",
-  },
-  {
-    q: "Is Huntbro free?",
-    a: "Yes. The core application tracker, timeline, analytics, and salary benchmarking are free to use with an account.",
   },
   {
     q: "Does Huntbro auto-apply to jobs for me?",
