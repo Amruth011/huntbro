@@ -4,21 +4,70 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Target, LayoutDashboard, PlusCircle, BarChart3, FileText, Bookmark, LogOut, Building2, Send, MessageSquareText } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
 });
 
+type CountKey = "jobs" | "saved" | "outreach" | "cold" | "templates" | "resumes";
+
 const navItems = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/jobs/new", label: "Add Job", icon: PlusCircle },
-  { to: "/saved", label: "Saved", icon: Bookmark },
-  { to: "/outreach", label: "Outreach", icon: Building2 },
-  { to: "/cold", label: "Cold Mail", icon: Send },
-  { to: "/templates", label: "Templates", icon: MessageSquareText },
-  { to: "/analytics", label: "Analytics", icon: BarChart3 },
-  { to: "/resumes", label: "Resumes", icon: FileText },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, countKey: null as CountKey | null },
+  { to: "/jobs/new", label: "Add Job", icon: PlusCircle, countKey: "jobs" as CountKey },
+  { to: "/saved", label: "Saved", icon: Bookmark, countKey: "saved" as CountKey },
+  { to: "/outreach", label: "Outreach", icon: Building2, countKey: "outreach" as CountKey },
+  { to: "/cold", label: "Cold Mail", icon: Send, countKey: "cold" as CountKey },
+  { to: "/templates", label: "Templates", icon: MessageSquareText, countKey: "templates" as CountKey },
+  { to: "/analytics", label: "Analytics", icon: BarChart3, countKey: null as CountKey | null },
+  { to: "/resumes", label: "Resumes", icon: FileText, countKey: "resumes" as CountKey },
 ] as const;
+
+function useNavCounts(enabled: boolean) {
+  return useQuery({
+    queryKey: ["nav-counts"],
+    enabled,
+    staleTime: 30_000,
+    queryFn: async (): Promise<Record<CountKey, number>> => {
+      const tables: Record<CountKey, string> = {
+        jobs: "jobs",
+        saved: "saved_jobs",
+        outreach: "outreach_targets",
+        cold: "outreach_log",
+        templates: "message_templates",
+        resumes: "resumes",
+      };
+      const entries = await Promise.all(
+        (Object.entries(tables) as [CountKey, string][]).map(async ([k, t]) => {
+          const { count } = await supabase.from(t as any).select("*", { count: "exact", head: true });
+          return [k, count ?? 0] as const;
+        })
+      );
+      return Object.fromEntries(entries) as Record<CountKey, number>;
+    },
+  });
+}
+
+function fmtCount(n: number) {
+  if (n > 99) return "99+";
+  return String(n);
+}
+
+function CountBadge({ n, className }: { n: number; className?: string }) {
+  if (!n) return null;
+  return (
+    <span
+      className={cn(
+        "inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums",
+        "bg-foreground text-background",
+        className
+      )}
+    >
+      {fmtCount(n)}
+    </span>
+  );
+}
 
 function AppLayout() {
   const { user, loading, signOut } = useAuth();
