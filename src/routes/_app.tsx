@@ -78,6 +78,8 @@ function AppLayout() {
     if (!loading && !user) navigate({ to: "/auth" });
   }, [user, loading, navigate]);
 
+  const { data: counts } = useNavCounts(!!user);
+
   if (loading || !user) {
     return <div className="grid min-h-screen place-items-center text-muted-foreground">Loading…</div>;
   }
@@ -94,6 +96,7 @@ function AppLayout() {
         <nav className="flex-1 space-y-1 p-3">
           {navItems.map((item) => {
             const active = location.pathname === item.to || (item.to === "/dashboard" && location.pathname === "/");
+            const n = item.countKey ? counts?.[item.countKey] ?? 0 : 0;
             return (
               <Link
                 key={item.to}
@@ -104,7 +107,8 @@ function AppLayout() {
                 )}
               >
                 <item.icon className="h-4 w-4" />
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {item.countKey ? <CountBadge n={n} /> : null}
               </Link>
             );
           })}
@@ -142,6 +146,7 @@ function AppLayout() {
         <div className="flex overflow-x-auto scrollbar-none">
           {navItems.map((item) => {
             const active = location.pathname === item.to || (item.to === "/dashboard" && location.pathname === "/");
+            const n = item.countKey ? counts?.[item.countKey] ?? 0 : 0;
             return (
               <Link
                 key={item.to}
@@ -151,7 +156,12 @@ function AppLayout() {
                   active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <item.icon className="h-[18px] w-[18px]" />
+                <div className="relative">
+                  <item.icon className="h-[18px] w-[18px]" />
+                  {item.countKey && n > 0 ? (
+                    <CountBadge n={n} className="absolute -right-2 -top-2 h-[14px] min-w-[14px] px-1 text-[9px]" />
+                  ) : null}
+                </div>
                 <span className="truncate">{item.label}</span>
 
               </Link>
