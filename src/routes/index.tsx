@@ -88,7 +88,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Huntbro is a free job-application tracker: per-job timeline of emails/calls/interviews, Kanban pipeline, funnel analytics, response-rate insights, resume performance, and salary (CTC) benchmarking.",
+          "Huntbro is a job-application tracker: per-job timeline of emails/calls/interviews, Kanban pipeline, funnel analytics, response-rate insights, resume performance, and salary (CTC) benchmarking.",
       },
       { property: "og:title", content: "Huntbro — Job application tracker with timeline, funnel & salary benchmarking" },
       { property: "og:description", content: "Track every job application. Log every interaction. See your funnel, response rate, and offered vs expected CTC." },
