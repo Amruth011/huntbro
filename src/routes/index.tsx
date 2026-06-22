@@ -131,12 +131,27 @@ export const Route = createFileRoute("/")({
 
 function Landing() {
   const { user, loading } = useAuth();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
     <div className="app-aurora min-h-screen">
       {/* Header */}
       <header className="sticky top-0 z-40">
-        <div className="mx-auto mt-4 flex max-w-6xl items-center justify-between rounded-2xl glass px-5 py-3">
+        <div
+          className={cn(
+            "mx-auto flex max-w-6xl items-center justify-between rounded-2xl px-5 transition-all duration-500 ease-out",
+            scrolled
+              ? "mt-2 py-2.5 glass-scrolled shadow-[0_10px_40px_-18px_rgba(0,0,0,0.18)]"
+              : "mt-4 py-3 glass"
+          )}
+        >
           <div className="flex items-center gap-2">
             <div className="grid h-8 w-8 place-items-center rounded-lg bg-foreground text-background">
               <Target className="h-4 w-4" />
@@ -167,14 +182,14 @@ function Landing() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-foreground/40" />
               <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-foreground" />
             </span>
-            AI-powered job extraction · Free forever
+            AI-powered job extraction
           </div>
           <h1 className="text-5xl font-semibold tracking-tight md:text-7xl">
             Your job hunt,
             <span className="block italic font-light text-muted-foreground">finally organized.</span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base text-muted-foreground md:text-lg">
-            A free job-application tracker for serious job seekers. Log every email, call, and
+            A job-application tracker for serious job seekers. Log every email, call, and
             interview on a per-job timeline. See your funnel, response rate, top resumes, and
             benchmark expected vs offered CTC — in one quiet dashboard.
           </p>
@@ -186,7 +201,7 @@ function Landing() {
             ) : (
               <>
                 <Link to="/auth">
-                  <Button size="lg">Get started — free <ArrowRight className="ml-2 h-4 w-4" /></Button>
+                  <Button size="lg">Get started <ArrowRight className="ml-2 h-4 w-4" /></Button>
                 </Link>
                 <a href="#how-it-works">
                   <Button size="lg" variant="ghost">See how it works</Button>
@@ -195,7 +210,7 @@ function Landing() {
             )}
           </div>
           <ul className="mx-auto mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
-            {["No credit card", "Private by default", "Cancel anytime"].map((t) => (
+            {["Private by default", "Yours, always", "Built for focus"].map((t) => (
               <li key={t} className="inline-flex items-center gap-1.5">
                 <Check className="h-3.5 w-3.5" /> {t}
               </li>
