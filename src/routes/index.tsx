@@ -73,10 +73,10 @@ const FEATURES = [
 ];
 
 const STATS = [
-  { k: "100%", v: "Free to use" },
-  { k: "0", v: "Things slip through" },
   { k: "1", v: "Place for everything" },
+  { k: "0", v: "Things slip through" },
   { k: "∞", v: "Applications tracked" },
+  { k: "100%", v: "Yours, private" },
 ];
 
 export const Route = createFileRoute("/")({
