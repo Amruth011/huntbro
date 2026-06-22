@@ -352,7 +352,7 @@ function Landing() {
               {!loading && user ? (
                 <Link to="/dashboard"><Button size="lg">Open Dashboard <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
               ) : (
-                <Link to="/auth"><Button size="lg">Get started — free <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
+                <Link to="/auth"><Button size="lg">Get started <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
               )}
             </div>
           </div>
