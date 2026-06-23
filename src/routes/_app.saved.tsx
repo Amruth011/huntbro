@@ -239,6 +239,8 @@ function SavedJobs() {
       url: item.url ?? "",
       notes: item.notes ?? "",
       reminderAt: toLocalInputValue(item.reminder_at),
+      deadlineAt: toLocalInputValue(item.deadline_at),
+      priority: item.priority ?? "Normal",
       status: item.status ?? "Saved",
     });
   };
