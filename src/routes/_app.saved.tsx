@@ -422,15 +422,28 @@ function SavedJobs() {
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="font-medium">{it.title}</div>
                       <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusTone(it.status ?? "Saved")}`}>{it.status ?? "Saved"}</span>
+                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${priorityTone(it.priority ?? "Normal")}`}>{it.priority ?? "Normal"}</span>
+                      {(() => {
+                        const d = deadlineTone(it.deadline_at);
+                        return d ? <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${d.cls}`}>{d.label}</span> : null;
+                      })()}
                     </div>
                     {it.company && <div className="text-sm text-muted-foreground">{it.company}</div>}
                     {it.notes && <div className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap">{it.notes}</div>}
-                    {it.reminder_at && (
-                      <div className={`mt-2 inline-flex items-center gap-1 text-xs ${due ? "text-primary" : "text-muted-foreground"}`}>
-                        <Bell className="h-3 w-3" />
-                        Reminder: {new Date(it.reminder_at).toLocaleString()}
-                      </div>
-                    )}
+                    {it.reminder_at && (() => {
+                      const rMs = new Date(it.reminder_at).getTime() - Date.now();
+                      const rCls = rMs <= 0
+                        ? "text-red-600 dark:text-red-400"
+                        : rMs <= 24 * 3600_000
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-muted-foreground";
+                      return (
+                        <div className={`mt-2 inline-flex items-center gap-1 text-xs ${rCls}`}>
+                          <Bell className="h-3 w-3" />
+                          Reminder: {new Date(it.reminder_at).toLocaleString()}
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div className="flex shrink-0 flex-wrap justify-end gap-2">
                     <Select value={it.status ?? "Saved"} onValueChange={(status) => updateStatus.mutate({ id: it.id, status: status as SavedStatus })}>
