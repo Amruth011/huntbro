@@ -31,11 +31,14 @@ type SavedJob = {
   url: string | null;
   notes: string | null;
   reminder_at: string | null;
+  deadline_at: string | null;
+  priority: SavedPriority;
   status: SavedStatus;
   created_at: string;
 };
 
 type SavedStatus = "Saved" | "Expired" | "Applied";
+type SavedPriority = "High" | "Normal" | "Low";
 
 type SavedForm = {
   title: string;
@@ -43,12 +46,15 @@ type SavedForm = {
   url: string;
   notes: string;
   reminderAt: string;
+  deadlineAt: string;
+  priority: SavedPriority;
   status: SavedStatus;
 };
 
 const SAVED_STATUSES: SavedStatus[] = ["Saved", "Expired", "Applied"];
+const SAVED_PRIORITIES: SavedPriority[] = ["High", "Normal", "Low"];
 
-const emptySavedForm = (): SavedForm => ({ title: "", company: "", url: "", notes: "", reminderAt: "", status: "Saved" });
+const emptySavedForm = (): SavedForm => ({ title: "", company: "", url: "", notes: "", reminderAt: "", deadlineAt: "", priority: "Normal", status: "Saved" });
 
 function toLocalInputValue(value: string | null): string {
   if (!value) return "";
@@ -61,6 +67,23 @@ function statusTone(status: SavedStatus): string {
   if (status === "Applied") return "border-primary/40 bg-primary/10 text-primary";
   if (status === "Expired") return "border-destructive/40 bg-destructive/10 text-destructive";
   return "border-border bg-accent text-accent-foreground";
+}
+
+function priorityTone(p: SavedPriority): string {
+  if (p === "High") return "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400";
+  if (p === "Low") return "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
+  return "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400";
+}
+
+function deadlineTone(iso: string | null): { label: string; cls: string } | null {
+  if (!iso) return null;
+  const ms = new Date(iso).getTime() - Date.now();
+  const days = Math.ceil(ms / 86_400_000);
+  const date = new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (days < 0) return { label: `Deadline passed · ${date}`, cls: "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400" };
+  if (days <= 2) return { label: `Due in ${days}d · ${date}`, cls: "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400" };
+  if (days <= 7) return { label: `Due in ${days}d · ${date}`, cls: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400" };
+  return { label: `Due ${date}`, cls: "border-border bg-accent text-muted-foreground" };
 }
 
 function normalizeUrl(u: string): string {
