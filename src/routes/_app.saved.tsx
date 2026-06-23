@@ -322,6 +322,19 @@ function SavedJobs() {
             <Input type="datetime-local" value={form.reminderAt} onChange={(e) => setAdd("reminderAt", e.target.value)} />
           </div>
           <div>
+            <Label>Deadline</Label>
+            <Input type="datetime-local" value={form.deadlineAt} onChange={(e) => setAdd("deadlineAt", e.target.value)} />
+          </div>
+          <div>
+            <Label>Priority</Label>
+            <Select value={form.priority} onValueChange={(value) => setAdd("priority", value as SavedPriority)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {SAVED_PRIORITIES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
             <Label>Status</Label>
             <Select value={form.status} onValueChange={(value) => setAdd("status", value as SavedStatus)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
