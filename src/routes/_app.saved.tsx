@@ -360,7 +360,6 @@ function SavedJobs() {
         )}
         {items.map((it) => {
           const isEditing = editingId === it.id;
-          const isEditing = editingId === it.id;
           return (
             <div key={it.id} className="rounded-xl border border-border bg-card p-4">
               {isEditing ? (
