@@ -163,6 +163,8 @@ function SavedJobs() {
         url: normalizedUrl,
         notes: notes || null,
         reminder_at: form.reminderAt ? new Date(form.reminderAt).toISOString() : null,
+        deadline_at: form.deadlineAt ? new Date(form.deadlineAt).toISOString() : null,
+        priority: form.priority,
         status: form.status,
       });
       if (error) throw error;
