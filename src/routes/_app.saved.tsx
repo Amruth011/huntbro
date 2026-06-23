@@ -208,6 +208,8 @@ function SavedJobs() {
         url: normalizedUrl,
         notes: notes || null,
         reminder_at: values.reminderAt ? new Date(values.reminderAt).toISOString() : null,
+        deadline_at: values.deadlineAt ? new Date(values.deadlineAt).toISOString() : null,
+        priority: values.priority,
         status: values.status,
       }).eq("id", id);
       if (error) throw error;
