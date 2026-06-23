@@ -31,11 +31,14 @@ type SavedJob = {
   url: string | null;
   notes: string | null;
   reminder_at: string | null;
+  deadline_at: string | null;
+  priority: SavedPriority;
   status: SavedStatus;
   created_at: string;
 };
 
 type SavedStatus = "Saved" | "Expired" | "Applied";
+type SavedPriority = "High" | "Normal" | "Low";
 
 type SavedForm = {
   title: string;
@@ -43,12 +46,15 @@ type SavedForm = {
   url: string;
   notes: string;
   reminderAt: string;
+  deadlineAt: string;
+  priority: SavedPriority;
   status: SavedStatus;
 };
 
 const SAVED_STATUSES: SavedStatus[] = ["Saved", "Expired", "Applied"];
+const SAVED_PRIORITIES: SavedPriority[] = ["High", "Normal", "Low"];
 
-const emptySavedForm = (): SavedForm => ({ title: "", company: "", url: "", notes: "", reminderAt: "", status: "Saved" });
+const emptySavedForm = (): SavedForm => ({ title: "", company: "", url: "", notes: "", reminderAt: "", deadlineAt: "", priority: "Normal", status: "Saved" });
 
 function toLocalInputValue(value: string | null): string {
   if (!value) return "";
@@ -61,6 +67,23 @@ function statusTone(status: SavedStatus): string {
   if (status === "Applied") return "border-primary/40 bg-primary/10 text-primary";
   if (status === "Expired") return "border-destructive/40 bg-destructive/10 text-destructive";
   return "border-border bg-accent text-accent-foreground";
+}
+
+function priorityTone(p: SavedPriority): string {
+  if (p === "High") return "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400";
+  if (p === "Low") return "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
+  return "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400";
+}
+
+function deadlineTone(iso: string | null): { label: string; cls: string } | null {
+  if (!iso) return null;
+  const ms = new Date(iso).getTime() - Date.now();
+  const days = Math.ceil(ms / 86_400_000);
+  const date = new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (days < 0) return { label: `Deadline passed · ${date}`, cls: "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400" };
+  if (days <= 2) return { label: `Due in ${days}d · ${date}`, cls: "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400" };
+  if (days <= 7) return { label: `Due in ${days}d · ${date}`, cls: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400" };
+  return { label: `Due ${date}`, cls: "border-border bg-accent text-muted-foreground" };
 }
 
 function normalizeUrl(u: string): string {
@@ -140,6 +163,8 @@ function SavedJobs() {
         url: normalizedUrl,
         notes: notes || null,
         reminder_at: form.reminderAt ? new Date(form.reminderAt).toISOString() : null,
+        deadline_at: form.deadlineAt ? new Date(form.deadlineAt).toISOString() : null,
+        priority: form.priority,
         status: form.status,
       });
       if (error) throw error;
@@ -183,6 +208,8 @@ function SavedJobs() {
         url: normalizedUrl,
         notes: notes || null,
         reminder_at: values.reminderAt ? new Date(values.reminderAt).toISOString() : null,
+        deadline_at: values.deadlineAt ? new Date(values.deadlineAt).toISOString() : null,
+        priority: values.priority,
         status: values.status,
       }).eq("id", id);
       if (error) throw error;
@@ -212,6 +239,8 @@ function SavedJobs() {
       url: item.url ?? "",
       notes: item.notes ?? "",
       reminderAt: toLocalInputValue(item.reminder_at),
+      deadlineAt: toLocalInputValue(item.deadline_at),
+      priority: item.priority ?? "Normal",
       status: item.status ?? "Saved",
     });
   };
@@ -293,6 +322,19 @@ function SavedJobs() {
             <Input type="datetime-local" value={form.reminderAt} onChange={(e) => setAdd("reminderAt", e.target.value)} />
           </div>
           <div>
+            <Label>Deadline</Label>
+            <Input type="datetime-local" value={form.deadlineAt} onChange={(e) => setAdd("deadlineAt", e.target.value)} />
+          </div>
+          <div>
+            <Label>Priority</Label>
+            <Select value={form.priority} onValueChange={(value) => setAdd("priority", value as SavedPriority)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {SAVED_PRIORITIES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
             <Label>Status</Label>
             <Select value={form.status} onValueChange={(value) => setAdd("status", value as SavedStatus)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
@@ -317,7 +359,6 @@ function SavedJobs() {
           </div>
         )}
         {items.map((it) => {
-          const due = it.reminder_at && new Date(it.reminder_at).getTime() <= now;
           const isEditing = editingId === it.id;
           return (
             <div key={it.id} className="rounded-xl border border-border bg-card p-4">
@@ -339,6 +380,19 @@ function SavedJobs() {
                     <div>
                       <Label>Remind me on</Label>
                       <Input type="datetime-local" value={editForm.reminderAt} onChange={(e) => setEdit("reminderAt", e.target.value)} />
+                    </div>
+                    <div>
+                      <Label>Deadline</Label>
+                      <Input type="datetime-local" value={editForm.deadlineAt} onChange={(e) => setEdit("deadlineAt", e.target.value)} />
+                    </div>
+                    <div>
+                      <Label>Priority</Label>
+                      <Select value={editForm.priority} onValueChange={(value) => setEdit("priority", value as SavedPriority)}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {SAVED_PRIORITIES.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div>
                       <Label>Status</Label>
@@ -367,15 +421,28 @@ function SavedJobs() {
                     <div className="flex flex-wrap items-center gap-2">
                       <div className="font-medium">{it.title}</div>
                       <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusTone(it.status ?? "Saved")}`}>{it.status ?? "Saved"}</span>
+                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${priorityTone(it.priority ?? "Normal")}`}>{it.priority ?? "Normal"}</span>
+                      {(() => {
+                        const d = deadlineTone(it.deadline_at);
+                        return d ? <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${d.cls}`}>{d.label}</span> : null;
+                      })()}
                     </div>
                     {it.company && <div className="text-sm text-muted-foreground">{it.company}</div>}
                     {it.notes && <div className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap">{it.notes}</div>}
-                    {it.reminder_at && (
-                      <div className={`mt-2 inline-flex items-center gap-1 text-xs ${due ? "text-primary" : "text-muted-foreground"}`}>
-                        <Bell className="h-3 w-3" />
-                        Reminder: {new Date(it.reminder_at).toLocaleString()}
-                      </div>
-                    )}
+                    {it.reminder_at && (() => {
+                      const rMs = new Date(it.reminder_at).getTime() - Date.now();
+                      const rCls = rMs <= 0
+                        ? "text-red-600 dark:text-red-400"
+                        : rMs <= 24 * 3600_000
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-muted-foreground";
+                      return (
+                        <div className={`mt-2 inline-flex items-center gap-1 text-xs ${rCls}`}>
+                          <Bell className="h-3 w-3" />
+                          Reminder: {new Date(it.reminder_at).toLocaleString()}
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div className="flex shrink-0 flex-wrap justify-end gap-2">
                     <Select value={it.status ?? "Saved"} onValueChange={(status) => updateStatus.mutate({ id: it.id, status: status as SavedStatus })}>
