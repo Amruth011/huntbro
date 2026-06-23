@@ -247,6 +247,30 @@ function SavedJobs() {
 
       <div className="rounded-xl border border-border bg-card p-5">
         <h2 className="mb-4 text-lg font-medium">Add a saved job</h2>
+        <div className="mb-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
+          <Label className="flex items-center gap-1.5 text-xs font-medium text-primary">
+            <Sparkles className="h-3.5 w-3.5" /> Auto-fill with AI
+          </Label>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Paste a job link or the full job description — AI fills role, company and notes for you.
+          </p>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <Textarea
+              value={aiInput}
+              onChange={(e) => setAiInput(e.target.value)}
+              placeholder="https://company.com/careers/123  —  or paste job description text"
+              className="min-h-[44px] sm:min-h-0 sm:h-10 flex-1"
+            />
+            <Button
+              type="button"
+              onClick={() => autofill.mutate()}
+              disabled={autofill.isPending || !aiInput.trim()}
+              className="shrink-0"
+            >
+              <Sparkles className="h-4 w-4" /> {autofill.isPending ? "Reading…" : "Auto-fill"}
+            </Button>
+          </div>
+        </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div>
             <Label>Job title / name</Label>
