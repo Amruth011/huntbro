@@ -40,6 +40,7 @@ function Dashboard() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [view, setView] = useState<"table" | "board" | "reminders">("table");
   const [tipIndex, setTipIndex] = useState(0);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -192,9 +193,16 @@ function Dashboard() {
     },
   });
 
+  const sources = useMemo(() => {
+    const set = new Set<string>();
+    for (const j of jobs) if (j.source) set.add(j.source);
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [jobs]);
+
   const filtered = useMemo(() => {
     return jobs.filter((j) => {
       if (statusFilter !== "all" && j.status !== statusFilter) return false;
+      if (sourceFilter !== "all" && (j.source ?? "") !== sourceFilter) return false;
       if (selectedDate && !isSameDay(parseISO(j.applied_date), selectedDate)) return false;
       if (search) {
         const s = search.toLowerCase();
@@ -202,7 +210,7 @@ function Dashboard() {
       }
       return true;
     });
-  }, [jobs, search, statusFilter, selectedDate]);
+  }, [jobs, search, statusFilter, sourceFilter, selectedDate]);
 
   const appsByDay = useMemo(() => {
     const m = new Map<string, number>();
@@ -419,6 +427,13 @@ function Dashboard() {
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
             {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Select value={sourceFilter} onValueChange={setSourceFilter}>
+          <SelectTrigger className="w-[160px]"><SelectValue placeholder="All sources" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All sources</SelectItem>
+            {sources.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
