@@ -76,9 +76,34 @@ function SavedJobs() {
   const [form, setForm] = useState<SavedForm>(() => emptySavedForm());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<SavedForm>(() => emptySavedForm());
+  const [aiInput, setAiInput] = useState("");
+  const extract = useServerFn(extractJobFromInput);
 
   const setAdd = <K extends keyof SavedForm>(key: K, value: SavedForm[K]) => setForm((prev) => ({ ...prev, [key]: value }));
   const setEdit = <K extends keyof SavedForm>(key: K, value: SavedForm[K]) => setEditForm((prev) => ({ ...prev, [key]: value }));
+
+  const autofill = useMutation({
+    mutationFn: async () => {
+      const raw = aiInput.trim();
+      if (!raw) throw new Error("Paste a job link or description first");
+      const looksLikeUrl = /^https?:\/\//i.test(raw) || /^[\w-]+(\.[\w-]+)+\//.test(raw);
+      const payload = looksLikeUrl ? { url: normalizeUrl(raw) } : { text: raw };
+      return await extract({ data: payload });
+    },
+    onSuccess: (out) => {
+      setForm((prev) => ({
+        ...prev,
+        title: out.role ?? prev.title,
+        company: out.company ?? prev.company,
+        url: out.url ?? prev.url,
+        notes: [out.location ? `Location: ${out.location}` : "", out.notes ?? ""]
+          .filter(Boolean)
+          .join("\n") || prev.notes,
+      }));
+      toast.success("Filled in from AI — review and save");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["saved_jobs", user?.id],
