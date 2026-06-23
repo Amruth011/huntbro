@@ -40,6 +40,7 @@ function Dashboard() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [view, setView] = useState<"table" | "board" | "reminders">("table");
   const [tipIndex, setTipIndex] = useState(0);
   const [dragId, setDragId] = useState<string | null>(null);
