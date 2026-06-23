@@ -359,7 +359,7 @@ function SavedJobs() {
           </div>
         )}
         {items.map((it) => {
-          const due = it.reminder_at && new Date(it.reminder_at).getTime() <= now;
+          const isEditing = editingId === it.id;
           const isEditing = editingId === it.id;
           return (
             <div key={it.id} className="rounded-xl border border-border bg-card p-4">
