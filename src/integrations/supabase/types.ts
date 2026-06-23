@@ -379,9 +379,11 @@ export type Database = {
         Row: {
           company: string | null
           created_at: string
+          deadline_at: string | null
           id: string
           legacy_owner_email: string | null
           notes: string | null
+          priority: string
           reminder_at: string | null
           status: string
           title: string
@@ -392,9 +394,11 @@ export type Database = {
         Insert: {
           company?: string | null
           created_at?: string
+          deadline_at?: string | null
           id?: string
           legacy_owner_email?: string | null
           notes?: string | null
+          priority?: string
           reminder_at?: string | null
           status?: string
           title: string
@@ -405,9 +409,11 @@ export type Database = {
         Update: {
           company?: string | null
           created_at?: string
+          deadline_at?: string | null
           id?: string
           legacy_owner_email?: string | null
           notes?: string | null
+          priority?: string
           reminder_at?: string | null
           status?: string
           title?: string
