@@ -193,9 +193,16 @@ function Dashboard() {
     },
   });
 
+  const sources = useMemo(() => {
+    const set = new Set<string>();
+    for (const j of jobs) if (j.source) set.add(j.source);
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [jobs]);
+
   const filtered = useMemo(() => {
     return jobs.filter((j) => {
       if (statusFilter !== "all" && j.status !== statusFilter) return false;
+      if (sourceFilter !== "all" && (j.source ?? "") !== sourceFilter) return false;
       if (selectedDate && !isSameDay(parseISO(j.applied_date), selectedDate)) return false;
       if (search) {
         const s = search.toLowerCase();
@@ -203,7 +210,7 @@ function Dashboard() {
       }
       return true;
     });
-  }, [jobs, search, statusFilter, selectedDate]);
+  }, [jobs, search, statusFilter, sourceFilter, selectedDate]);
 
   const appsByDay = useMemo(() => {
     const m = new Map<string, number>();
