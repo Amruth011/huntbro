@@ -1,14 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { extractJobFromInput } from "@/lib/extract-job.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X } from "lucide-react";
+import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/saved")({
@@ -74,9 +76,34 @@ function SavedJobs() {
   const [form, setForm] = useState<SavedForm>(() => emptySavedForm());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<SavedForm>(() => emptySavedForm());
+  const [aiInput, setAiInput] = useState("");
+  const extract = useServerFn(extractJobFromInput);
 
   const setAdd = <K extends keyof SavedForm>(key: K, value: SavedForm[K]) => setForm((prev) => ({ ...prev, [key]: value }));
   const setEdit = <K extends keyof SavedForm>(key: K, value: SavedForm[K]) => setEditForm((prev) => ({ ...prev, [key]: value }));
+
+  const autofill = useMutation({
+    mutationFn: async () => {
+      const raw = aiInput.trim();
+      if (!raw) throw new Error("Paste a job link or description first");
+      const looksLikeUrl = /^https?:\/\//i.test(raw) || /^[\w-]+(\.[\w-]+)+\//.test(raw);
+      const payload = looksLikeUrl ? { url: normalizeUrl(raw) } : { text: raw };
+      return await extract({ data: payload });
+    },
+    onSuccess: (out) => {
+      setForm((prev) => ({
+        ...prev,
+        title: out.role ?? prev.title,
+        company: out.company ?? prev.company,
+        url: out.url ?? prev.url,
+        notes: [out.location ? `Location: ${out.location}` : "", out.notes ?? ""]
+          .filter(Boolean)
+          .join("\n") || prev.notes,
+      }));
+      toast.success("Filled in from AI — review and save");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const { data: items = [], isLoading } = useQuery({
     queryKey: ["saved_jobs", user?.id],
@@ -220,6 +247,30 @@ function SavedJobs() {
 
       <div className="rounded-xl border border-border bg-card p-5">
         <h2 className="mb-4 text-lg font-medium">Add a saved job</h2>
+        <div className="mb-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
+          <Label className="flex items-center gap-1.5 text-xs font-medium text-primary">
+            <Sparkles className="h-3.5 w-3.5" /> Auto-fill with AI
+          </Label>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Paste a job link or the full job description — AI fills role, company and notes for you.
+          </p>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <Textarea
+              value={aiInput}
+              onChange={(e) => setAiInput(e.target.value)}
+              placeholder="https://company.com/careers/123  —  or paste job description text"
+              className="min-h-[44px] sm:min-h-0 sm:h-10 flex-1"
+            />
+            <Button
+              type="button"
+              onClick={() => autofill.mutate()}
+              disabled={autofill.isPending || !aiInput.trim()}
+              className="shrink-0"
+            >
+              <Sparkles className="h-4 w-4" /> {autofill.isPending ? "Reading…" : "Auto-fill"}
+            </Button>
+          </div>
+        </div>
         <div className="grid gap-3 md:grid-cols-2">
           <div>
             <Label>Job title / name</Label>

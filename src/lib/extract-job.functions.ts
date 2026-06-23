@@ -1,0 +1,156 @@
+import { createServerFn } from "@tanstack/react-start";
+
+export type ExtractedJob = {
+  role: string | null;
+  company: string | null;
+  location: string | null;
+  notes: string | null;
+  url: string | null;
+};
+
+function stripHtml(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function fetchPageText(url: string): Promise<string> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (compatible; HuntbroBot/1.0; +https://huntbro.lovable.app)",
+        Accept: "text/html,application/xhtml+xml",
+      },
+      redirect: "follow",
+    });
+    if (!res.ok) return "";
+    const ct = res.headers.get("content-type") || "";
+    if (!ct.includes("text/html") && !ct.includes("xml")) return "";
+    const buf = await res.arrayBuffer();
+    const html = new TextDecoder("utf-8", { fatal: false }).decode(
+      new Uint8Array(buf, 0, Math.min(buf.byteLength, 400_000)),
+    );
+    return stripHtml(html).slice(0, 12_000);
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function parseJsonLoose(text: string): Record<string, unknown> | null {
+  try {
+    return JSON.parse(text);
+  } catch {
+    // try to find first {...}
+    const m = text.match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    try {
+      return JSON.parse(m[0]);
+    } catch {
+      return null;
+    }
+  }
+}
+
+function pickString(obj: Record<string, unknown>, key: string): string | null {
+  const v = obj[key];
+  if (typeof v !== "string") return null;
+  const t = v.trim();
+  return t.length > 0 && t.toLowerCase() !== "null" && t.toLowerCase() !== "unknown" ? t : null;
+}
+
+export const extractJobFromInput = createServerFn({ method: "POST" })
+  .inputValidator((data: { url?: string; text?: string }) => {
+    const url = typeof data?.url === "string" ? data.url.trim() : "";
+    const text = typeof data?.text === "string" ? data.text.trim() : "";
+    if (!url && !text) throw new Error("Provide a job URL or paste the job description");
+    if (url) {
+      try {
+        new URL(url);
+      } catch {
+        throw new Error("Invalid URL");
+      }
+      if (url.length > 2048) throw new Error("URL too long");
+    }
+    if (text.length > 20_000) throw new Error("Text too long");
+    return { url: url || undefined, text: text || undefined };
+  })
+  .handler(async ({ data }): Promise<ExtractedJob> => {
+    const apiKey = process.env.LOVABLE_API_KEY;
+    if (!apiKey) throw new Error("AI is not configured");
+
+    let pageText = data.text ?? "";
+    if (data.url && !pageText) {
+      pageText = await fetchPageText(data.url);
+    }
+    if (!pageText) {
+      throw new Error("Couldn't read that page. Paste the job description instead.");
+    }
+
+    const system =
+      "You extract structured job posting details. Reply with ONLY a compact JSON object: " +
+      `{"role": string|null, "company": string|null, "location": string|null, "notes": string|null}. ` +
+      "role = the job title. company = the hiring company name (not the job board). " +
+      "location = city/region/remote if mentioned. " +
+      "notes = 1-2 short sentences summarizing seniority, stack, or key requirements. " +
+      "Use null when unknown. Never wrap in markdown or prose.";
+
+    const userMsg = [
+      data.url ? `URL: ${data.url}` : "",
+      `CONTENT:\n${pageText}`,
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Lovable-API-Key": apiKey,
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          { role: "system", content: system },
+          { role: "user", content: userMsg },
+        ],
+        response_format: { type: "json_object" },
+      }),
+    });
+
+    if (res.status === 429) throw new Error("AI is busy, try again in a moment");
+    if (res.status === 402) throw new Error("AI credits exhausted. Add credits in Settings.");
+    if (!res.ok) {
+      throw new Error(`AI extraction failed (${res.status})`);
+    }
+
+    const payload = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const content = payload.choices?.[0]?.message?.content ?? "";
+    const parsed = parseJsonLoose(content);
+    if (!parsed) throw new Error("AI returned an unreadable response");
+
+    return {
+      role: pickString(parsed, "role"),
+      company: pickString(parsed, "company"),
+      location: pickString(parsed, "location"),
+      notes: pickString(parsed, "notes"),
+      url: data.url ?? null,
+    };
+  });
