@@ -105,8 +105,30 @@ function SavedJobs() {
   const [aiInput, setAiInput] = useState("");
   const extract = useServerFn(extractJobFromInput);
 
+  const [applyingItem, setApplyingItem] = useState<SavedJob | null>(null);
+  const [applyForm, setApplyForm] = useState({
+    resumeId: "__none__",
+    source: "__none__",
+    appliedDate: new Date().toISOString().slice(0, 10),
+  });
+
+  const { data: resumesList = [] } = useQuery({
+    queryKey: ["resumes-min", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("resumes")
+        .select("id,name,kind")
+        .eq("kind", "resume")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as Array<{ id: string; name: string; kind: string }>;
+    },
+    enabled: !!user,
+  });
+
   const setAdd = <K extends keyof SavedForm>(key: K, value: SavedForm[K]) => setForm((prev) => ({ ...prev, [key]: value }));
   const setEdit = <K extends keyof SavedForm>(key: K, value: SavedForm[K]) => setEditForm((prev) => ({ ...prev, [key]: value }));
+
 
   const autofill = useMutation({
     mutationFn: async () => {
