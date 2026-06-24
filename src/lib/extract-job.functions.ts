@@ -32,25 +32,27 @@ async function fetchPageText(url: string): Promise<string> {
       signal: controller.signal,
       headers: {
         "User-Agent":
-          "Mozilla/5.0 (compatible; HuntbroBot/1.0; +https://huntbro.lovable.app)",
-        Accept: "text/html,application/xhtml+xml",
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
       },
       redirect: "follow",
     });
     if (!res.ok) return "";
     const ct = res.headers.get("content-type") || "";
-    if (!ct.includes("text/html") && !ct.includes("xml")) return "";
+    if (!ct.includes("text/html") && !ct.includes("xml") && !ct.includes("json")) return "";
     const buf = await res.arrayBuffer();
     const html = new TextDecoder("utf-8", { fatal: false }).decode(
-      new Uint8Array(buf, 0, Math.min(buf.byteLength, 400_000)),
+      new Uint8Array(buf, 0, Math.min(buf.byteLength, 600_000)),
     );
-    return stripHtml(html).slice(0, 12_000);
+    return stripHtml(html).slice(0, 14_000);
   } catch {
     return "";
   } finally {
     clearTimeout(timeout);
   }
 }
+
 
 function parseJsonLoose(text: string): Record<string, unknown> | null {
   try {
@@ -98,24 +100,29 @@ export const extractJobFromInput = createServerFn({ method: "POST" })
     if (data.url && !pageText) {
       pageText = await fetchPageText(data.url);
     }
-    if (!pageText) {
-      throw new Error("Couldn't read that page. Paste the job description instead.");
+    // If we have neither text nor URL, fail. With just a URL we still try
+    // AI extraction from the URL slug/host (works for Workday, Greenhouse, Lever, etc.)
+    if (!pageText && !data.url) {
+      throw new Error("Paste a job link or the job description");
     }
 
     const system =
       "You extract structured job posting details. Reply with ONLY a compact JSON object: " +
       `{"role": string|null, "company": string|null, "location": string|null, "notes": string|null}. ` +
-      "role = the job title. company = the hiring company name (not the job board). " +
+      "role = the job title. company = the hiring company name (not the job board like LinkedIn/Workday/Greenhouse). " +
       "location = city/region/remote if mentioned. " +
       "notes = 1-2 short sentences summarizing seniority, stack, or key requirements. " +
-      "Use null when unknown. Never wrap in markdown or prose.";
+      "If CONTENT is empty or unhelpful, infer role and company from the URL slug and host " +
+      "(e.g. company.wd3.myworkdayjobs.com → company name; '/Junior-AI-Developer_R1125419' → 'Junior AI Developer'). " +
+      "Use null only when truly unknown. Never wrap in markdown or prose.";
 
     const userMsg = [
       data.url ? `URL: ${data.url}` : "",
-      `CONTENT:\n${pageText}`,
+      pageText ? `CONTENT:\n${pageText}` : "CONTENT: (page could not be read — infer from URL)",
     ]
       .filter(Boolean)
       .join("\n\n");
+
 
     const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

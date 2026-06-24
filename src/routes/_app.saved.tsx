@@ -5,13 +5,16 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
+import { SOURCES } from "@/lib/jobs-shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X, Sparkles } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X, Sparkles, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+
 
 export const Route = createFileRoute("/_app/saved")({
   head: () => ({
@@ -102,8 +105,30 @@ function SavedJobs() {
   const [aiInput, setAiInput] = useState("");
   const extract = useServerFn(extractJobFromInput);
 
+  const [applyingItem, setApplyingItem] = useState<SavedJob | null>(null);
+  const [applyForm, setApplyForm] = useState({
+    resumeId: "__none__",
+    source: "__none__",
+    appliedDate: new Date().toISOString().slice(0, 10),
+  });
+
+  const { data: resumesList = [] } = useQuery({
+    queryKey: ["resumes-min", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("resumes")
+        .select("id,name,kind")
+        .eq("kind", "resume")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as Array<{ id: string; name: string; kind: string }>;
+    },
+    enabled: !!user,
+  });
+
   const setAdd = <K extends keyof SavedForm>(key: K, value: SavedForm[K]) => setForm((prev) => ({ ...prev, [key]: value }));
   const setEdit = <K extends keyof SavedForm>(key: K, value: SavedForm[K]) => setEditForm((prev) => ({ ...prev, [key]: value }));
+
 
   const autofill = useMutation({
     mutationFn: async () => {
@@ -230,6 +255,52 @@ function SavedJobs() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] }),
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const openApplyDialog = (item: SavedJob) => {
+    setApplyingItem(item);
+    setApplyForm({
+      resumeId: "__none__",
+      source: "__none__",
+      appliedDate: new Date().toISOString().slice(0, 10),
+    });
+  };
+
+  const moveToApplied = useMutation({
+    mutationFn: async () => {
+      if (!user || !applyingItem) throw new Error("Missing data");
+      const it = applyingItem;
+      const { error: insertErr } = await supabase.from("jobs").insert({
+        user_id: user.id,
+        role: it.title || "Untitled",
+        company: it.company || "Unknown",
+        url: it.url,
+        notes: it.notes,
+        status: "Applied",
+        applied_date: applyForm.appliedDate,
+        resume_id: applyForm.resumeId !== "__none__" ? applyForm.resumeId : null,
+        source: applyForm.source !== "__none__" ? applyForm.source : null,
+      });
+      if (insertErr) throw insertErr;
+      const { error: delErr } = await supabase.from("saved_jobs").delete().eq("id", it.id);
+      if (delErr) throw delErr;
+    },
+    onSuccess: () => {
+      toast.success("Moved to Applied");
+      setApplyingItem(null);
+      qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const handleStatusChange = (item: SavedJob, status: SavedStatus) => {
+    if (status === "Applied") {
+      openApplyDialog(item);
+      return;
+    }
+    updateStatus.mutate({ id: item.id, status });
+  };
+
 
   const startEdit = (item: SavedJob) => {
     setEditingId(item.id);
@@ -445,7 +516,7 @@ function SavedJobs() {
                     })()}
                   </div>
                   <div className="flex shrink-0 flex-wrap justify-end gap-2">
-                    <Select value={it.status ?? "Saved"} onValueChange={(status) => updateStatus.mutate({ id: it.id, status: status as SavedStatus })}>
+                    <Select value={it.status ?? "Saved"} onValueChange={(status) => handleStatusChange(it, status as SavedStatus)}>
                       <SelectTrigger className="h-9 w-[116px]"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {SAVED_STATUSES.map((status) => <SelectItem key={status} value={status}>{status}</SelectItem>)}
@@ -471,6 +542,56 @@ function SavedJobs() {
           );
         })}
       </div>
+
+      <Dialog open={!!applyingItem} onOpenChange={(open) => !open && setApplyingItem(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-primary" /> Mark as Applied
+            </DialogTitle>
+            <DialogDescription>
+              {applyingItem ? `${applyingItem.title}${applyingItem.company ? " @ " + applyingItem.company : ""}` : ""}
+              <br />This will move it from Saved into your applied jobs list.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <div>
+              <Label>Resume used</Label>
+              <Select value={applyForm.resumeId} onValueChange={(v) => setApplyForm((p) => ({ ...p, resumeId: v }))}>
+                <SelectTrigger><SelectValue placeholder="Select a resume" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">No resume / decide later</SelectItem>
+                  {resumesList.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {resumesList.length === 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">No resumes saved yet — add one from the Resumes page.</p>
+              )}
+            </div>
+            <div>
+              <Label>Source</Label>
+              <Select value={applyForm.source} onValueChange={(v) => setApplyForm((p) => ({ ...p, source: v }))}>
+                <SelectTrigger><SelectValue placeholder="Where did you apply?" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Not specified</SelectItem>
+                  {SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Applied date</Label>
+              <Input type="date" value={applyForm.appliedDate} onChange={(e) => setApplyForm((p) => ({ ...p, appliedDate: e.target.value }))} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setApplyingItem(null)}>Cancel</Button>
+            <Button onClick={() => moveToApplied.mutate()} disabled={moveToApplied.isPending}>
+              <CheckCircle2 className="h-4 w-4" /> {moveToApplied.isPending ? "Moving…" : "Move to Applied"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+
   );
 }
