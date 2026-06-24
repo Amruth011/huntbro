@@ -1,13 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { JobForm, emptyJob, type JobFormData } from "@/components/JobForm";
-import { scrapeJob } from "@/lib/scrape-job.functions";
+import { extractJobFromInput } from "@/lib/extract-job.functions";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Sparkles, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
 
 const searchSchema = z.object({
   url: z.string().optional(),
@@ -26,9 +29,7 @@ export const Route = createFileRoute("/_app/jobs/new")({
   component: NewJob,
 });
 
-// Parse a job-page title like "Senior Engineer - Acme | LinkedIn" → role + company
 function parseTitle(raw: string): { role: string; company: string } {
-  // strip trailing " | Site" or " — Site"
   let t = raw.replace(/\s*[\|·—–]\s*(LinkedIn|Indeed|Naukri|Glassdoor|Wellfound|AngelList|Monster|Foundit|Hirist).*$/i, "");
   t = t.replace(/\s+hiring\s+/i, " - ");
   const sep = t.match(/^(.+?)\s+(?:at|@|[-–—|])\s+(.+)$/);
@@ -36,53 +37,80 @@ function parseTitle(raw: string): { role: string; company: string } {
   return { role: t.trim(), company: "" };
 }
 
+function normalizeUrl(u: string): string {
+  const t = u.trim();
+  if (!t) return "";
+  if (/^https?:\/\//i.test(t)) return t;
+  return `https://${t}`;
+}
+
+function inferSource(url: string): string {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    if (host.includes("linkedin")) return "LinkedIn";
+    if (host.includes("naukri")) return "Naukri";
+    if (host.includes("indeed")) return "Indeed";
+    if (host.includes("wellfound") || host.includes("angel")) return "Wellfound";
+    if (host.includes("glassdoor")) return "Glassdoor";
+  } catch { /* ignore */ }
+  return "";
+}
+
 function NewJob() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const search = Route.useSearch();
-  const [prefill, setPrefill] = useState<JobFormData | null>(null);
-  const [scraping, setScraping] = useState(false);
+  const extract = useServerFn(extractJobFromInput);
 
-  useEffect(() => {
-    const incomingUrl = search.url || (search.text && /^https?:\/\//i.test(search.text) ? search.text : "");
-    if (!incomingUrl && !search.title) {
-      setPrefill(emptyJob());
-      return;
-    }
+  const [prefill, setPrefill] = useState<JobFormData>(() => {
     const base = emptyJob();
-    base.url = incomingUrl || "";
+    const incomingUrl = search.url || (search.text && /^https?:\/\//i.test(search.text) ? search.text : "");
+    if (incomingUrl) {
+      base.url = incomingUrl;
+      base.source = inferSource(incomingUrl);
+    }
     if (search.title) {
       const { role, company } = parseTitle(search.title);
       base.role = role;
       base.company = company;
     }
-    if (!incomingUrl) {
-      setPrefill(base);
-      return;
-    }
-    setScraping(true);
-    scrapeJob({ data: { url: incomingUrl } })
-      .then((res) => {
-        if (!base.role && res.title) {
-          const { role, company } = parseTitle(res.title);
-          base.role = role;
-          if (!base.company) base.company = company;
+    return base;
+  });
+  const [formKey, setFormKey] = useState(0);
+  const [aiInput, setAiInput] = useState(search.url || "");
+
+  const autofill = useMutation({
+    mutationFn: async () => {
+      const raw = aiInput.trim();
+      if (!raw) throw new Error("Paste a job link or description first");
+      const looksLikeUrl = /^https?:\/\//i.test(raw) || /^[\w-]+(\.[\w-]+)+\//.test(raw);
+      const payload = looksLikeUrl ? { url: normalizeUrl(raw) } : { text: raw };
+      return await extract({ data: payload });
+    },
+    onSuccess: (out) => {
+      setPrefill((prev) => {
+        const next: JobFormData = { ...prev };
+        if (out.role) next.role = out.role;
+        if (out.company) next.company = out.company;
+        if (out.location && !next.location) next.location = out.location;
+        if (out.url && !next.url) {
+          next.url = out.url;
+          if (!next.source) next.source = inferSource(out.url);
         }
-        if (!base.company && res.site) base.company = res.site;
-        if (res.description && !base.notes) base.notes = res.description.slice(0, 500);
-        // infer source from hostname
-        try {
-          const host = new URL(incomingUrl).hostname.toLowerCase();
-          if (host.includes("linkedin")) base.source = "LinkedIn";
-          else if (host.includes("naukri")) base.source = "Naukri";
-          else if (host.includes("indeed")) base.source = "Indeed";
-          else if (host.includes("wellfound") || host.includes("angel")) base.source = "Wellfound";
-          else if (host.includes("glassdoor")) base.source = "Glassdoor";
-        } catch {}
-        setPrefill(base);
-      })
-      .catch(() => setPrefill(base))
-      .finally(() => setScraping(false));
+        if (out.notes && !next.notes) next.notes = out.notes;
+        return next;
+      });
+      setFormKey((k) => k + 1);
+      toast.success("Filled in from AI — review and save");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  // Auto-run extraction if a URL was passed in (e.g. share target), without blocking the form
+  useEffect(() => {
+    if (search.url && !autofill.isPending) {
+      autofill.mutate();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -128,7 +156,6 @@ function NewJob() {
       jd_text: f.jd_text || null,
       jd_file_path: f.jd_file_path || null,
       jd_file_name: f.jd_file_name || null,
-
     };
     const { error } = await supabase.from("jobs").insert(payload);
     if (error) {
@@ -144,24 +171,46 @@ function NewJob() {
       <div>
         <h1 className="text-2xl font-semibold">Add a job</h1>
         <p className="text-sm text-muted-foreground">
-          Enter the job details manually, paste a link, or share to Huntbro from your phone.
+          Paste a job link or description and let AI fill in the basics — then pick your resume and status.
         </p>
       </div>
 
+      <div className="rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4 space-y-3">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Sparkles className="h-4 w-4 text-primary" />
+          Auto-fill with AI
+        </div>
+        <Textarea
+          value={aiInput}
+          onChange={(e) => setAiInput(e.target.value)}
+          placeholder="Paste a job URL or the full job description…"
+          rows={3}
+        />
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            onClick={() => autofill.mutate()}
+            disabled={autofill.isPending || !aiInput.trim()}
+            size="sm"
+          >
+            {autofill.isPending ? (
+              <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Reading…</>
+            ) : (
+              <><Sparkles className="h-4 w-4 mr-2" /> Fill from link or text</>
+            )}
+          </Button>
+        </div>
+      </div>
+
       <div className="rounded-xl border border-border bg-card p-5">
-        {scraping || !prefill ? (
-          <div className="flex items-center gap-2 py-12 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" /> Fetching job details from link…
-          </div>
-        ) : (
-          <JobForm
-            initial={prefill}
-            onSubmit={save}
-            submitLabel="Save job"
-            resumes={resumes}
-            coverLetters={coverLetters}
-          />
-        )}
+        <JobForm
+          key={formKey}
+          initial={prefill}
+          onSubmit={save}
+          submitLabel="Save job"
+          resumes={resumes}
+          coverLetters={coverLetters}
+        />
       </div>
     </div>
   );
