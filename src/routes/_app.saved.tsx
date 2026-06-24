@@ -516,7 +516,7 @@ function SavedJobs() {
                     })()}
                   </div>
                   <div className="flex shrink-0 flex-wrap justify-end gap-2">
-                    <Select value={it.status ?? "Saved"} onValueChange={(status) => updateStatus.mutate({ id: it.id, status: status as SavedStatus })}>
+                    <Select value={it.status ?? "Saved"} onValueChange={(status) => handleStatusChange(it, status as SavedStatus)}>
                       <SelectTrigger className="h-9 w-[116px]"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {SAVED_STATUSES.map((status) => <SelectItem key={status} value={status}>{status}</SelectItem>)}
@@ -542,6 +542,56 @@ function SavedJobs() {
           );
         })}
       </div>
+
+      <Dialog open={!!applyingItem} onOpenChange={(open) => !open && setApplyingItem(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-primary" /> Mark as Applied
+            </DialogTitle>
+            <DialogDescription>
+              {applyingItem ? `${applyingItem.title}${applyingItem.company ? " @ " + applyingItem.company : ""}` : ""}
+              <br />This will move it from Saved into your applied jobs list.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <div>
+              <Label>Resume used</Label>
+              <Select value={applyForm.resumeId} onValueChange={(v) => setApplyForm((p) => ({ ...p, resumeId: v }))}>
+                <SelectTrigger><SelectValue placeholder="Select a resume" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">No resume / decide later</SelectItem>
+                  {resumesList.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {resumesList.length === 0 && (
+                <p className="mt-1 text-xs text-muted-foreground">No resumes saved yet — add one from the Resumes page.</p>
+              )}
+            </div>
+            <div>
+              <Label>Source</Label>
+              <Select value={applyForm.source} onValueChange={(v) => setApplyForm((p) => ({ ...p, source: v }))}>
+                <SelectTrigger><SelectValue placeholder="Where did you apply?" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">Not specified</SelectItem>
+                  {SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Applied date</Label>
+              <Input type="date" value={applyForm.appliedDate} onChange={(e) => setApplyForm((p) => ({ ...p, appliedDate: e.target.value }))} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setApplyingItem(null)}>Cancel</Button>
+            <Button onClick={() => moveToApplied.mutate()} disabled={moveToApplied.isPending}>
+              <CheckCircle2 className="h-4 w-4" /> {moveToApplied.isPending ? "Moving…" : "Move to Applied"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+
   );
 }
