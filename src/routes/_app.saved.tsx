@@ -256,6 +256,52 @@ function SavedJobs() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const openApplyDialog = (item: SavedJob) => {
+    setApplyingItem(item);
+    setApplyForm({
+      resumeId: "__none__",
+      source: "__none__",
+      appliedDate: new Date().toISOString().slice(0, 10),
+    });
+  };
+
+  const moveToApplied = useMutation({
+    mutationFn: async () => {
+      if (!user || !applyingItem) throw new Error("Missing data");
+      const it = applyingItem;
+      const { error: insertErr } = await supabase.from("jobs").insert({
+        user_id: user.id,
+        role: it.title || "Untitled",
+        company: it.company || "Unknown",
+        url: it.url,
+        notes: it.notes,
+        status: "Applied",
+        applied_date: applyForm.appliedDate,
+        resume_id: applyForm.resumeId !== "__none__" ? applyForm.resumeId : null,
+        source: applyForm.source !== "__none__" ? applyForm.source : null,
+      });
+      if (insertErr) throw insertErr;
+      const { error: delErr } = await supabase.from("saved_jobs").delete().eq("id", it.id);
+      if (delErr) throw delErr;
+    },
+    onSuccess: () => {
+      toast.success("Moved to Applied");
+      setApplyingItem(null);
+      qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const handleStatusChange = (item: SavedJob, status: SavedStatus) => {
+    if (status === "Applied") {
+      openApplyDialog(item);
+      return;
+    }
+    updateStatus.mutate({ id: item.id, status });
+  };
+
+
   const startEdit = (item: SavedJob) => {
     setEditingId(item.id);
     setEditForm({
