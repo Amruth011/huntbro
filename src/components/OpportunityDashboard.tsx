@@ -262,5 +262,3 @@ function Th({
   );
 }
 
-// Re-export Link to avoid unused import warning in some builds
-export { Link };
