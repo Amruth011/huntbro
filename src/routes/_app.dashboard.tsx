@@ -1,18 +1,22 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { toast } from "sonner";
+import { Sparkles, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { JOB_TYPES, SOURCES, STATUSES, type Job } from "@/lib/jobs-shared";
+import { extractJobFromInput } from "@/lib/extract-job.functions";
 import { OpportunityDashboard, type Opportunity } from "@/components/OpportunityDashboard";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -62,10 +66,26 @@ function jobToOpportunity(j: Job): Opportunity {
   };
 }
 
+function inferSource(url: string | null | undefined): string {
+  if (!url) return "Other";
+  try {
+    const h = new URL(url).hostname.toLowerCase();
+    if (h.includes("linkedin")) return "LinkedIn";
+    if (h.includes("naukri")) return "Naukri";
+    if (h.includes("indeed")) return "Indeed";
+    if (h.includes("wellfound") || h.includes("angel")) return "Wellfound";
+    if (h.includes("glassdoor")) return "Glassdoor";
+  } catch { /* noop */ }
+  return "Other";
+}
+
+type Mode = "saved" | "applied";
+
 function DashboardRoute() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const extract = useServerFn(extractJobFromInput);
 
   const { data: jobs = [], isLoading, error } = useQuery({
     queryKey: ["jobs", user?.id],
@@ -80,8 +100,109 @@ function DashboardRoute() {
     },
   });
 
+  const { data: resumes = [] } = useQuery({
+    queryKey: ["resumes-list", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("resumes")
+        .select("id,name")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as { id: string; name: string }[];
+    },
+  });
+
   const opportunities = useMemo(() => jobs.map(jobToOpportunity), [jobs]);
 
+  // Quick-add via link/paste
+  const [quickInput, setQuickInput] = useState("");
+  const [fetching, setFetching] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [mode, setMode] = useState<Mode>("saved");
+  const [quick, setQuick] = useState({
+    role: "", company: "", url: "", location: "", notes: "",
+    source: "Other", status: "Applied", resume_id: "", job_type: "Full-time",
+  });
+
+  const handleFetch = async () => {
+    const input = quickInput.trim();
+    if (!input) {
+      toast.error("Paste a job link or description");
+      return;
+    }
+    const looksLikeUrl = /^https?:\/\//i.test(input);
+    setFetching(true);
+    try {
+      const result = await extract({
+        data: looksLikeUrl ? { url: input } : { text: input },
+      });
+      const url = result.url ?? (looksLikeUrl ? input : "");
+      setQuick({
+        role: result.role ?? "",
+        company: result.company ?? "",
+        url,
+        location: result.location ?? "",
+        notes: result.notes ?? "",
+        source: inferSource(url),
+        status: "Applied",
+        resume_id: "",
+        job_type: "Full-time",
+      });
+      setMode("saved");
+      setQuickOpen(true);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not fetch details");
+    } finally {
+      setFetching(false);
+    }
+  };
+
+  const saveQuick = useMutation({
+    mutationFn: async () => {
+      if (!quick.role.trim()) throw new Error("Role is required");
+      if (mode === "saved") {
+        const title = quick.company.trim()
+          ? `${quick.role.trim()} @ ${quick.company.trim()}`
+          : quick.role.trim();
+        const { error } = await supabase.from("saved_jobs").insert({
+          user_id: user!.id,
+          title,
+          company: quick.company.trim() || null,
+          url: quick.url.trim() || null,
+          notes: quick.notes.trim() || null,
+          status: "Saved",
+          priority: "Medium",
+        });
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from("jobs").insert({
+          user_id: user!.id,
+          role: quick.role.trim(),
+          company: quick.company.trim() || "—",
+          url: quick.url.trim() || null,
+          location: quick.location.trim() || null,
+          notes: quick.notes.trim() || null,
+          source: quick.source,
+          status: quick.status,
+          job_type: quick.job_type,
+          resume_id: quick.resume_id || null,
+          applied_date: new Date().toISOString().slice(0, 10),
+        });
+        if (error) throw error;
+      }
+    },
+    onSuccess: () => {
+      toast.success(mode === "saved" ? "Saved for later" : "Added to applied");
+      setQuickOpen(false);
+      setQuickInput("");
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+      qc.invalidateQueries({ queryKey: ["saved_jobs"] });
+    },
+    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "Failed to save"),
+  });
+
+  // Manual add dialog (existing)
   const [addOpen, setAddOpen] = useState(false);
   const [form, setForm] = useState({ title: "", url: "", category: "Full-time", source: "Other", status: "Applied" });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -145,6 +266,32 @@ function DashboardRoute() {
         <p className="text-sm text-muted-foreground">Track every opportunity in one place.</p>
       </header>
 
+      <section className="rounded-lg border bg-card p-4">
+        <div className="flex items-center gap-2 text-sm font-medium">
+          <Sparkles className="h-4 w-4 text-primary" />
+          Quick add with AI
+        </div>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Paste a job link (or full description). We auto-fetch role, company &amp; details — then you choose to save or mark as applied.
+        </p>
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <Input
+            value={quickInput}
+            onChange={(e) => setQuickInput(e.target.value)}
+            placeholder="https://… or paste job description"
+            onKeyDown={(e) => { if (e.key === "Enter") handleFetch(); }}
+          />
+          <div className="flex gap-2">
+            <Button onClick={handleFetch} disabled={fetching} className="shrink-0">
+              {fetching ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Fetching…</> : "Fetch & review"}
+            </Button>
+            <Button variant="outline" onClick={() => setAddOpen(true)} className="shrink-0">
+              Add manually
+            </Button>
+          </div>
+        </div>
+      </section>
+
       <OpportunityDashboard
         opportunities={opportunities}
         isLoading={isLoading}
@@ -156,6 +303,116 @@ function DashboardRoute() {
         }}
       />
 
+      {/* Quick-add review dialog */}
+      <Dialog open={quickOpen} onOpenChange={setQuickOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Review &amp; save</DialogTitle>
+            <DialogDescription>Confirm the details we fetched, then save it.</DialogDescription>
+          </DialogHeader>
+
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={mode === "saved" ? "default" : "outline"}
+              onClick={() => setMode("saved")}
+            >Save for later</Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={mode === "applied" ? "default" : "outline"}
+              onClick={() => setMode("applied")}
+            >Mark as applied</Button>
+          </div>
+
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>Role *</Label>
+                <Input value={quick.role} onChange={(e) => setQuick((q) => ({ ...q, role: e.target.value }))} />
+              </div>
+              <div>
+                <Label>Company</Label>
+                <Input value={quick.company} onChange={(e) => setQuick((q) => ({ ...q, company: e.target.value }))} />
+              </div>
+            </div>
+            <div>
+              <Label>URL</Label>
+              <Input value={quick.url} onChange={(e) => setQuick((q) => ({ ...q, url: e.target.value }))} />
+            </div>
+            {mode === "applied" && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Location</Label>
+                    <Input value={quick.location} onChange={(e) => setQuick((q) => ({ ...q, location: e.target.value }))} />
+                  </div>
+                  <div>
+                    <Label>Source</Label>
+                    <Select value={quick.source} onValueChange={(v) => setQuick((q) => ({ ...q, source: v }))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Status</Label>
+                    <Select value={quick.status} onValueChange={(v) => setQuick((q) => ({ ...q, status: v }))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>Type</Label>
+                    <Select value={quick.job_type} onValueChange={(v) => setQuick((q) => ({ ...q, job_type: v }))}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {JOB_TYPES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <div>
+                  <Label>Resume</Label>
+                  <Select
+                    value={quick.resume_id || "none"}
+                    onValueChange={(v) => setQuick((q) => ({ ...q, resume_id: v === "none" ? "" : v }))}
+                  >
+                    <SelectTrigger><SelectValue placeholder="Attach a resume (optional)" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">None</SelectItem>
+                      {resumes.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </>
+            )}
+            <div>
+              <Label>Notes</Label>
+              <Textarea
+                rows={3}
+                value={quick.notes}
+                onChange={(e) => setQuick((q) => ({ ...q, notes: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setQuickOpen(false)}>Cancel</Button>
+            <Button onClick={() => saveQuick.mutate()} disabled={saveQuick.isPending}>
+              {saveQuick.isPending ? "Saving…" : mode === "saved" ? "Save for later" : "Add to applied"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Manual add dialog */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>New opportunity</DialogTitle></DialogHeader>
