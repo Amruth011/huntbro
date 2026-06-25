@@ -1,0 +1,266 @@
+import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ExternalLink, Search, PlusCircle, Pencil, Trash2 } from "lucide-react";
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  LineChart, Line, CartesianGrid,
+} from "recharts";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card } from "@/components/ui/card";
+import { format, startOfWeek, differenceInDays } from "date-fns";
+
+export type Opportunity = {
+  id: string;
+  title: string;
+  url: string | null;
+  source: string | null;
+  status: string;
+  category: string | null;
+  created_at: string;
+};
+
+type Props = {
+  opportunities: Opportunity[];
+  isLoading?: boolean;
+  error?: unknown;
+  readOnly?: boolean;
+  onAddClick?: () => void;
+  onEdit?: (id: string) => void;
+  onDelete?: (id: string) => void;
+};
+
+type SortKey = "title" | "category" | "status" | "source" | "created_at";
+
+export function OpportunityDashboard({
+  opportunities, isLoading, error, readOnly, onAddClick, onEdit, onDelete,
+}: Props) {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [sortKey, setSortKey] = useState<SortKey>("created_at");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+
+  const statuses = useMemo(
+    () => Array.from(new Set(opportunities.map((o) => o.status))).sort(),
+    [opportunities],
+  );
+  const categories = useMemo(
+    () => Array.from(new Set(opportunities.map((o) => o.category).filter(Boolean) as string[])).sort(),
+    [opportunities],
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const out = opportunities.filter((o) => {
+      if (statusFilter !== "all" && o.status !== statusFilter) return false;
+      if (categoryFilter !== "all" && (o.category ?? "") !== categoryFilter) return false;
+      if (q && !o.title.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    out.sort((a, b) => {
+      const av = (a[sortKey] ?? "") as string;
+      const bv = (b[sortKey] ?? "") as string;
+      const cmp = av < bv ? -1 : av > bv ? 1 : 0;
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+    return out;
+  }, [opportunities, search, statusFilter, categoryFilter, sortKey, sortDir]);
+
+  const now = new Date();
+  const total = opportunities.length;
+  const activeStatuses = new Set(["Applied", "Screening", "Interview R1", "Interview R2", "Final Round", "Saved"]);
+  const activeCount = opportunities.filter((o) => activeStatuses.has(o.status)).length;
+  const newThisWeek = opportunities.filter((o) => differenceInDays(now, new Date(o.created_at)) <= 7).length;
+  const offerCount = opportunities.filter((o) => o.status === "Offer").length;
+
+  const byStatus = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const o of opportunities) map.set(o.status, (map.get(o.status) ?? 0) + 1);
+    return Array.from(map, ([status, count]) => ({ status, count }));
+  }, [opportunities]);
+
+  const byWeek = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const o of opportunities) {
+      const wk = format(startOfWeek(new Date(o.created_at)), "MMM d");
+      map.set(wk, (map.get(wk) ?? 0) + 1);
+    }
+    return Array.from(map, ([week, count]) => ({ week, count }));
+  }, [opportunities]);
+
+  const toggleSort = (k: SortKey) => {
+    if (sortKey === k) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else { setSortKey(k); setSortDir("asc"); }
+  };
+
+  if (error) {
+    return (
+      <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-6 text-center">
+        <p className="font-medium text-destructive">Error loading opportunities</p>
+        <p className="mt-1 text-sm text-muted-foreground">Please refresh the page or try again later.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* KPI cards */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Kpi label="Total opportunities" value={total} />
+        <Kpi label="Active" value={activeCount} />
+        <Kpi label="New this week" value={newThisWeek} />
+        <Kpi label="Offers" value={offerCount} />
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="p-4">
+          <h3 className="mb-3 text-sm font-medium">Opportunities by status</h3>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={byStatus}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                <XAxis dataKey="status" tick={{ fontSize: 11 }} interval={0} angle={-20} textAnchor="end" height={60} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+        <Card className="p-4">
+          <h3 className="mb-3 text-sm font-medium">Created per week</h3>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={byWeek}>
+                <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                <XAxis dataKey="week" tick={{ fontSize: 11 }} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Line type="monotone" dataKey="count" stroke="hsl(var(--primary))" strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+
+      {/* Filters + actions */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-1 flex-col gap-2 sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by title…"
+              className="pl-8"
+            />
+          </div>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger className="sm:w-44"><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              {statuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger className="sm:w-44"><SelectValue placeholder="Category" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All categories</SelectItem>
+              {categories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        {!readOnly && (
+          <Button onClick={onAddClick}>
+            <PlusCircle className="mr-2 h-4 w-4" /> New opportunity
+          </Button>
+        )}
+      </div>
+
+      {/* Table */}
+      <Card className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
+              <tr>
+                <Th onClick={() => toggleSort("title")} active={sortKey === "title"} dir={sortDir}>Title</Th>
+                <Th onClick={() => toggleSort("category")} active={sortKey === "category"} dir={sortDir}>Category</Th>
+                <Th onClick={() => toggleSort("status")} active={sortKey === "status"} dir={sortDir}>Status</Th>
+                <Th onClick={() => toggleSort("source")} active={sortKey === "source"} dir={sortDir}>Source</Th>
+                <Th onClick={() => toggleSort("created_at")} active={sortKey === "created_at"} dir={sortDir}>Created</Th>
+                <th className="px-3 py-2 text-right">Link</th>
+                {!readOnly && <th className="px-3 py-2 text-right">Actions</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {isLoading ? (
+                <tr><td colSpan={readOnly ? 6 : 7} className="px-3 py-8 text-center text-muted-foreground">Loading…</td></tr>
+              ) : filtered.length === 0 ? (
+                <tr><td colSpan={readOnly ? 6 : 7} className="px-3 py-8 text-center text-muted-foreground">No opportunities match your filters.</td></tr>
+              ) : filtered.map((o) => (
+                <tr key={o.id} className="border-t hover:bg-muted/20">
+                  <td className="px-3 py-2 font-medium">{o.title}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{o.category ?? "—"}</td>
+                  <td className="px-3 py-2">{o.status}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{o.source ?? "—"}</td>
+                  <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{format(new Date(o.created_at), "MMM d, yyyy")}</td>
+                  <td className="px-3 py-2 text-right">
+                    {o.url ? (
+                      <a href={o.url} target="_blank" rel="noreferrer noopener" className="inline-flex text-primary hover:underline">
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    ) : <span className="text-muted-foreground">—</span>}
+                  </td>
+                  {!readOnly && (
+                    <td className="px-3 py-2 text-right">
+                      <div className="inline-flex gap-1">
+                        {onEdit && (
+                          <Button variant="ghost" size="icon" onClick={() => onEdit(o.id)} aria-label="Edit">
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {onDelete && (
+                          <Button variant="ghost" size="icon" onClick={() => onDelete(o.id)} aria-label="Delete">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function Kpi({ label, value }: { label: string; value: number }) {
+  return (
+    <Card className="p-4">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+    </Card>
+  );
+}
+
+function Th({
+  children, onClick, active, dir,
+}: { children: React.ReactNode; onClick: () => void; active: boolean; dir: "asc" | "desc" }) {
+  return (
+    <th className="px-3 py-2">
+      <button onClick={onClick} className="inline-flex items-center gap-1 font-medium hover:text-foreground">
+        {children}
+        {active && <span className="text-[10px]">{dir === "asc" ? "▲" : "▼"}</span>}
+      </button>
+    </th>
+  );
+}
+
+// Re-export Link to avoid unused import warning in some builds
+export { Link };
