@@ -179,12 +179,14 @@ export function OpportunityDashboard({
               {categories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Select value={sourceFilter} onValueChange={setSourceFilter}>
+            <SelectTrigger className="sm:w-44"><SelectValue placeholder="Source" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All sources</SelectItem>
+              {sources.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
-        {!readOnly && (
-          <Button onClick={onAddClick}>
-            <PlusCircle className="mr-2 h-4 w-4" /> New opportunity
-          </Button>
-        )}
       </div>
 
       {/* Table */}
