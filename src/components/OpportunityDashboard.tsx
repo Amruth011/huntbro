@@ -62,6 +62,7 @@ export function OpportunityDashboard({
     const out = opportunities.filter((o) => {
       if (statusFilter !== "all" && o.status !== statusFilter) return false;
       if (categoryFilter !== "all" && (o.category ?? "") !== categoryFilter) return false;
+      if (sourceFilter !== "all" && (o.source ?? "") !== sourceFilter) return false;
       if (q && !o.title.toLowerCase().includes(q)) return false;
       return true;
     });
