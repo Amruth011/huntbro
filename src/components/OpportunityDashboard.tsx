@@ -35,11 +35,12 @@ type Props = {
 type SortKey = "title" | "category" | "status" | "source" | "created_at";
 
 export function OpportunityDashboard({
-  opportunities, isLoading, error, readOnly, onAddClick, onEdit, onDelete,
+  opportunities, isLoading, error, readOnly, onEdit, onDelete, onStatusChange,
 }: Props) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("created_at");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
