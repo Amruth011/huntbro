@@ -344,6 +344,20 @@ function DashboardRoute() {
         </div>
       </section>
 
+      <section className="space-y-3">
+        <div className="flex items-end justify-between">
+          <div>
+            <h2 className="text-lg font-semibold">Kanban board</h2>
+            <p className="text-xs text-muted-foreground">Drag a card across columns to update its status.</p>
+          </div>
+          <span className="text-xs text-muted-foreground">{jobs.length} total</span>
+        </div>
+        <KanbanBoard
+          jobs={jobs}
+          onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+        />
+      </section>
+
       <OpportunityDashboard
         opportunities={opportunities}
         isLoading={isLoading}
