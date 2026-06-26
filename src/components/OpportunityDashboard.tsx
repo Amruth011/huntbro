@@ -27,9 +27,9 @@ type Props = {
   isLoading?: boolean;
   error?: unknown;
   readOnly?: boolean;
-  onAddClick?: () => void;
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
+  onStatusChange?: (id: string, status: string) => void;
 };
 
 type SortKey = "title" | "category" | "status" | "source" | "created_at";
