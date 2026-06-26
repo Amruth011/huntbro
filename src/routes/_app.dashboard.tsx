@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { JOB_TYPES, SOURCES, STATUSES, type Job } from "@/lib/jobs-shared";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
 import { OpportunityDashboard, type Opportunity } from "@/components/OpportunityDashboard";
+import { KanbanBoard } from "@/components/KanbanBoard";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
@@ -341,6 +342,20 @@ function DashboardRoute() {
             </Button>
           </div>
         </div>
+      </section>
+
+      <section className="space-y-3">
+        <div className="flex items-end justify-between">
+          <div>
+            <h2 className="text-lg font-semibold">Kanban board</h2>
+            <p className="text-xs text-muted-foreground">Drag a card across columns to update its status.</p>
+          </div>
+          <span className="text-xs text-muted-foreground">{jobs.length} total</span>
+        </div>
+        <KanbanBoard
+          jobs={jobs}
+          onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+        />
       </section>
 
       <OpportunityDashboard
