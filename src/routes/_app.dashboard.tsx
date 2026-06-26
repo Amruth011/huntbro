@@ -259,6 +259,28 @@ function DashboardRoute() {
     onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "Failed to delete"),
   });
 
+  const statusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await supabase.from("jobs").update({ status }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Status updated");
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+    },
+    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "Failed to update status"),
+  });
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("jobs").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Deleted");
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+    },
+    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "Failed to delete"),
+  });
+
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
       <header>
