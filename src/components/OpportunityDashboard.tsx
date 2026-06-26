@@ -52,6 +52,10 @@ export function OpportunityDashboard({
     () => Array.from(new Set(opportunities.map((o) => o.category).filter(Boolean) as string[])).sort(),
     [opportunities],
   );
+  const sources = useMemo(
+    () => Array.from(new Set(opportunities.map((o) => o.source).filter(Boolean) as string[])).sort(),
+    [opportunities],
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
