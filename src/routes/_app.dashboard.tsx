@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { JOB_TYPES, SOURCES, STATUSES, type Job } from "@/lib/jobs-shared";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
 import { OpportunityDashboard, type Opportunity } from "@/components/OpportunityDashboard";
+import { KanbanBoard } from "@/components/KanbanBoard";
 import { Button } from "@/components/ui/button";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
