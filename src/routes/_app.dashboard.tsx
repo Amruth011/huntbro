@@ -296,12 +296,13 @@ function DashboardRoute() {
         opportunities={opportunities}
         isLoading={isLoading}
         error={error}
-        onAddClick={() => setAddOpen(true)}
         onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
         onDelete={(id) => {
           if (confirm("Delete this opportunity?")) deleteMutation.mutate(id);
         }}
+        onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
       />
+
 
       {/* Quick-add review dialog */}
       <Dialog open={quickOpen} onOpenChange={setQuickOpen}>
