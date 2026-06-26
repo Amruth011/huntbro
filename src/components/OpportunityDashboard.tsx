@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { ExternalLink, Search, PlusCircle, Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, Search, Pencil, Trash2 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   LineChart, Line, CartesianGrid,
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { format, startOfWeek, differenceInDays } from "date-fns";
+import { STATUSES } from "@/lib/jobs-shared";
 
 export type Opportunity = {
   id: string;
@@ -26,19 +27,20 @@ type Props = {
   isLoading?: boolean;
   error?: unknown;
   readOnly?: boolean;
-  onAddClick?: () => void;
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
+  onStatusChange?: (id: string, status: string) => void;
 };
 
 type SortKey = "title" | "category" | "status" | "source" | "created_at";
 
 export function OpportunityDashboard({
-  opportunities, isLoading, error, readOnly, onAddClick, onEdit, onDelete,
+  opportunities, isLoading, error, readOnly, onEdit, onDelete, onStatusChange,
 }: Props) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("created_at");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
@@ -50,12 +52,17 @@ export function OpportunityDashboard({
     () => Array.from(new Set(opportunities.map((o) => o.category).filter(Boolean) as string[])).sort(),
     [opportunities],
   );
+  const sources = useMemo(
+    () => Array.from(new Set(opportunities.map((o) => o.source).filter(Boolean) as string[])).sort(),
+    [opportunities],
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const out = opportunities.filter((o) => {
       if (statusFilter !== "all" && o.status !== statusFilter) return false;
       if (categoryFilter !== "all" && (o.category ?? "") !== categoryFilter) return false;
+      if (sourceFilter !== "all" && (o.source ?? "") !== sourceFilter) return false;
       if (q && !o.title.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -172,12 +179,14 @@ export function OpportunityDashboard({
               {categories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Select value={sourceFilter} onValueChange={setSourceFilter}>
+            <SelectTrigger className="sm:w-44"><SelectValue placeholder="Source" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All sources</SelectItem>
+              {sources.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
-        {!readOnly && (
-          <Button onClick={onAddClick}>
-            <PlusCircle className="mr-2 h-4 w-4" /> New opportunity
-          </Button>
-        )}
       </div>
 
       {/* Table */}
@@ -204,7 +213,19 @@ export function OpportunityDashboard({
                 <tr key={o.id} className="border-t hover:bg-muted/20">
                   <td className="px-3 py-2 font-medium">{o.title}</td>
                   <td className="px-3 py-2 text-muted-foreground">{o.category ?? "—"}</td>
-                  <td className="px-3 py-2">{o.status}</td>
+                  <td className="px-3 py-2">
+                    {!readOnly && onStatusChange ? (
+                      <Select value={o.status} onValueChange={(v) => onStatusChange(o.id, v)}>
+                        <SelectTrigger className="h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                          {!STATUSES.includes(o.status as typeof STATUSES[number]) && (
+                            <SelectItem value={o.status}>{o.status}</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                    ) : o.status}
+                  </td>
                   <td className="px-3 py-2 text-muted-foreground">{o.source ?? "—"}</td>
                   <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{format(new Date(o.created_at), "MMM d, yyyy")}</td>
                   <td className="px-3 py-2 text-right">

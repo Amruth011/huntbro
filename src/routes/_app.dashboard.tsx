@@ -259,6 +259,18 @@ function DashboardRoute() {
     onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "Failed to delete"),
   });
 
+  const statusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await supabase.from("jobs").update({ status }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Status updated");
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+    },
+    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "Failed to update status"),
+  });
+
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
       <header>
@@ -296,12 +308,13 @@ function DashboardRoute() {
         opportunities={opportunities}
         isLoading={isLoading}
         error={error}
-        onAddClick={() => setAddOpen(true)}
         onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
         onDelete={(id) => {
           if (confirm("Delete this opportunity?")) deleteMutation.mutate(id);
         }}
+        onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
       />
+
 
       {/* Quick-add review dialog */}
       <Dialog open={quickOpen} onOpenChange={setQuickOpen}>
