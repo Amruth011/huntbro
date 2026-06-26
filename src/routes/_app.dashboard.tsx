@@ -53,6 +53,42 @@ const opportunitySchema = z.object({
   status: z.string().min(1),
 });
 
+const QUOTES = [
+  { text: "Every application is a step closer to the offer you deserve.", author: "Huntbro" },
+  { text: "Rejection is just data. Keep iterating, keep showing up.", author: "Huntbro" },
+  { text: "The best time to follow up was yesterday. The next best time is today.", author: "Huntbro" },
+  { text: "One right conversation can change your whole trajectory.", author: "Huntbro" },
+  { text: "Your next role is already out there. Let's go find it.", author: "Huntbro" },
+];
+
+function HeroQuote() {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setIndex((i) => (i + 1) % QUOTES.length), 8000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <section className="glass-strong rounded-xl border p-5 sm:p-6">
+      <div className="flex items-start gap-3">
+        <Quote className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
+        <div>
+          <p className="text-base font-medium leading-relaxed sm:text-lg">{QUOTES[index].text}</p>
+          <p className="mt-2 text-xs text-muted-foreground">— {QUOTES[index].author}</p>
+        </div>
+      </div>
+      <div className="mt-4 flex gap-1.5">
+        {QUOTES.map((_, i) => (
+          <span
+            key={i}
+            className={`h-1.5 rounded-full transition-all duration-300 ${i === index ? "w-6 bg-foreground" : "w-1.5 bg-muted-foreground/30"}`}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+
 function jobToOpportunity(j: Job): Opportunity {
   const title = j.company ? `${j.role} @ ${j.company}` : j.role;
   return {
