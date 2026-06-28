@@ -123,6 +123,7 @@ export function OpportunityDashboard({
       </div>
 
       {/* Charts */}
+      {showCharts && (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-4">
           <h3 className="mb-3 text-sm font-medium">Opportunities by status</h3>
@@ -153,6 +154,7 @@ export function OpportunityDashboard({
           </div>
         </Card>
       </div>
+      )}
 
       {/* Filters + actions */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
