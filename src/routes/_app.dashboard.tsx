@@ -21,7 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+
 
 
 export const Route = createFileRoute("/_app/dashboard")({
@@ -346,39 +346,33 @@ function DashboardRoute() {
         </div>
       </section>
 
-      <Tabs defaultValue="table" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="table">Table</TabsTrigger>
-          <TabsTrigger value="kanban">Kanban</TabsTrigger>
-        </TabsList>
-        <TabsContent value="table">
-          <OpportunityDashboard
-            opportunities={opportunities}
-            isLoading={isLoading}
-            error={error}
-            onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
-            onDelete={(id) => {
-              if (confirm("Delete this opportunity?")) deleteMutation.mutate(id);
-            }}
-            onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
-          />
-        </TabsContent>
-        <TabsContent value="kanban">
-          <div className="space-y-3">
-            <div className="flex items-end justify-between">
-              <div>
-                <h2 className="text-lg font-semibold">Kanban board</h2>
-                <p className="text-xs text-muted-foreground">Drag a card across columns to update its status.</p>
-              </div>
-              <span className="text-xs text-muted-foreground">{jobs.length} total</span>
-            </div>
-            <KanbanBoard
-              jobs={jobs}
-              onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
-            />
+      <section className="space-y-3">
+        <div className="flex items-end justify-between">
+          <div>
+            <h2 className="text-lg font-semibold">Kanban board</h2>
+            <p className="text-xs text-muted-foreground">Drag a card across columns to update its status.</p>
           </div>
-        </TabsContent>
-      </Tabs>
+          <span className="text-xs text-muted-foreground">{jobs.length} total</span>
+        </div>
+        <KanbanBoard
+          jobs={jobs}
+          onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+        />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">All opportunities</h2>
+        <OpportunityDashboard
+          opportunities={opportunities}
+          isLoading={isLoading}
+          error={error}
+          onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
+          onDelete={(id) => {
+            if (confirm("Delete this opportunity?")) deleteMutation.mutate(id);
+          }}
+          onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+        />
+      </section>
 
 
 
