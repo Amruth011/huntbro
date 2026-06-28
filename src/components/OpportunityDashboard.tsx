@@ -214,17 +214,33 @@ export function OpportunityDashboard({
                   <td className="px-3 py-2 font-medium">{o.title}</td>
                   <td className="px-3 py-2 text-muted-foreground">{o.category ?? "—"}</td>
                   <td className="px-3 py-2">
-                    {!readOnly && onStatusChange ? (
-                      <Select value={o.status} onValueChange={(v) => onStatusChange(o.id, v)}>
-                        <SelectTrigger className="h-8 w-40 text-xs"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                          {!STATUSES.includes(o.status as typeof STATUSES[number]) && (
-                            <SelectItem value={o.status}>{o.status}</SelectItem>
-                          )}
-                        </SelectContent>
-                      </Select>
-                    ) : o.status}
+                    {(() => {
+                      const color = statusVar[o.status] ?? "var(--muted-foreground)";
+                      const style = {
+                        background: `color-mix(in oklch, ${color} 14%, transparent)`,
+                        borderColor: `color-mix(in oklch, ${color} 45%, transparent)`,
+                        color: `color-mix(in oklch, ${color} 85%, var(--foreground))`,
+                      } as React.CSSProperties;
+                      if (!readOnly && onStatusChange) {
+                        return (
+                          <Select value={o.status} onValueChange={(v) => onStatusChange(o.id, v)}>
+                            <SelectTrigger className="h-8 w-40 text-xs font-medium" style={style}><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                              {!STATUSES.includes(o.status as typeof STATUSES[number]) && (
+                                <SelectItem value={o.status}>{o.status}</SelectItem>
+                              )}
+                            </SelectContent>
+                          </Select>
+                        );
+                      }
+                      return (
+                        <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium" style={style}>
+                          <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
+                          {o.status}
+                        </span>
+                      );
+                    })()}
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">{o.source ?? "—"}</td>
                   <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{format(new Date(o.created_at), "MMM d, yyyy")}</td>
