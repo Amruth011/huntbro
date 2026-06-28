@@ -27,6 +27,7 @@ type Props = {
   isLoading?: boolean;
   error?: unknown;
   readOnly?: boolean;
+  showCharts?: boolean;
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
   onStatusChange?: (id: string, status: string) => void;
@@ -35,7 +36,7 @@ type Props = {
 type SortKey = "title" | "category" | "status" | "source" | "created_at";
 
 export function OpportunityDashboard({
-  opportunities, isLoading, error, readOnly, onEdit, onDelete, onStatusChange,
+  opportunities, isLoading, error, readOnly, showCharts = false, onEdit, onDelete, onStatusChange,
 }: Props) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -122,6 +123,7 @@ export function OpportunityDashboard({
       </div>
 
       {/* Charts */}
+      {showCharts && (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-4">
           <h3 className="mb-3 text-sm font-medium">Opportunities by status</h3>
@@ -152,6 +154,7 @@ export function OpportunityDashboard({
           </div>
         </Card>
       </div>
+      )}
 
       {/* Filters + actions */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
