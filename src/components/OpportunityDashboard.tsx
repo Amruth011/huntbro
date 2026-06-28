@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { format, startOfWeek, differenceInDays } from "date-fns";
-import { STATUSES } from "@/lib/jobs-shared";
+import { STATUSES, statusVar } from "@/lib/jobs-shared";
 
 export type Opportunity = {
   id: string;
