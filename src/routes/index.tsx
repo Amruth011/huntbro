@@ -153,9 +153,7 @@ function Landing() {
           )}
         >
           <div className="flex items-center gap-2">
-            <div className="grid h-8 w-8 place-items-center rounded-lg bg-foreground text-background">
-              <Target className="h-4 w-4" />
-            </div>
+            <Logo className="h-8 w-8 rounded-lg" />
             <span className="text-lg font-semibold tracking-tight">Huntbro</span>
           </div>
           <nav aria-label="Primary" className="hidden gap-7 text-sm text-muted-foreground md:flex">
