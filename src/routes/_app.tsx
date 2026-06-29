@@ -89,7 +89,7 @@ function AppLayout() {
     <div className="min-h-screen app-aurora">
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border/60 glass-strong md:flex">
         <div className="flex h-16 items-center gap-2 border-b border-border/60 px-5">
-          <Logo className="h-8 w-8 rounded-lg" />
+          <Logo className="h-[34px] w-[34px] rounded-lg" />
           <span className="text-base font-semibold tracking-tight">Huntbro</span>
         </div>
         <nav className="flex-1 space-y-1 p-3">
@@ -123,7 +123,7 @@ function AppLayout() {
       {/* Mobile top bar */}
       <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border/60 glass px-4 md:hidden">
         <Link to="/dashboard" className="flex items-center gap-2">
-          <Logo className="h-7 w-7 rounded-lg" />
+          <Logo className="h-[29px] w-[29px] rounded-lg" />
           <span className="font-semibold tracking-tight">Huntbro</span>
         </Link>
         <Button variant="ghost" size="sm" onClick={() => signOut().then(() => navigate({ to: "/" }))}>

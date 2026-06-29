@@ -93,7 +93,7 @@ function AuthPage() {
     >
       <div className="w-full max-w-sm">
         <Link to="/" className="mb-8 flex items-center justify-center gap-2">
-          <Logo className="h-9 w-9 rounded-lg" />
+          <Logo className="h-[38px] w-[38px] rounded-lg" />
           <span className="text-xl font-bold tracking-tight">Huntbro</span>
         </Link>
 

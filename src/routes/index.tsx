@@ -153,7 +153,7 @@ function Landing() {
           )}
         >
           <div className="flex items-center gap-2">
-            <Logo className="h-8 w-8 rounded-lg" />
+            <Logo className="h-[34px] w-[34px] rounded-lg" />
             <span className="text-lg font-semibold tracking-tight">Huntbro</span>
           </div>
           <nav aria-label="Primary" className="hidden gap-7 text-sm text-muted-foreground md:flex">
@@ -360,7 +360,7 @@ function Landing() {
       <footer className="mx-auto max-w-6xl px-6 pb-10 pt-6">
         <div className="flex flex-col items-center justify-between gap-4 px-2 py-5 text-sm text-muted-foreground md:flex-row">
           <div className="flex items-center gap-2">
-            <Logo className="h-6 w-6 rounded-md" />
+            <Logo className="h-[25px] w-[25px] rounded-md" />
             <span className="font-medium text-foreground">Huntbro</span>
             <span>· © {new Date().getFullYear()}</span>
           </div>
