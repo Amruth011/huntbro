@@ -14,7 +14,8 @@ import { STATUSES, statusVar } from "@/lib/jobs-shared";
 
 export type Opportunity = {
   id: string;
-  title: string;
+  role: string;
+  company: string;
   url: string | null;
   source: string | null;
   status: string;
