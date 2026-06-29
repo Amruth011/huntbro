@@ -123,9 +123,7 @@ function AppLayout() {
       {/* Mobile top bar */}
       <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border/60 glass px-4 md:hidden">
         <Link to="/dashboard" className="flex items-center gap-2">
-          <div className="grid h-7 w-7 place-items-center rounded-lg bg-foreground text-background">
-            <Target className="h-3.5 w-3.5" />
-          </div>
+          <Logo className="h-7 w-7 rounded-lg" />
           <span className="font-semibold tracking-tight">Huntbro</span>
         </Link>
         <Button variant="ghost" size="sm" onClick={() => signOut().then(() => navigate({ to: "/" }))}>
