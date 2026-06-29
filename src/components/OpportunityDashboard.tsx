@@ -34,7 +34,7 @@ type Props = {
   onStatusChange?: (id: string, status: string) => void;
 };
 
-type SortKey = "title" | "category" | "status" | "source" | "created_at";
+type SortKey = "role" | "company" | "category" | "status" | "source" | "created_at";
 
 export function OpportunityDashboard({
   opportunities, isLoading, error, readOnly, showCharts = false, onEdit, onDelete, onStatusChange,
@@ -65,7 +65,7 @@ export function OpportunityDashboard({
       if (statusFilter !== "all" && o.status !== statusFilter) return false;
       if (categoryFilter !== "all" && (o.category ?? "") !== categoryFilter) return false;
       if (sourceFilter !== "all" && (o.source ?? "") !== sourceFilter) return false;
-      if (q && !o.title.toLowerCase().includes(q)) return false;
+      if (q && !o.role.toLowerCase().includes(q) && !o.company.toLowerCase().includes(q)) return false;
       return true;
     });
     out.sort((a, b) => {
@@ -165,7 +165,7 @@ export function OpportunityDashboard({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by title…"
+              placeholder="Search by role or company…"
               className="pl-8"
             />
           </div>
@@ -199,7 +199,8 @@ export function OpportunityDashboard({
           <table className="w-full text-sm">
             <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
               <tr>
-                <Th onClick={() => toggleSort("title")} active={sortKey === "title"} dir={sortDir}>Title</Th>
+                <Th onClick={() => toggleSort("role")} active={sortKey === "role"} dir={sortDir}>Role</Th>
+                <Th onClick={() => toggleSort("company")} active={sortKey === "company"} dir={sortDir}>Company</Th>
                 <Th onClick={() => toggleSort("category")} active={sortKey === "category"} dir={sortDir}>Category</Th>
                 <Th onClick={() => toggleSort("status")} active={sortKey === "status"} dir={sortDir}>Status</Th>
                 <Th onClick={() => toggleSort("source")} active={sortKey === "source"} dir={sortDir}>Source</Th>
@@ -215,7 +216,8 @@ export function OpportunityDashboard({
                 <tr><td colSpan={readOnly ? 6 : 7} className="px-3 py-8 text-center text-muted-foreground">No opportunities match your filters.</td></tr>
               ) : filtered.map((o) => (
                 <tr key={o.id} className="border-t hover:bg-muted/20">
-                  <td className="px-3 py-2 font-medium">{o.title}</td>
+                  <td className="px-3 py-2 font-medium">{o.role}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{o.company}</td>
                   <td className="px-3 py-2 text-muted-foreground">{o.category ?? "—"}</td>
                   <td className="px-3 py-2">
                     {(() => {
