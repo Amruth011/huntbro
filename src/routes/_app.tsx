@@ -2,8 +2,9 @@ import { createFileRoute, Outlet, Link, useNavigate, useLocation } from "@tansta
 import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
-import { Target, LayoutDashboard, PlusCircle, BarChart3, FileText, Bookmark, LogOut, Building2, Send, MessageSquareText } from "lucide-react";
+import { LayoutDashboard, PlusCircle, BarChart3, FileText, Bookmark, LogOut, Building2, Send, MessageSquareText } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Logo } from "@/components/Logo";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -88,9 +89,7 @@ function AppLayout() {
     <div className="min-h-screen app-aurora">
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border/60 glass-strong md:flex">
         <div className="flex h-16 items-center gap-2 border-b border-border/60 px-5">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-foreground text-background">
-            <Target className="h-4 w-4" />
-          </div>
+          <Logo className="h-8 w-8 rounded-lg" />
           <span className="text-base font-semibold tracking-tight">Huntbro</span>
         </div>
         <nav className="flex-1 space-y-1 p-3">
@@ -124,9 +123,7 @@ function AppLayout() {
       {/* Mobile top bar */}
       <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border/60 glass px-4 md:hidden">
         <Link to="/dashboard" className="flex items-center gap-2">
-          <div className="grid h-7 w-7 place-items-center rounded-lg bg-foreground text-background">
-            <Target className="h-3.5 w-3.5" />
-          </div>
+          <Logo className="h-7 w-7 rounded-lg" />
           <span className="font-semibold tracking-tight">Huntbro</span>
         </Link>
         <Button variant="ghost" size="sm" onClick={() => signOut().then(() => navigate({ to: "/" }))}>
