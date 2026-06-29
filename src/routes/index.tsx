@@ -360,9 +360,7 @@ function Landing() {
       <footer className="mx-auto max-w-6xl px-6 pb-10 pt-6">
         <div className="flex flex-col items-center justify-between gap-4 px-2 py-5 text-sm text-muted-foreground md:flex-row">
           <div className="flex items-center gap-2">
-            <div className="grid h-6 w-6 place-items-center rounded-md bg-foreground text-background">
-              <Target className="h-3 w-3" />
-            </div>
+            <Logo className="h-6 w-6 rounded-md" />
             <span className="font-medium text-foreground">Huntbro</span>
             <span>· © {new Date().getFullYear()}</span>
           </div>
