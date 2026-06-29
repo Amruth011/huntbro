@@ -94,10 +94,10 @@ function HeroQuote() {
 
 
 function jobToOpportunity(j: Job): Opportunity {
-  const title = j.company ? `${j.role} @ ${j.company}` : j.role;
   return {
     id: j.id,
-    title,
+    role: j.role,
+    company: j.company,
     url: j.url,
     source: j.source,
     status: j.status,
