@@ -7,7 +7,6 @@ import {
   Briefcase,
   LineChart,
   Sparkles,
-  Target,
   ArrowRight,
   Clock,
   Kanban,
@@ -20,6 +19,7 @@ import {
   Zap,
   Check,
 } from "lucide-react";
+import { Logo } from "@/components/Logo";
 
 const SITE_URL = "https://huntbro.lovable.app";
 
