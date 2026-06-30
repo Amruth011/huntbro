@@ -53,14 +53,15 @@ function Analytics() {
   // Funnel: count jobs that REACHED each stage (cumulative pipeline)
   const stageRank = (s: string) => {
     if (s === "Offer") return 4;
-    if (s === "Final Round" || s === "Rejected — Final") return 4;
-    if (isInterviewStage(s) || s === "Rejected — R1" || s === "Rejected — R2") return 3;
+    if (s === "Final Round" || isInterviewStage(s) || s === "Rejected — R1" || s === "Rejected — R2" || s === "Rejected — Final") return 3;
     if (s === "Screening" || s === "Rejected — Screening") return 2;
     return 1;
   };
   const funnelData = useMemo(() => FUNNEL_ORDER.map((stage, i) => {
     const required = i + 1;
-    const value = jobs.filter((j) => stageRank(j.status) >= required).length;
+    const value = stage === "Offer"
+      ? jobs.filter((j) => j.status === "Offer").length
+      : jobs.filter((j) => stageRank(j.status) >= required).length;
     return { name: stage, value, fill: `var(--chart-${i + 1})` };
   }), [jobs]);
 
