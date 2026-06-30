@@ -146,14 +146,45 @@ function DashboardRoute() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("resumes")
-        .select("id,name")
+        .select("id,name,file_path,link_url")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as { id: string; name: string }[];
+      return data as { id: string; name: string; file_path: string | null; link_url: string | null }[];
     },
   });
 
-  const opportunities = useMemo(() => jobs.map(jobToOpportunity), [jobs]);
+  const resumeMap = useMemo(() => {
+    const m = new Map<string, { id: string; name: string; file_path: string | null; link_url: string | null }>();
+    for (const r of resumes) m.set(r.id, r);
+    return m;
+  }, [resumes]);
+
+  const opportunities = useMemo(
+    () => jobs.map((j) => {
+      const o = jobToOpportunity(j);
+      if (j.resume_id) {
+        const r = resumeMap.get(j.resume_id);
+        o.resume_id = j.resume_id;
+        o.resume_name = r?.name ?? "Resume";
+      }
+      return o;
+    }),
+    [jobs, resumeMap],
+  );
+
+  const openResume = async (resumeId: string) => {
+    const r = resumeMap.get(resumeId);
+    if (!r) { toast.error("Resume not found"); return; }
+    if (r.link_url) { window.open(r.link_url, "_blank"); return; }
+    if (r.file_path) {
+      const { data, error } = await supabase.storage.from("resumes").createSignedUrl(r.file_path, 60);
+      if (error) { toast.error(error.message); return; }
+      window.open(data.signedUrl, "_blank");
+      return;
+    }
+    navigate({ to: "/resumes" });
+  };
+
 
   // Quick-add via link/paste
   const [quickInput, setQuickInput] = useState("");
