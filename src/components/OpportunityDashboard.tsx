@@ -81,7 +81,7 @@ export function OpportunityDashboard({
       return sortDir === "asc" ? cmp : -cmp;
     });
     return out;
-  }, [opportunities, search, statusFilter, categoryFilter, sortKey, sortDir]);
+  }, [opportunities, search, statusFilter, categoryFilter, sourceFilter, sortKey, sortDir]);
 
   const now = new Date();
   const total = opportunities.length;
