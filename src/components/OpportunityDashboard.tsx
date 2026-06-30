@@ -21,6 +21,8 @@ export type Opportunity = {
   status: string;
   category: string | null;
   created_at: string;
+  resume_id?: string | null;
+  resume_name?: string | null;
 };
 
 type Props = {
@@ -32,7 +34,10 @@ type Props = {
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
   onStatusChange?: (id: string, status: string) => void;
+  onOpenResume?: (resumeId: string) => void;
+  viewSwitcher?: React.ReactNode;
 };
+
 
 type SortKey = "role" | "company" | "category" | "status" | "source" | "created_at";
 
