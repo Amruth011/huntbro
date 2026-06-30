@@ -21,6 +21,8 @@ export type Opportunity = {
   status: string;
   category: string | null;
   created_at: string;
+  resume_id?: string | null;
+  resume_name?: string | null;
 };
 
 type Props = {
@@ -32,13 +34,17 @@ type Props = {
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
   onStatusChange?: (id: string, status: string) => void;
+  onOpenResume?: (resumeId: string) => void;
+  viewSwitcher?: React.ReactNode;
 };
+
 
 type SortKey = "role" | "company" | "category" | "status" | "source" | "created_at";
 
 export function OpportunityDashboard({
-  opportunities, isLoading, error, readOnly, showCharts = false, onEdit, onDelete, onStatusChange,
+  opportunities, isLoading, error, readOnly, showCharts = false, onEdit, onDelete, onStatusChange, onOpenResume, viewSwitcher,
 }: Props) {
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -75,7 +81,7 @@ export function OpportunityDashboard({
       return sortDir === "asc" ? cmp : -cmp;
     });
     return out;
-  }, [opportunities, search, statusFilter, categoryFilter, sortKey, sortDir]);
+  }, [opportunities, search, statusFilter, categoryFilter, sourceFilter, sortKey, sortDir]);
 
   const now = new Date();
   const total = opportunities.length;
@@ -193,6 +199,9 @@ export function OpportunityDashboard({
         </div>
       </div>
 
+      {/* View switcher slot (Table / Kanban / Combine) */}
+      {viewSwitcher && <div>{viewSwitcher}</div>}
+
       {/* Table */}
       <Card className="overflow-hidden">
         <div className="overflow-x-auto">
@@ -204,6 +213,7 @@ export function OpportunityDashboard({
                 <Th onClick={() => toggleSort("category")} active={sortKey === "category"} dir={sortDir}>Category</Th>
                 <Th onClick={() => toggleSort("status")} active={sortKey === "status"} dir={sortDir}>Status</Th>
                 <Th onClick={() => toggleSort("source")} active={sortKey === "source"} dir={sortDir}>Source</Th>
+                <th className="px-3 py-2">Resume</th>
                 <Th onClick={() => toggleSort("created_at")} active={sortKey === "created_at"} dir={sortDir}>Created</Th>
                 <th className="px-3 py-2 text-right">Link</th>
                 {!readOnly && <th className="px-3 py-2 text-right">Actions</th>}
@@ -211,9 +221,9 @@ export function OpportunityDashboard({
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={readOnly ? 7 : 8} className="px-3 py-8 text-center text-muted-foreground">Loading…</td></tr>
+                <tr><td colSpan={readOnly ? 8 : 9} className="px-3 py-8 text-center text-muted-foreground">Loading…</td></tr>
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={readOnly ? 7 : 8} className="px-3 py-8 text-center text-muted-foreground">No opportunities match your filters.</td></tr>
+                <tr><td colSpan={readOnly ? 8 : 9} className="px-3 py-8 text-center text-muted-foreground">No opportunities match your filters.</td></tr>
               ) : filtered.map((o) => (
                 <tr key={o.id} className="border-t hover:bg-muted/20">
                   <td className="px-3 py-2 font-medium">{o.role}</td>
@@ -249,6 +259,24 @@ export function OpportunityDashboard({
                     })()}
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">{o.source ?? "—"}</td>
+                  <td className="px-3 py-2">
+                    {o.resume_id && o.resume_name ? (
+                      onOpenResume ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenResume(o.resume_id!)}
+                          className="inline-flex max-w-[180px] items-center gap-1 truncate text-primary hover:underline"
+                          title={o.resume_name}
+                        >
+                          <span className="truncate">{o.resume_name}</span>
+                        </button>
+                      ) : (
+                        <span className="truncate text-muted-foreground" title={o.resume_name}>{o.resume_name}</span>
+                      )
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{format(new Date(o.created_at), "MMM d, yyyy")}</td>
                   <td className="px-3 py-2 text-right">
                     {o.url ? (
@@ -279,6 +307,7 @@ export function OpportunityDashboard({
           </table>
         </div>
       </Card>
+
     </div>
   );
 }

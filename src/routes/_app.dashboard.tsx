@@ -146,14 +146,45 @@ function DashboardRoute() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("resumes")
-        .select("id,name")
+        .select("id,name,file_path,link_url")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as { id: string; name: string }[];
+      return data as { id: string; name: string; file_path: string | null; link_url: string | null }[];
     },
   });
 
-  const opportunities = useMemo(() => jobs.map(jobToOpportunity), [jobs]);
+  const resumeMap = useMemo(() => {
+    const m = new Map<string, { id: string; name: string; file_path: string | null; link_url: string | null }>();
+    for (const r of resumes) m.set(r.id, r);
+    return m;
+  }, [resumes]);
+
+  const opportunities = useMemo(
+    () => jobs.map((j) => {
+      const o = jobToOpportunity(j);
+      if (j.resume_id) {
+        const r = resumeMap.get(j.resume_id);
+        o.resume_id = j.resume_id;
+        o.resume_name = r?.name ?? "Resume";
+      }
+      return o;
+    }),
+    [jobs, resumeMap],
+  );
+
+  const openResume = async (resumeId: string) => {
+    const r = resumeMap.get(resumeId);
+    if (!r) { toast.error("Resume not found"); return; }
+    if (r.link_url) { window.open(r.link_url, "_blank"); return; }
+    if (r.file_path) {
+      const { data, error } = await supabase.storage.from("resumes").createSignedUrl(r.file_path, 60);
+      if (error) { toast.error(error.message); return; }
+      window.open(data.signedUrl, "_blank");
+      return;
+    }
+    navigate({ to: "/resumes" });
+  };
+
 
   // Quick-add via link/paste
   const [quickInput, setQuickInput] = useState("");
@@ -348,59 +379,73 @@ function DashboardRoute() {
       </section>
 
       <Tabs defaultValue="table" className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <TabsList>
-            <TabsTrigger value="table">Table</TabsTrigger>
-            <TabsTrigger value="kanban">Kanban</TabsTrigger>
-            <TabsTrigger value="combine">Combine</TabsTrigger>
-          </TabsList>
+        <div className="flex items-center justify-end">
           <span className="text-xs text-muted-foreground">{jobs.length} total</span>
         </div>
 
-        <TabsContent value="table" className="space-y-3">
-          <OpportunityDashboard
-            opportunities={opportunities}
-            isLoading={isLoading}
-            error={error}
-            onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
-            onDelete={(id) => {
-              if (confirm("Delete this opportunity?")) deleteMutation.mutate(id);
-            }}
-            onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
-          />
-        </TabsContent>
+        {(() => {
+          const switcher = (
+            <TabsList>
+              <TabsTrigger value="table">Table</TabsTrigger>
+              <TabsTrigger value="kanban">Kanban</TabsTrigger>
+              <TabsTrigger value="combine">Combine</TabsTrigger>
+            </TabsList>
+          );
+          return (
+            <>
+              <TabsContent value="table" className="space-y-3">
+                <OpportunityDashboard
+                  opportunities={opportunities}
+                  isLoading={isLoading}
+                  error={error}
+                  onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
+                  onDelete={(id) => {
+                    if (confirm("Delete this opportunity?")) deleteMutation.mutate(id);
+                  }}
+                  onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                  onOpenResume={openResume}
+                  viewSwitcher={switcher}
+                />
+              </TabsContent>
 
-        <TabsContent value="kanban" className="space-y-3">
-          <p className="text-xs text-muted-foreground">Drag a card across columns to update its status.</p>
-          <KanbanBoard
-            jobs={jobs}
-            onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
-          />
-        </TabsContent>
+              <TabsContent value="kanban" className="space-y-3">
+                {switcher}
+                <p className="text-xs text-muted-foreground">Drag a card across columns to update its status.</p>
+                <KanbanBoard
+                  jobs={jobs}
+                  onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                />
+              </TabsContent>
 
-        <TabsContent value="combine" className="space-y-6">
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">Kanban board</h2>
-            <KanbanBoard
-              jobs={jobs}
-              onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
-            />
-          </section>
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold">All opportunities</h2>
-            <OpportunityDashboard
-              opportunities={opportunities}
-              isLoading={isLoading}
-              error={error}
-              onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
-              onDelete={(id) => {
-                if (confirm("Delete this opportunity?")) deleteMutation.mutate(id);
-              }}
-              onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
-            />
-          </section>
-        </TabsContent>
+              <TabsContent value="combine" className="space-y-6">
+                <section className="space-y-3">
+                  {switcher}
+                  <h2 className="text-lg font-semibold">Kanban board</h2>
+                  <KanbanBoard
+                    jobs={jobs}
+                    onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                  />
+                </section>
+                <section className="space-y-3">
+                  <h2 className="text-lg font-semibold">All opportunities</h2>
+                  <OpportunityDashboard
+                    opportunities={opportunities}
+                    isLoading={isLoading}
+                    error={error}
+                    onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
+                    onDelete={(id) => {
+                      if (confirm("Delete this opportunity?")) deleteMutation.mutate(id);
+                    }}
+                    onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                    onOpenResume={openResume}
+                  />
+                </section>
+              </TabsContent>
+            </>
+          );
+        })()}
       </Tabs>
+
 
 
 
