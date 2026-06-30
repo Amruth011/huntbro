@@ -42,8 +42,9 @@ type Props = {
 type SortKey = "role" | "company" | "category" | "status" | "source" | "created_at";
 
 export function OpportunityDashboard({
-  opportunities, isLoading, error, readOnly, showCharts = false, onEdit, onDelete, onStatusChange,
+  opportunities, isLoading, error, readOnly, showCharts = false, onEdit, onDelete, onStatusChange, onOpenResume, viewSwitcher,
 }: Props) {
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
