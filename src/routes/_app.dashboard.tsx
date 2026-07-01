@@ -344,9 +344,12 @@ function DashboardRoute() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">Track every opportunity in one place.</p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Dashboard</h1>
+          <p className="text-sm text-muted-foreground">Track every opportunity in one place.</p>
+        </div>
+        <GmailSyncButton />
       </header>
 
       <HeroQuote />
