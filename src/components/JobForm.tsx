@@ -381,6 +381,29 @@ export function JobForm({
         </Field>
         <Field label="Resume version used">
           <div className="space-y-1.5">
+            {topSuggestion && topSuggestionOption && !suggestionAlreadyPicked && (
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs">
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                <span className="text-foreground">
+                  Suggested: <b>{displayDocName(topSuggestionOption)}</b> · {topSuggestion.match}% JD match
+                  {topSuggestion.responseRate > 0 && (
+                    <> · {Math.round(topSuggestion.responseRate * 100)}% past response</>
+                  )}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  className="h-6 px-2 text-xs ml-auto"
+                  onClick={() => {
+                    set("resume_id", topSuggestion.resumeId);
+                    set("resume_version", displayDocName(topSuggestionOption));
+                  }}
+                >
+                  Use
+                </Button>
+              </div>
+            )}
             <Select
               value={selectedResumeValue}
               onValueChange={(v) => {
