@@ -91,7 +91,12 @@ export const syncGmail = createServerFn({ method: "POST" })
     if (!listRes.ok) {
       const body = await listRes.text();
       console.error("[gmail-list]", listRes.status, body);
-      return { ok: false as const, reason: "gmail_error" as const, status: listRes.status };
+      const scopeMissing = listRes.status === 403 && /SCOPE_INSUFFICIENT|insufficientPermissions/i.test(body);
+      return {
+        ok: false as const,
+        reason: (scopeMissing ? "scope_missing" : "gmail_error") as "scope_missing" | "gmail_error",
+        status: listRes.status,
+      };
     }
     const list = (await listRes.json()) as { messages?: { id: string }[] };
     const msgIds = (list.messages ?? []).map((m) => m.id);
