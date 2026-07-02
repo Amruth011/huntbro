@@ -176,6 +176,36 @@ export function JobForm({
         option.name === f.cover_letter_version || option.file_name === f.cover_letter_version,
     )?.id ||
     "_none";
+
+  const { data: pastJobs = [] } = useQuery({
+    queryKey: ["jobs-for-resume-suggest", user?.id],
+    enabled: !!user?.id,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("jobs")
+        .select("resume_id,status,jd_text,role,company")
+        .not("resume_id", "is", null)
+        .limit(500);
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  const suggestions = useMemo(
+    () =>
+      suggestResumes(
+        [f.jd_text, f.role, f.company].filter(Boolean).join(" "),
+        resumeOptions.filter((o) => !isSyntheticOption(o.id)),
+        pastJobs,
+      ),
+    [f.jd_text, f.role, f.company, resumeOptions, pastJobs],
+  );
+  const topSuggestion = suggestions[0];
+  const topSuggestionOption = topSuggestion
+    ? resumeOptions.find((o) => o.id === topSuggestion.resumeId)
+    : undefined;
+  const suggestionAlreadyPicked = topSuggestion && topSuggestion.resumeId === f.resume_id;
   const sourceSelectValue = !f.source
     ? "_none"
     : SOURCES.includes(f.source as (typeof SOURCES)[number])
