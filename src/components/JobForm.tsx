@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +15,8 @@ import { STATUSES, JOB_TYPES, SOURCES, CTC_PERIODS } from "@/lib/jobs-shared";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
-import { Upload, Loader2, Paperclip } from "lucide-react";
+import { Upload, Loader2, Paperclip, Sparkles } from "lucide-react";
+import { suggestResumes } from "@/lib/resume-suggest";
 
 export type JobFormData = {
   role: string;
@@ -175,6 +176,36 @@ export function JobForm({
         option.name === f.cover_letter_version || option.file_name === f.cover_letter_version,
     )?.id ||
     "_none";
+
+  const { data: pastJobs = [] } = useQuery({
+    queryKey: ["jobs-for-resume-suggest", user?.id],
+    enabled: !!user?.id,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("jobs")
+        .select("resume_id,status,jd_text,role,company")
+        .not("resume_id", "is", null)
+        .limit(500);
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  const suggestions = useMemo(
+    () =>
+      suggestResumes(
+        [f.jd_text, f.role, f.company].filter(Boolean).join(" "),
+        resumeOptions.filter((o) => !isSyntheticOption(o.id)),
+        pastJobs,
+      ),
+    [f.jd_text, f.role, f.company, resumeOptions, pastJobs],
+  );
+  const topSuggestion = suggestions[0];
+  const topSuggestionOption = topSuggestion
+    ? resumeOptions.find((o) => o.id === topSuggestion.resumeId)
+    : undefined;
+  const suggestionAlreadyPicked = topSuggestion && topSuggestion.resumeId === f.resume_id;
   const sourceSelectValue = !f.source
     ? "_none"
     : SOURCES.includes(f.source as (typeof SOURCES)[number])
@@ -350,6 +381,29 @@ export function JobForm({
         </Field>
         <Field label="Resume version used">
           <div className="space-y-1.5">
+            {topSuggestion && topSuggestionOption && !suggestionAlreadyPicked && (
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1.5 text-xs">
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                <span className="text-foreground">
+                  Suggested: <b>{displayDocName(topSuggestionOption)}</b> · {topSuggestion.match}% JD match
+                  {topSuggestion.responseRate > 0 && (
+                    <> · {Math.round(topSuggestion.responseRate * 100)}% past response</>
+                  )}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  className="h-6 px-2 text-xs ml-auto"
+                  onClick={() => {
+                    set("resume_id", topSuggestion.resumeId);
+                    set("resume_version", displayDocName(topSuggestionOption));
+                  }}
+                >
+                  Use
+                </Button>
+              </div>
+            )}
             <Select
               value={selectedResumeValue}
               onValueChange={(v) => {
