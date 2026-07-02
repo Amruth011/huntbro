@@ -74,7 +74,10 @@ export function GmailSyncButton() {
     mutationFn: async () => syncFn(),
     onSuccess: (r) => {
       if (!r.ok) {
-        toast.error(r.reason === "not_connected" ? "Connect Gmail first" : "Sync failed");
+        if (r.reason === "not_connected") toast.error("Connect Gmail first");
+        else if (r.reason === "scope_missing")
+          toast.error("Gmail read permission was not granted. Disconnect and reconnect, and keep the 'Read your email' box ticked.", { duration: 8000 });
+        else toast.error("Sync failed");
         return;
       }
       toast.success(r.created ? `Found ${r.created} new suggestion${r.created === 1 ? "" : "s"}` : "Inbox up to date");
