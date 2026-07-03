@@ -118,9 +118,8 @@ const COMPANY_TYPES = [
 ];
 const PRIORITIES = ["High", "Medium", "Low"];
 const STATUSES = ["To Contact", "Contacted", "Replied", "Interviewing", "Closed", "No Response"];
-import { BUILT_IN_TEMPLATES, CHANNELS, PURPOSES } from "@/lib/built-in-templates";
-
 const MAIL_STATUSES = ["Sent", "Replied", "Interview", "No reply", "Bounced"];
+
 
 
 const empty = (): Partial<Target> => ({
