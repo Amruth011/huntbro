@@ -8,12 +8,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { MessageSquareText, PlusCircle, Pencil, Trash2, Copy } from "lucide-react";
-import { useState } from "react";
+import { MessageSquareText, PlusCircle, Pencil, Trash2, Copy, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { BUILT_IN_TEMPLATES, CHANNELS, PURPOSES } from "@/lib/built-in-templates";
 
 export const Route = createFileRoute("/_app/templates")({
-  head: () => ({ meta: [{ title: "Message Templates — Huntbro" }, { name: "description", content: "Reusable cold email and LinkedIn templates." }] }),
+  head: () => ({ meta: [{ title: "Message Templates — Huntbro" }, { name: "description", content: "Reusable cold email, LinkedIn, Instagram and Twitter/X templates." }] }),
   component: TemplatesPage,
 });
 
@@ -28,12 +29,10 @@ type Template = {
   created_at: string;
 };
 
-const CHANNELS = ["Email", "LinkedIn", "Cold Gmail", "Twitter/X", "Other"];
-const PURPOSES = ["Job application", "Referral request", "Networking", "Hiring inquiry", "Follow-up", "Other"];
-
 const empty = (): Partial<Template> => ({
   name: "", channel: "Email", purpose: "Job application", subject: "", body: "",
 });
+
 
 function TemplatesPage() {
   const { user } = useAuth();
