@@ -119,6 +119,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           ],
         }),
       },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "Huntbro",
+          url: "https://huntbro.lovable.app",
+          description: "Job application tracker with per-job timeline, funnel analytics, resume performance, and salary benchmarking.",
+          inLanguage: "en",
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "Huntbro",
+          url: "https://huntbro.lovable.app",
+          logo: "https://huntbro.lovable.app/apple-touch-icon.png",
+        }),
+      },
     ],
   }),
   shellComponent: RootShell,
