@@ -8,12 +8,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { MessageSquareText, PlusCircle, Pencil, Trash2, Copy } from "lucide-react";
-import { useState } from "react";
+import { MessageSquareText, PlusCircle, Pencil, Trash2, Copy, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { BUILT_IN_TEMPLATES, CHANNELS, PURPOSES } from "@/lib/built-in-templates";
 
 export const Route = createFileRoute("/_app/templates")({
-  head: () => ({ meta: [{ title: "Message Templates — Huntbro" }, { name: "description", content: "Reusable cold email and LinkedIn templates." }] }),
+  head: () => ({ meta: [{ title: "Message Templates — Huntbro" }, { name: "description", content: "Reusable cold email, LinkedIn, Instagram and Twitter/X templates." }] }),
   component: TemplatesPage,
 });
 
@@ -28,12 +29,10 @@ type Template = {
   created_at: string;
 };
 
-const CHANNELS = ["Email", "LinkedIn", "Cold Gmail", "Twitter/X", "Other"];
-const PURPOSES = ["Job application", "Referral request", "Networking", "Hiring inquiry", "Follow-up", "Other"];
-
 const empty = (): Partial<Template> => ({
   name: "", channel: "Email", purpose: "Job application", subject: "", body: "",
 });
+
 
 function TemplatesPage() {
   const { user } = useAuth();
@@ -84,11 +83,21 @@ function TemplatesPage() {
 
   const openNew = () => { setEditing(empty()); setOpen(true); };
   const openEdit = (t: Template) => { setEditing(t); setOpen(true); };
-  const copy = async (t: Template) => {
+  const copy = async (t: { subject: string | null; body: string }) => {
     const text = (t.subject ? `Subject: ${t.subject}\n\n` : "") + t.body;
     await navigator.clipboard.writeText(text);
     toast.success("Copied to clipboard");
   };
+  const useBuiltIn = (t: (typeof BUILT_IN_TEMPLATES)[number]) => {
+    setEditing({ name: t.name, channel: t.channel, purpose: t.purpose, subject: t.subject ?? "", body: t.body });
+    setOpen(true);
+  };
+
+  const [channelFilter, setChannelFilter] = useState<string>("all");
+  const filteredBuiltIns = useMemo(
+    () => (channelFilter === "all" ? BUILT_IN_TEMPLATES : BUILT_IN_TEMPLATES.filter((t) => t.channel === channelFilter)),
+    [channelFilter],
+  );
 
   return (
     <div className="space-y-6 pb-20 md:pb-0">
@@ -98,20 +107,29 @@ function TemplatesPage() {
             <MessageSquareText className="h-6 w-6 text-primary" /> Message Templates
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Reusable cold emails, LinkedIn DMs, referral asks. Use <code className="rounded bg-muted px-1 py-0.5 text-xs">{"{company}"}</code>, <code className="rounded bg-muted px-1 py-0.5 text-xs">{"{name}"}</code>, <code className="rounded bg-muted px-1 py-0.5 text-xs">{"{role}"}</code> as placeholders.
+            Reusable cold emails, LinkedIn / Instagram / Twitter DMs, referral asks. Use <code className="rounded bg-muted px-1 py-0.5 text-xs">{"{company}"}</code>, <code className="rounded bg-muted px-1 py-0.5 text-xs">{"{name}"}</code>, <code className="rounded bg-muted px-1 py-0.5 text-xs">{"{role}"}</code> as placeholders.
           </p>
         </div>
         <Button onClick={openNew}><PlusCircle className="mr-1.5 h-4 w-4" /> New template</Button>
       </div>
 
-      {isLoading ? (
-        <Empty text="Loading…" />
-      ) : templates.length === 0 ? (
-        <Empty text="No templates yet. Create your first one." />
-      ) : (
+      {/* Built-in library */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            <Sparkles className="h-4 w-4" /> Built-in library · {BUILT_IN_TEMPLATES.length} templates
+          </h2>
+          <Select value={channelFilter} onValueChange={setChannelFilter}>
+            <SelectTrigger className="h-8 w-[180px] text-xs"><SelectValue placeholder="All channels" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All channels</SelectItem>
+              {CHANNELS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
         <div className="grid gap-3 md:grid-cols-2">
-          {templates.map((t) => (
-            <div key={t.id} className="rounded-xl border border-border bg-card p-4">
+          {filteredBuiltIns.map((t) => (
+            <div key={t.id} className="rounded-xl border border-dashed border-border bg-muted/20 p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="font-semibold">{t.name}</div>
@@ -119,16 +137,46 @@ function TemplatesPage() {
                 </div>
                 <div className="flex gap-1 shrink-0">
                   <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => copy(t)} title="Copy"><Copy className="h-3.5 w-3.5" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(t)} title="Edit"><Pencil className="h-3.5 w-3.5" /></Button>
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete template?")) del.mutate(t.id); }} title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
+                  <Button variant="outline" size="sm" className="h-8" onClick={() => useBuiltIn(t)} title="Save your own copy">Use</Button>
                 </div>
               </div>
               {t.subject && <div className="mt-3 text-sm"><span className="text-muted-foreground">Subject:</span> {t.subject}</div>}
-              <pre className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-xs text-foreground/90">{t.body}</pre>
+              <pre className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md bg-background/60 p-3 text-xs text-foreground/90">{t.body}</pre>
             </div>
           ))}
         </div>
-      )}
+      </section>
+
+      {/* User templates */}
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Your templates</h2>
+        {isLoading ? (
+          <Empty text="Loading…" />
+        ) : templates.length === 0 ? (
+          <Empty text="No templates yet. Use one from the library above or create your own." />
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {templates.map((t) => (
+              <div key={t.id} className="rounded-xl border border-border bg-card p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold">{t.name}</div>
+                    <div className="text-xs text-muted-foreground">{t.channel}{t.purpose ? ` · ${t.purpose}` : ""}</div>
+                  </div>
+                  <div className="flex gap-1 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => copy(t)} title="Copy"><Copy className="h-3.5 w-3.5" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(t)} title="Edit"><Pencil className="h-3.5 w-3.5" /></Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete template?")) del.mutate(t.id); }} title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
+                  </div>
+                </div>
+                {t.subject && <div className="mt-3 text-sm"><span className="text-muted-foreground">Subject:</span> {t.subject}</div>}
+                <pre className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-xs text-foreground/90">{t.body}</pre>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
 
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
