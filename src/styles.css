@@ -131,20 +131,21 @@
   }
 
   /* Global glassmorphism — any panel surface using bg-card / bg-background
-     becomes a frosted glass layer */
+     becomes a frosted glass layer. Kept opaque enough to always read as a
+     surface, never fully see-through. */
   [class~="bg-card"],
   [class*="bg-card/"],
   [class~="bg-background"],
   [class*="bg-background/"] {
     background: linear-gradient(
       135deg,
-      color-mix(in oklab, white 62%, transparent) 0%,
-      color-mix(in oklab, white 38%, transparent) 100%
+      color-mix(in oklab, white 88%, transparent) 0%,
+      color-mix(in oklab, white 74%, transparent) 100%
     ) !important;
     backdrop-filter: blur(24px) saturate(160%);
-    border-color: color-mix(in oklab, white 70%, transparent);
+    border-color: color-mix(in oklab, white 80%, transparent);
     box-shadow:
-      inset 0 1px 0 0 color-mix(in oklab, white 85%, transparent),
+      inset 0 1px 0 0 color-mix(in oklab, white 90%, transparent),
       inset 0 -1px 0 0 rgb(0 0 0 / 0.03),
       0 1px 2px rgb(0 0 0 / 0.04),
       0 10px 30px -12px rgb(0 0 0 / 0.12),
@@ -158,12 +159,13 @@
   button[class~="bg-background"],
   [role="combobox"][class~="bg-background"],
   [role="listbox"][class~="bg-background"] {
-    background: color-mix(in oklab, white 75%, transparent) !important;
+    background: color-mix(in oklab, white 92%, transparent) !important;
     backdrop-filter: blur(10px) saturate(160%);
     box-shadow:
-      inset 0 1px 0 0 color-mix(in oklab, white 80%, transparent),
+      inset 0 1px 0 0 color-mix(in oklab, white 90%, transparent),
       0 1px 2px rgb(0 0 0 / 0.04);
   }
+
 }
 
 @utility scrollbar-none {
