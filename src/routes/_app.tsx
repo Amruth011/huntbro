@@ -1,12 +1,26 @@
 import { createFileRoute, Outlet, Link, useNavigate, useLocation } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, PlusCircle, BarChart3, FileText, Bookmark, LogOut, Building2, Send, MessageSquareText } from "lucide-react";
+import {
+  LayoutDashboard,
+  PlusCircle,
+  BarChart3,
+  FileText,
+  Bookmark,
+  LogOut,
+  Building2,
+  Send,
+  MessageSquareText,
+  Menu,
+  MoreHorizontal,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/Logo";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -14,16 +28,48 @@ export const Route = createFileRoute("/_app")({
 
 type CountKey = "jobs" | "saved" | "outreach" | "cold" | "templates" | "resumes";
 
-const navItems = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, countKey: null as CountKey | null },
-  { to: "/jobs/new", label: "Add Job", icon: PlusCircle, countKey: "jobs" as CountKey },
-  { to: "/saved", label: "Saved", icon: Bookmark, countKey: "saved" as CountKey },
-  { to: "/outreach", label: "Outreach", icon: Building2, countKey: "outreach" as CountKey },
-  { to: "/cold", label: "Cold Mail", icon: Send, countKey: "cold" as CountKey },
-  { to: "/templates", label: "Templates", icon: MessageSquareText, countKey: "templates" as CountKey },
-  { to: "/analytics", label: "Analytics", icon: BarChart3, countKey: null as CountKey | null },
-  { to: "/resumes", label: "Resumes", icon: FileText, countKey: "resumes" as CountKey },
-] as const;
+type NavItem = {
+  to: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  countKey: CountKey | null;
+};
+
+const navGroups: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Pipeline",
+    items: [
+      { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, countKey: null },
+      { to: "/jobs/new", label: "Add job", icon: PlusCircle, countKey: "jobs" },
+      { to: "/saved", label: "Saved", icon: Bookmark, countKey: "saved" },
+    ],
+  },
+  {
+    label: "Outreach",
+    items: [
+      { to: "/outreach", label: "Targets", icon: Building2, countKey: "outreach" },
+      { to: "/cold", label: "Cold mail", icon: Send, countKey: "cold" },
+      { to: "/templates", label: "Templates", icon: MessageSquareText, countKey: "templates" },
+    ],
+  },
+  {
+    label: "Insights",
+    items: [
+      { to: "/analytics", label: "Analytics", icon: BarChart3, countKey: null },
+      { to: "/resumes", label: "Resumes", icon: FileText, countKey: "resumes" },
+    ],
+  },
+];
+
+const allItems: NavItem[] = navGroups.flatMap((g) => g.items);
+
+// Primary mobile bottom bar — 4 most-used + "More"
+const mobilePrimary: NavItem[] = [
+  allItems.find((i) => i.to === "/dashboard")!,
+  allItems.find((i) => i.to === "/jobs/new")!,
+  allItems.find((i) => i.to === "/outreach")!,
+  allItems.find((i) => i.to === "/cold")!,
+];
 
 function useNavCounts(enabled: boolean) {
   return useQuery({
@@ -41,28 +87,37 @@ function useNavCounts(enabled: boolean) {
       };
       const entries = await Promise.all(
         (Object.entries(tables) as [CountKey, string][]).map(async ([k, t]) => {
-          const { count } = await supabase.from(t as any).select("*", { count: "exact", head: true });
+          const { count } = await supabase
+            .from(t as any)
+            .select("*", { count: "exact", head: true });
           return [k, count ?? 0] as const;
-        })
+        }),
       );
       return Object.fromEntries(entries) as Record<CountKey, number>;
     },
   });
 }
 
-function fmtCount(n: number) {
-  if (n > 99) return "99+";
-  return String(n);
-}
+const fmtCount = (n: number) => (n > 99 ? "99+" : String(n));
 
-function CountBadge({ n, className }: { n: number; className?: string }) {
+function CountBadge({
+  n,
+  active,
+  className,
+}: {
+  n: number;
+  active?: boolean;
+  className?: string;
+}) {
   if (!n) return null;
   return (
     <span
       className={cn(
         "inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums",
-        "bg-foreground text-background",
-        className
+        active
+          ? "bg-primary-foreground/20 text-primary-foreground"
+          : "bg-foreground/10 text-foreground/80",
+        className,
       )}
     >
       {fmtCount(n)}
@@ -70,100 +125,211 @@ function CountBadge({ n, className }: { n: number; className?: string }) {
   );
 }
 
+function initials(email?: string | null) {
+  if (!email) return "?";
+  const base = email.split("@")[0] ?? "";
+  return base.slice(0, 2).toUpperCase();
+}
+
+function NavList({
+  counts,
+  currentPath,
+  onNavigate,
+}: {
+  counts?: Record<CountKey, number>;
+  currentPath: string;
+  onNavigate?: () => void;
+}) {
+  return (
+    <nav className="flex-1 space-y-5 overflow-y-auto p-3">
+      {navGroups.map((group) => (
+        <div key={group.label} className="space-y-1">
+          <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+            {group.label}
+          </div>
+          {group.items.map((item) => {
+            const active =
+              currentPath === item.to ||
+              (item.to === "/dashboard" && currentPath === "/");
+            const n = item.countKey ? counts?.[item.countKey] ?? 0 : 0;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={onNavigate}
+                className={cn(
+                  "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all",
+                  active
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+                )}
+              >
+                <item.icon
+                  className={cn(
+                    "h-4 w-4 shrink-0 transition-transform",
+                    !active && "group-hover:scale-105",
+                  )}
+                />
+                <span className="flex-1 truncate">{item.label}</span>
+                {item.countKey ? <CountBadge n={n} active={active} /> : null}
+              </Link>
+            );
+          })}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function UserFooter({
+  email,
+  onSignOut,
+}: {
+  email: string | null | undefined;
+  onSignOut: () => void;
+}) {
+  return (
+    <div className="border-t border-border/60 p-3">
+      <div className="mb-2 flex items-center gap-2.5 px-2 py-1.5">
+        <Avatar className="h-8 w-8">
+          <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
+            {initials(email)}
+          </AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-xs font-medium">{email}</div>
+          <div className="text-[10px] text-muted-foreground">Signed in</div>
+        </div>
+      </div>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="w-full justify-start text-muted-foreground hover:text-foreground"
+        onClick={onSignOut}
+      >
+        <LogOut className="mr-2 h-4 w-4" /> Sign out
+      </Button>
+    </div>
+  );
+}
+
 function AppLayout() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
   }, [user, loading, navigate]);
 
+  // Close the mobile sheet whenever the route changes
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
+
   const { data: counts } = useNavCounts(!!user);
 
   if (loading || !user) {
-    return <div className="grid min-h-screen place-items-center text-muted-foreground">Loading…</div>;
+    return (
+      <div className="grid min-h-screen place-items-center text-muted-foreground">
+        Loading…
+      </div>
+    );
   }
+
+  const handleSignOut = () => signOut().then(() => navigate({ to: "/" }));
 
   return (
     <div className="min-h-screen app-aurora">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border/60 glass-strong md:flex">
-        <div className="flex h-16 items-center gap-2 border-b border-border/60 px-5">
-          <Logo className="h-[34px] w-[34px] rounded-lg" />
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-border/60 glass-strong md:flex">
+        <div className="flex h-16 items-center gap-2.5 border-b border-border/60 px-5">
+          <Logo className="h-[32px] w-[32px] rounded-lg" />
           <span className="text-base font-semibold tracking-tight">Huntbro</span>
         </div>
-        <nav className="flex-1 space-y-1 p-3">
-          {navItems.map((item) => {
-            const active = location.pathname === item.to || (item.to === "/dashboard" && location.pathname === "/");
-            const n = item.countKey ? counts?.[item.countKey] ?? 0 : 0;
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-                  active ? "bg-foreground/10 text-foreground font-medium" : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
-                )}
-              >
-                <item.icon className="h-4 w-4" />
-                <span className="flex-1">{item.label}</span>
-                {item.countKey ? <CountBadge n={n} /> : null}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="border-t border-border/60 p-3">
-          <div className="mb-2 truncate px-3 text-xs text-muted-foreground">{user.email}</div>
-          <Button variant="ghost" size="sm" className="w-full justify-start" onClick={() => signOut().then(() => navigate({ to: "/" }))}>
-            <LogOut className="mr-2 h-4 w-4" /> Sign out
-          </Button>
-        </div>
+        <NavList counts={counts} currentPath={location.pathname} />
+        <UserFooter email={user.email} onSignOut={handleSignOut} />
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border/60 glass px-4 md:hidden">
-        <Link to="/dashboard" className="flex items-center gap-2">
-          <Logo className="h-[29px] w-[29px] rounded-lg" />
-          <span className="font-semibold tracking-tight">Huntbro</span>
-        </Link>
-        <Button variant="ghost" size="sm" onClick={() => signOut().then(() => navigate({ to: "/" }))}>
-          <LogOut className="h-4 w-4" />
-        </Button>
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-border/60 glass px-3 md:hidden">
+        <div className="flex items-center gap-2">
+          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Open menu">
+                <Menu className="h-5 w-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 p-0 flex flex-col">
+              <SheetTitle className="sr-only">Navigation</SheetTitle>
+              <div className="flex h-16 items-center gap-2.5 border-b border-border/60 px-5">
+                <Logo className="h-[32px] w-[32px] rounded-lg" />
+                <span className="text-base font-semibold tracking-tight">Huntbro</span>
+              </div>
+              <NavList
+                counts={counts}
+                currentPath={location.pathname}
+                onNavigate={() => setMobileOpen(false)}
+              />
+              <UserFooter email={user.email} onSignOut={handleSignOut} />
+            </SheetContent>
+          </Sheet>
+          <Link to="/dashboard" className="flex items-center gap-2">
+            <Logo className="h-[26px] w-[26px] rounded-lg" />
+            <span className="font-semibold tracking-tight">Huntbro</span>
+          </Link>
+        </div>
+        <Avatar className="h-8 w-8">
+          <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
+            {initials(user.email)}
+          </AvatarFallback>
+        </Avatar>
       </header>
 
-
-      <main className="md:pl-60">
-        <div className="mx-auto max-w-6xl p-6 md:p-10">
+      <main className="md:pl-64">
+        <div className="mx-auto max-w-6xl px-4 py-6 md:px-10 md:py-10">
           <Outlet />
         </div>
       </main>
 
-      {/* Mobile bottom nav — horizontally scrollable so all items fit comfortably */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-border/60 glass-strong md:hidden">
-        <div className="flex overflow-x-auto scrollbar-none">
-          {navItems.map((item) => {
-            const active = location.pathname === item.to || (item.to === "/dashboard" && location.pathname === "/");
+      {/* Mobile bottom nav — 4 primary + "More" opens sheet */}
+      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border/60 glass-strong pb-[env(safe-area-inset-bottom)] md:hidden">
+        <div className="grid grid-cols-5">
+          {mobilePrimary.map((item) => {
+            const active =
+              location.pathname === item.to ||
+              (item.to === "/dashboard" && location.pathname === "/");
             const n = item.countKey ? counts?.[item.countKey] ?? 0 : 0;
             return (
               <Link
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  "flex min-w-[72px] flex-1 flex-col items-center gap-1 px-2 py-2 text-[11px] font-medium transition-colors",
-                  active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                  "flex flex-col items-center justify-center gap-1 px-2 py-2 text-[10px] font-medium transition-colors",
+                  active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <div className="relative">
-                  <item.icon className="h-[18px] w-[18px]" />
+                  <item.icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.4 : 2} />
                   {item.countKey && n > 0 ? (
-                    <CountBadge n={n} className="absolute -right-2 -top-2 h-[14px] min-w-[14px] px-1 text-[9px]" />
+                    <span className="absolute -right-2 -top-1.5 inline-flex h-[14px] min-w-[14px] items-center justify-center rounded-full bg-foreground px-1 text-[9px] font-semibold leading-none text-background">
+                      {fmtCount(n)}
+                    </span>
                   ) : null}
                 </div>
                 <span className="truncate">{item.label}</span>
-
               </Link>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="flex flex-col items-center justify-center gap-1 px-2 py-2 text-[10px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <MoreHorizontal className="h-[19px] w-[19px]" />
+            <span>More</span>
+          </button>
         </div>
       </nav>
     </div>
