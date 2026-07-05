@@ -14,6 +14,7 @@ import {
   MessageSquareText,
   Menu,
   MoreHorizontal,
+  Search,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/Logo";
@@ -21,6 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { CommandPalette } from "@/components/CommandPalette";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
