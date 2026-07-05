@@ -263,6 +263,18 @@ function AppLayout() {
           <Logo className="h-[32px] w-[32px] rounded-lg" />
           <span className="text-base font-semibold tracking-tight">Huntbro</span>
         </div>
+        <div className="px-3 pt-3">
+          <button
+            type="button"
+            onClick={() => setCmdOpen(true)}
+            className="flex w-full items-center gap-2 rounded-lg border border-border/60 bg-background/60 px-3 py-2 text-xs text-muted-foreground transition hover:bg-background/90 hover:text-foreground"
+            aria-label="Open command palette"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span className="flex-1 text-left">Search or jump to…</span>
+            <kbd className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold">⌘K</kbd>
+          </button>
+        </div>
         <NavList counts={counts} currentPath={location.pathname} />
         <UserFooter email={user.email} onSignOut={handleSignOut} />
       </aside>
