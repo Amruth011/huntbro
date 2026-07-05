@@ -307,12 +307,25 @@ function AppLayout() {
             <span className="font-semibold tracking-tight">Huntbro</span>
           </Link>
         </div>
-        <Avatar className="h-8 w-8">
-          <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
-            {initials(user.email)}
-          </AvatarFallback>
-        </Avatar>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9"
+            aria-label="Search"
+            onClick={() => setCmdOpen(true)}
+          >
+            <Search className="h-5 w-5" />
+          </Button>
+          <Avatar className="h-8 w-8">
+            <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
+              {initials(user.email)}
+            </AvatarFallback>
+          </Avatar>
+        </div>
       </header>
+
+      <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} />
 
       <main className="md:pl-64">
         <div className="mx-auto max-w-6xl px-4 py-6 md:px-10 md:py-10">
