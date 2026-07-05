@@ -75,7 +75,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
         .from("saved_jobs")
         .select("id, title, company")
         .order("updated_at", { ascending: false })
-        .limit: 20 as any;
+        .limit(20);
       return data ?? [];
     },
   });
