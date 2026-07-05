@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { STATUSES, statusVar, type Job } from "@/lib/jobs-shared";
 import { GripVertical } from "lucide-react";
 
@@ -10,7 +11,9 @@ type Props = {
 export function KanbanBoard({ jobs, onStatusChange }: Props) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overCol, setOverCol] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
 
   // Auto-scroll vertically when dragging near viewport edges
   useEffect(() => {
@@ -40,12 +43,42 @@ export function KanbanBoard({ jobs, onStatusChange }: Props) {
     else (grouped[j.status] = grouped[j.status] || []).push(j);
   }
 
+  const handleCardKey = (e: React.KeyboardEvent<HTMLDivElement>, job: Job) => {
+    // Left/right arrow — move status
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      const idx = STATUSES.indexOf(job.status as (typeof STATUSES)[number]);
+      if (idx === -1) return;
+      const next = e.key === "ArrowLeft" ? Math.max(0, idx - 1) : Math.min(STATUSES.length - 1, idx + 1);
+      if (next !== idx) onStatusChange(job.id, STATUSES[next]);
+      return;
+    }
+    // Enter — open detail
+    if (e.key === "Enter") {
+      e.preventDefault();
+      navigate({ to: "/jobs/$id", params: { id: job.id } });
+      return;
+    }
+    // Number keys 1-9 — jump to that status column
+    if (/^[1-9]$/.test(e.key)) {
+      const n = parseInt(e.key, 10) - 1;
+      if (n < STATUSES.length && STATUSES[n] !== job.status) {
+        e.preventDefault();
+        onStatusChange(job.id, STATUSES[n]);
+      }
+    }
+  };
+
   return (
-    <div
-      ref={scrollRef}
-      className="flex gap-3 overflow-x-auto pb-3 -mx-1 px-1"
-    >
-      {STATUSES.map((status) => {
+    <div className="space-y-2">
+      <p className="text-[11px] text-muted-foreground/80">
+        Tip: focus a card and use <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">←</kbd>/<kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">→</kbd> to change status, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">1–9</kbd> to jump, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">↵</kbd> to open.
+      </p>
+      <div
+        ref={scrollRef}
+        className="flex gap-3 overflow-x-auto pb-3 -mx-1 px-1"
+      >
+      {STATUSES.map((status, statusIdx) => {
         const color = statusVar[status] ?? "var(--muted-foreground)";
         const isOver = overCol === status;
         return (
@@ -72,6 +105,11 @@ export function KanbanBoard({ jobs, onStatusChange }: Props) {
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
                 <span className="text-xs font-semibold">{status}</span>
+                {statusIdx < 9 && (
+                  <kbd className="rounded bg-background/60 px-1 py-0.5 text-[9px] font-semibold text-muted-foreground">
+                    {statusIdx + 1}
+                  </kbd>
+                )}
               </div>
               <span className="rounded-full bg-background/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                 {grouped[status].length}
@@ -83,31 +121,45 @@ export function KanbanBoard({ jobs, onStatusChange }: Props) {
                   Drop here
                 </p>
               )}
-              {grouped[status].map((job) => (
-                <div
-                  key={job.id}
-                  draggable
-                  onDragStart={(e) => {
-                    setDraggingId(job.id);
-                    e.dataTransfer.effectAllowed = "move";
-                  }}
-                  onDragEnd={() => { setDraggingId(null); setOverCol(null); }}
-                  className={`group cursor-grab rounded-md border bg-background/80 p-2 text-xs shadow-sm transition active:cursor-grabbing ${draggingId === job.id ? "opacity-50" : "hover:shadow-md"}`}
-                  style={{ borderLeft: `3px solid ${color}` }}
-                >
-                  <div className="flex items-start gap-1.5">
-                    <GripVertical className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground/40 group-hover:text-muted-foreground" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-medium leading-tight">{job.role}</p>
-                      <p className="truncate text-[11px] text-muted-foreground">{job.company}</p>
+              {grouped[status].map((job) => {
+                const isFocused = focusedId === job.id;
+                return (
+                  <div
+                    key={job.id}
+                    draggable
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`${job.role} at ${job.company}, status ${job.status}. Use arrow keys to change status, Enter to open.`}
+                    onFocus={() => setFocusedId(job.id)}
+                    onBlur={() => setFocusedId((id) => (id === job.id ? null : id))}
+                    onKeyDown={(e) => handleCardKey(e, job)}
+                    onDragStart={(e) => {
+                      setDraggingId(job.id);
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
+                    onDragEnd={() => { setDraggingId(null); setOverCol(null); }}
+                    className={`group cursor-grab rounded-md border bg-background/80 p-2 text-xs shadow-sm outline-none transition active:cursor-grabbing ${
+                      draggingId === job.id ? "opacity-50" : "hover:shadow-md"
+                    } ${
+                      isFocused ? "ring-2 ring-primary ring-offset-1" : "focus-visible:ring-2 focus-visible:ring-primary"
+                    }`}
+                    style={{ borderLeft: `3px solid ${color}` }}
+                  >
+                    <div className="flex items-start gap-1.5">
+                      <GripVertical className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground/40 group-hover:text-muted-foreground" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[12px] font-medium leading-tight">{job.role}</p>
+                        <p className="truncate text-[11px] text-muted-foreground">{job.company}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         );
       })}
+      </div>
     </div>
   );
 }

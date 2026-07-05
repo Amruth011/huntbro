@@ -14,6 +14,7 @@ import {
   MessageSquareText,
   Menu,
   MoreHorizontal,
+  Search,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/Logo";
@@ -21,6 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { CommandPalette } from "@/components/CommandPalette";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -218,6 +220,7 @@ function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
@@ -227,6 +230,18 @@ function AppLayout() {
   useEffect(() => {
     setMobileOpen(false);
   }, [location.pathname]);
+
+  // Global ⌘K / Ctrl+K to open command palette
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const { data: counts } = useNavCounts(!!user);
 
@@ -247,6 +262,18 @@ function AppLayout() {
         <div className="flex h-16 items-center gap-2.5 border-b border-border/60 px-5">
           <Logo className="h-[32px] w-[32px] rounded-lg" />
           <span className="text-base font-semibold tracking-tight">Huntbro</span>
+        </div>
+        <div className="px-3 pt-3">
+          <button
+            type="button"
+            onClick={() => setCmdOpen(true)}
+            className="flex w-full items-center gap-2 rounded-lg border border-border/60 bg-background/60 px-3 py-2 text-xs text-muted-foreground transition hover:bg-background/90 hover:text-foreground"
+            aria-label="Open command palette"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span className="flex-1 text-left">Search or jump to…</span>
+            <kbd className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold">⌘K</kbd>
+          </button>
         </div>
         <NavList counts={counts} currentPath={location.pathname} />
         <UserFooter email={user.email} onSignOut={handleSignOut} />
@@ -280,12 +307,25 @@ function AppLayout() {
             <span className="font-semibold tracking-tight">Huntbro</span>
           </Link>
         </div>
-        <Avatar className="h-8 w-8">
-          <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
-            {initials(user.email)}
-          </AvatarFallback>
-        </Avatar>
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9"
+            aria-label="Search"
+            onClick={() => setCmdOpen(true)}
+          >
+            <Search className="h-5 w-5" />
+          </Button>
+          <Avatar className="h-8 w-8">
+            <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
+              {initials(user.email)}
+            </AvatarFallback>
+          </Avatar>
+        </div>
       </header>
+
+      <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} />
 
       <main className="md:pl-64">
         <div className="mx-auto max-w-6xl px-4 py-6 md:px-10 md:py-10">
