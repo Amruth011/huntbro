@@ -4,45 +4,65 @@
     <meta charset="utf-8" />
     <title>HuntBro</title>
     <style>
-      :root { color-scheme: light dark; }
+      :root { color-scheme: dark; }
       body {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        width: 300px;
+        width: 320px;
         margin: 0;
         padding: 16px;
         background: #0f172a;
         color: #f8fafc;
       }
       h1 { font-size: 15px; margin: 0 0 4px; font-weight: 600; }
-      p { font-size: 12px; margin: 0 0 12px; color: #94a3b8; line-height: 1.4; }
-      .row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-      label { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; }
-      input {
-        width: 100%; box-sizing: border-box;
-        background: rgba(255,255,255,0.06);
-        border: 1px solid rgba(255,255,255,0.12);
-        border-radius: 8px; padding: 8px 10px; font-size: 12px;
-        color: #f8fafc;
+      p.sub { font-size: 12px; margin: 0 0 12px; color: #94a3b8; line-height: 1.4; }
+      .card {
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.10);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
       }
+      .label { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+      .title { font-size: 13px; font-weight: 500; line-height: 1.35; word-break: break-word; }
+      .url { font-size: 11px; color: #94a3b8; margin-top: 4px; word-break: break-all; }
       button {
         width: 100%; padding: 10px; border-radius: 8px; border: 0;
         background: linear-gradient(135deg,#6366f1,#8b5cf6);
         color: white; font-weight: 600; font-size: 13px; cursor: pointer;
       }
       button:hover { opacity: 0.92; }
-      .hint { font-size: 11px; color: #64748b; margin-top: 8px; text-align: center; }
-      a { color: #a5b4fc; }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
+      .warn { font-size: 12px; color: #fca5a5; margin-bottom: 10px; }
+      details { margin-top: 12px; font-size: 12px; color: #94a3b8; }
+      summary { cursor: pointer; user-select: none; }
+      details input {
+        width: 100%; box-sizing: border-box; margin-top: 6px;
+        background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 6px; padding: 6px 8px; font-size: 12px; color: #f8fafc;
+      }
     </style>
   </head>
   <body>
     <h1>Save to HuntBro</h1>
-    <p>Sends this page's title and URL to your HuntBro Add Job form. The AI extractor then fills in the rest.</p>
-    <div class="row">
-      <label for="host">HuntBro URL</label>
-      <input id="host" type="url" placeholder="https://huntbro.lovable.app" />
+    <p class="sub">Sends this tab's URL and title to your HuntBro Add Job form. The AI extractor fills in the rest.</p>
+
+    <div id="warn" class="warn" style="display:none">
+      This isn't a job page — open a job posting in the active tab, then click the extension again.
     </div>
-    <button id="save">Save this job</button>
-    <div class="hint">Tip: change the URL if you use a custom domain.</div>
+
+    <div class="card">
+      <div class="label">Current tab</div>
+      <div class="title" id="tabTitle">Loading…</div>
+      <div class="url" id="tabUrl"></div>
+    </div>
+
+    <button id="save" disabled>Save this job</button>
+
+    <details>
+      <summary>Advanced: HuntBro host</summary>
+      <input id="host" type="url" placeholder="https://huntbro.lovable.app" />
+    </details>
+
     <script src="popup.js"></script>
   </body>
 </html>
