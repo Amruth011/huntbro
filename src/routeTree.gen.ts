@@ -17,6 +17,7 @@ import { Route as AppTemplatesRouteImport } from './routes/_app.templates'
 import { Route as AppSavedRouteImport } from './routes/_app.saved'
 import { Route as AppResumesRouteImport } from './routes/_app.resumes'
 import { Route as AppOutreachRouteImport } from './routes/_app.outreach'
+import { Route as AppExtensionRouteImport } from './routes/_app.extension'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppColdRouteImport } from './routes/_app.cold'
 import { Route as AppAnalyticsRouteImport } from './routes/_app.analytics'
@@ -63,6 +64,11 @@ const AppOutreachRoute = AppOutreachRouteImport.update({
   path: '/outreach',
   getParentRoute: () => AppRoute,
 } as any)
+const AppExtensionRoute = AppExtensionRouteImport.update({
+  id: '/extension',
+  path: '/extension',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/analytics': typeof AppAnalyticsRoute
   '/cold': typeof AppColdRoute
   '/dashboard': typeof AppDashboardRoute
+  '/extension': typeof AppExtensionRoute
   '/outreach': typeof AppOutreachRoute
   '/resumes': typeof AppResumesRoute
   '/saved': typeof AppSavedRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/analytics': typeof AppAnalyticsRoute
   '/cold': typeof AppColdRoute
   '/dashboard': typeof AppDashboardRoute
+  '/extension': typeof AppExtensionRoute
   '/outreach': typeof AppOutreachRoute
   '/resumes': typeof AppResumesRoute
   '/saved': typeof AppSavedRoute
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/_app/analytics': typeof AppAnalyticsRoute
   '/_app/cold': typeof AppColdRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/extension': typeof AppExtensionRoute
   '/_app/outreach': typeof AppOutreachRoute
   '/_app/resumes': typeof AppResumesRoute
   '/_app/saved': typeof AppSavedRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/cold'
     | '/dashboard'
+    | '/extension'
     | '/outreach'
     | '/resumes'
     | '/saved'
@@ -165,6 +175,7 @@ export interface FileRouteTypes {
     | '/analytics'
     | '/cold'
     | '/dashboard'
+    | '/extension'
     | '/outreach'
     | '/resumes'
     | '/saved'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/_app/analytics'
     | '/_app/cold'
     | '/_app/dashboard'
+    | '/_app/extension'
     | '/_app/outreach'
     | '/_app/resumes'
     | '/_app/saved'
@@ -256,6 +268,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppOutreachRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/extension': {
+      id: '/_app/extension'
+      path: '/extension'
+      fullPath: '/extension'
+      preLoaderRoute: typeof AppExtensionRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/dashboard': {
       id: '/_app/dashboard'
       path: '/dashboard'
@@ -305,6 +324,7 @@ interface AppRouteChildren {
   AppAnalyticsRoute: typeof AppAnalyticsRoute
   AppColdRoute: typeof AppColdRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppExtensionRoute: typeof AppExtensionRoute
   AppOutreachRoute: typeof AppOutreachRoute
   AppResumesRoute: typeof AppResumesRoute
   AppSavedRoute: typeof AppSavedRoute
@@ -317,6 +337,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAnalyticsRoute: AppAnalyticsRoute,
   AppColdRoute: AppColdRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppExtensionRoute: AppExtensionRoute,
   AppOutreachRoute: AppOutreachRoute,
   AppResumesRoute: AppResumesRoute,
   AppSavedRoute: AppSavedRoute,
