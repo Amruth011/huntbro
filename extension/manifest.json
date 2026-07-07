@@ -1,15 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "HuntBro — Save Job",
-  "version": "1.0.1",
-  "description": "Save the current job posting to HuntBro with one click.",
-  "permissions": ["activeTab", "scripting", "storage"],
-  "action": {
-    "default_popup": "popup.html",
-    "default_icon": "icon.png"
-  },
-  "icons": {
-    "48": "icon.png",
-    "128": "icon.png"
-  }
+  "name": "HuntBro — Save & Add Jobs",
+  "version": "1.1.0",
+  "description": "Save any job page to HuntBro, or add it directly as an application — in one click, no new tab.",
+  "permissions": ["activeTab", "storage", "scripting", "tabs"],
+  "host_permissions": [
+    "https://huntbro.lovable.app/*",
+    "https://aylilyisvqjbnigqotvy.supabase.co/*"
+  ],
+  "action": { "default_popup": "popup.html", "default_icon": "icon.png" },
+  "icons": { "48": "icon.png", "128": "icon.png" }
 }
