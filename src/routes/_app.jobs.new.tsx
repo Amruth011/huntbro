@@ -9,7 +9,7 @@ import { JobForm, emptyJob, type JobFormData } from "@/components/JobForm";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Sparkles, Loader2 } from "lucide-react";
+import { Sparkles, Loader2, Bookmark } from "lucide-react";
 import { toast } from "sonner";
 
 const searchSchema = z.object({
@@ -166,13 +166,50 @@ function NewJob() {
     navigate({ to: "/dashboard" });
   };
 
+  const saveForLater = useMutation({
+    mutationFn: async () => {
+      if (!user) throw new Error("Not signed in");
+      const title = (prefill.role || search.title || "Untitled").trim();
+      const { error } = await supabase.from("saved_jobs").insert({
+        user_id: user.id,
+        title,
+        company: prefill.company || null,
+        url: prefill.url || null,
+        notes: prefill.notes || null,
+        status: "Saved",
+        priority: "Medium",
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Saved for later");
+      navigate({ to: "/saved" });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   return (
     <div className="space-y-6 pb-20 md:pb-0">
-      <div>
-        <h1 className="text-2xl font-semibold">Add a job</h1>
-        <p className="text-sm text-muted-foreground">
-          Paste a job link or description and let AI fill in the basics — then pick your resume and status.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Add a job</h1>
+          <p className="text-sm text-muted-foreground">
+            Paste a job link or description and let AI fill in the basics — then pick your resume and status.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => saveForLater.mutate()}
+          disabled={saveForLater.isPending}
+        >
+          {saveForLater.isPending ? (
+            <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Saving…</>
+          ) : (
+            <><Bookmark className="h-4 w-4 mr-2" /> Save for later instead</>
+          )}
+        </Button>
       </div>
 
       <div className="rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4 space-y-3">
