@@ -50,9 +50,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   {
     label: "Outreach",
     items: [
-      { to: "/outreach", label: "Targets", icon: Building2, countKey: "outreach" },
-      { to: "/cold", label: "Cold mail", icon: Send, countKey: "cold" },
-      { to: "/templates", label: "Templates", icon: MessageSquareText, countKey: "templates" },
+      { to: "/outreach", label: "Outreach", icon: Building2, countKey: "outreach" },
     ],
   },
   {
