@@ -354,6 +354,8 @@ function DashboardRoute() {
         <GmailSyncButton />
       </header>
 
+      <TodayStrip />
+
       <HeroQuote />
 
 
