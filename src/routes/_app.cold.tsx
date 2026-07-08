@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { OutreachTabs } from "@/components/OutreachTabs";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
