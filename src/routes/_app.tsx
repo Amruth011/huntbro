@@ -10,8 +10,7 @@ import {
   Bookmark,
   LogOut,
   Building2,
-  Send,
-  MessageSquareText,
+  
   Menu,
   MoreHorizontal,
   Search,
@@ -50,9 +49,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   {
     label: "Outreach",
     items: [
-      { to: "/outreach", label: "Targets", icon: Building2, countKey: "outreach" },
-      { to: "/cold", label: "Cold mail", icon: Send, countKey: "cold" },
-      { to: "/templates", label: "Templates", icon: MessageSquareText, countKey: "templates" },
+      { to: "/outreach", label: "Outreach", icon: Building2, countKey: "outreach" },
     ],
   },
   {
@@ -71,8 +68,8 @@ const allItems: NavItem[] = navGroups.flatMap((g) => g.items);
 const mobilePrimary: NavItem[] = [
   allItems.find((i) => i.to === "/dashboard")!,
   allItems.find((i) => i.to === "/jobs/new")!,
+  allItems.find((i) => i.to === "/saved")!,
   allItems.find((i) => i.to === "/outreach")!,
-  allItems.find((i) => i.to === "/cold")!,
 ];
 
 function useNavCounts(enabled: boolean) {

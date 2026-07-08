@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { GmailSyncButton } from "@/components/GmailSyncButton";
+import { TodayStrip } from "@/components/TodayStrip";
 
 
 
@@ -352,6 +353,8 @@ function DashboardRoute() {
         </div>
         <GmailSyncButton />
       </header>
+
+      <TodayStrip />
 
       <HeroQuote />
 

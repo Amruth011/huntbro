@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { OutreachTabs } from "@/components/OutreachTabs";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -101,6 +102,7 @@ function TemplatesPage() {
 
   return (
     <div className="space-y-6 pb-20 md:pb-0">
+      <OutreachTabs />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight md:text-3xl">
