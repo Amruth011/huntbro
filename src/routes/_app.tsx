@@ -69,8 +69,8 @@ const allItems: NavItem[] = navGroups.flatMap((g) => g.items);
 const mobilePrimary: NavItem[] = [
   allItems.find((i) => i.to === "/dashboard")!,
   allItems.find((i) => i.to === "/jobs/new")!,
+  allItems.find((i) => i.to === "/saved")!,
   allItems.find((i) => i.to === "/outreach")!,
-  allItems.find((i) => i.to === "/cold")!,
 ];
 
 function useNavCounts(enabled: boolean) {
