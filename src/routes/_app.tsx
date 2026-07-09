@@ -334,9 +334,7 @@ function AppLayout() {
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border/60 glass-strong pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="grid grid-cols-5">
           {mobilePrimary.map((item) => {
-            const active =
-              location.pathname === item.to ||
-              (item.to === "/dashboard" && location.pathname === "/");
+            const active = location.pathname === item.to;
             const n = item.countKey ? counts?.[item.countKey] ?? 0 : 0;
             return (
               <Link
