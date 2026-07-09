@@ -149,9 +149,7 @@ function NavList({
             {group.label}
           </div>
           {group.items.map((item) => {
-            const active =
-              currentPath === item.to ||
-              (item.to === "/dashboard" && currentPath === "/");
+            const active = currentPath === item.to;
             const n = item.countKey ? counts?.[item.countKey] ?? 0 : 0;
             return (
               <Link
