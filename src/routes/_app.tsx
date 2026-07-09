@@ -299,7 +299,7 @@ function AppLayout() {
               <UserFooter email={user.email} onSignOut={handleSignOut} />
             </SheetContent>
           </Sheet>
-          <Link to="/dashboard" className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-2">
             <Logo className="h-[26px] w-[26px] rounded-lg" />
             <span className="font-semibold tracking-tight">Huntbro</span>
           </Link>
