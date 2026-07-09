@@ -130,7 +130,7 @@ export function TodayStrip() {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
         {cards.map((c) => {
           const Icon = c.icon;
           const active = c.value > 0;
