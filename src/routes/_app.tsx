@@ -23,6 +23,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CommandPalette } from "@/components/CommandPalette";
+import { AppShellSkeleton } from "@/components/Skeletons";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
