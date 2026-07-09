@@ -243,11 +243,7 @@ function AppLayout() {
   const { data: counts } = useNavCounts(!!user);
 
   if (loading || !user) {
-    return (
-      <div className="grid min-h-screen place-items-center text-muted-foreground">
-        Loading…
-      </div>
-    );
+    return <AppShellSkeleton />;
   }
 
   const handleSignOut = () => signOut().then(() => navigate({ to: "/" }));
