@@ -149,9 +149,7 @@ function NavList({
             {group.label}
           </div>
           {group.items.map((item) => {
-            const active =
-              currentPath === item.to ||
-              (item.to === "/dashboard" && currentPath === "/");
+            const active = currentPath === item.to;
             const n = item.countKey ? counts?.[item.countKey] ?? 0 : 0;
             return (
               <Link
@@ -258,10 +256,10 @@ function AppLayout() {
     <div className="min-h-screen app-aurora">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-border/60 glass-strong md:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-border/60 px-5">
+        <Link to="/" className="flex h-16 items-center gap-2.5 border-b border-border/60 px-5">
           <Logo className="h-[32px] w-[32px] rounded-lg" />
           <span className="text-base font-semibold tracking-tight">Huntbro</span>
-        </div>
+        </Link>
         <div className="px-3 pt-3">
           <button
             type="button"
@@ -301,7 +299,7 @@ function AppLayout() {
               <UserFooter email={user.email} onSignOut={handleSignOut} />
             </SheetContent>
           </Sheet>
-          <Link to="/dashboard" className="flex items-center gap-2">
+          <Link to="/" className="flex items-center gap-2">
             <Logo className="h-[26px] w-[26px] rounded-lg" />
             <span className="font-semibold tracking-tight">Huntbro</span>
           </Link>
@@ -336,9 +334,7 @@ function AppLayout() {
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border/60 glass-strong pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="grid grid-cols-5">
           {mobilePrimary.map((item) => {
-            const active =
-              location.pathname === item.to ||
-              (item.to === "/dashboard" && location.pathname === "/");
+            const active = location.pathname === item.to;
             const n = item.countKey ? counts?.[item.countKey] ?? 0 : 0;
             return (
               <Link
