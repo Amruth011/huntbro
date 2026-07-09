@@ -324,7 +324,7 @@ function ColdPage() {
       </div>
 
       {isLoading ? (
-        <Empty text="Loading…" />
+        <CardListSkeleton count={4} />
       ) : filtered.length === 0 ? (
         <Empty text="No cold messages logged yet." />
       ) : (

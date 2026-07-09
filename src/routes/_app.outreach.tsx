@@ -441,7 +441,7 @@ function OutreachPage() {
       </div>
 
       {isLoading ? (
-        <Empty text="Loading…" />
+        <CardListSkeleton count={4} columns={2} />
       ) : filtered.length === 0 ? (
         <Empty text="No targets yet. Add a company or person to reach." />
       ) : (

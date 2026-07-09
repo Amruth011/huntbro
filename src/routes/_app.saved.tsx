@@ -423,7 +423,7 @@ function SavedJobs() {
       </div>
 
       <div className="space-y-3">
-        {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+        {isLoading && <CardListSkeleton count={4} />}
         {!isLoading && items.length === 0 && (
           <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             No saved jobs yet. Add one above to keep track.

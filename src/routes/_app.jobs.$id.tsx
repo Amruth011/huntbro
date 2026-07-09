@@ -115,7 +115,7 @@ function EditJob() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["job_events", id] }),
   });
 
-  if (isLoading) return <div className="text-muted-foreground">Loading…</div>;
+  if (isLoading) return <JobDetailSkeleton />;
   if (!job) return <div className="text-muted-foreground">Not found</div>;
 
   const initial: JobFormData = {

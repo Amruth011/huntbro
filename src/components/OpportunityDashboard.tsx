@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card } from "@/components/ui/card";
 import { format, startOfWeek, differenceInDays } from "date-fns";
 import { STATUSES, statusVar } from "@/lib/jobs-shared";
+import { TableRowsSkeleton } from "@/components/Skeletons";
 
 export type Opportunity = {
   id: string;

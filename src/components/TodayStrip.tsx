@@ -14,11 +14,13 @@ type TodayData = {
   nextInterview: { id: string; role: string; company: string; status: string } | null;
 };
 
+import { TodayStripSkeleton } from "@/components/Skeletons";
+
 export function TodayStrip() {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["today-strip", user?.id],
     enabled: !!user,
     staleTime: 60_000,
@@ -69,6 +71,9 @@ export function TodayStrip() {
       };
     },
   });
+
+  if (isLoading && !data) return <TodayStripSkeleton />;
+
 
   const d = data ?? {
     followUpsDue: 0,
