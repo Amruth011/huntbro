@@ -23,7 +23,6 @@ import { Route as AppColdRouteImport } from './routes/_app.cold'
 import { Route as AppAnalyticsRouteImport } from './routes/_app.analytics'
 import { Route as AppJobsNewRouteImport } from './routes/_app.jobs.new'
 import { Route as AppJobsIdRouteImport } from './routes/_app.jobs.$id'
-import { Route as ApiPublicGmailCallbackRouteImport } from './routes/api/public/gmail.callback'
 
 const PublicRoute = PublicRouteImport.update({
   id: '/public',
@@ -94,11 +93,6 @@ const AppJobsIdRoute = AppJobsIdRouteImport.update({
   path: '/jobs/$id',
   getParentRoute: () => AppRoute,
 } as any)
-const ApiPublicGmailCallbackRoute = ApiPublicGmailCallbackRouteImport.update({
-  id: '/api/public/gmail/callback',
-  path: '/api/public/gmail/callback',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -114,7 +108,6 @@ export interface FileRoutesByFullPath {
   '/templates': typeof AppTemplatesRoute
   '/jobs/$id': typeof AppJobsIdRoute
   '/jobs/new': typeof AppJobsNewRoute
-  '/api/public/gmail/callback': typeof ApiPublicGmailCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -130,7 +123,6 @@ export interface FileRoutesByTo {
   '/templates': typeof AppTemplatesRoute
   '/jobs/$id': typeof AppJobsIdRoute
   '/jobs/new': typeof AppJobsNewRoute
-  '/api/public/gmail/callback': typeof ApiPublicGmailCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -148,7 +140,6 @@ export interface FileRoutesById {
   '/_app/templates': typeof AppTemplatesRoute
   '/_app/jobs/$id': typeof AppJobsIdRoute
   '/_app/jobs/new': typeof AppJobsNewRoute
-  '/api/public/gmail/callback': typeof ApiPublicGmailCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -166,7 +157,6 @@ export interface FileRouteTypes {
     | '/templates'
     | '/jobs/$id'
     | '/jobs/new'
-    | '/api/public/gmail/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -182,7 +172,6 @@ export interface FileRouteTypes {
     | '/templates'
     | '/jobs/$id'
     | '/jobs/new'
-    | '/api/public/gmail/callback'
   id:
     | '__root__'
     | '/'
@@ -199,7 +188,6 @@ export interface FileRouteTypes {
     | '/_app/templates'
     | '/_app/jobs/$id'
     | '/_app/jobs/new'
-    | '/api/public/gmail/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -207,7 +195,6 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRoute
   PublicRoute: typeof PublicRoute
-  ApiPublicGmailCallbackRoute: typeof ApiPublicGmailCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -310,13 +297,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppJobsIdRouteImport
       parentRoute: typeof AppRoute
     }
-    '/api/public/gmail/callback': {
-      id: '/api/public/gmail/callback'
-      path: '/api/public/gmail/callback'
-      fullPath: '/api/public/gmail/callback'
-      preLoaderRoute: typeof ApiPublicGmailCallbackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -353,7 +333,6 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRoute,
   PublicRoute: PublicRoute,
-  ApiPublicGmailCallbackRoute: ApiPublicGmailCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
