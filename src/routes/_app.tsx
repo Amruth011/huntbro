@@ -256,10 +256,10 @@ function AppLayout() {
     <div className="min-h-screen app-aurora">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-border/60 glass-strong md:flex">
-        <div className="flex h-16 items-center gap-2.5 border-b border-border/60 px-5">
+        <Link to="/" className="flex h-16 items-center gap-2.5 border-b border-border/60 px-5">
           <Logo className="h-[32px] w-[32px] rounded-lg" />
           <span className="text-base font-semibold tracking-tight">Huntbro</span>
-        </div>
+        </Link>
         <div className="px-3 pt-3">
           <button
             type="button"
