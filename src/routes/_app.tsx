@@ -23,6 +23,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CommandPalette } from "@/components/CommandPalette";
+import { AppShellSkeleton } from "@/components/Skeletons";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -243,11 +244,7 @@ function AppLayout() {
   const { data: counts } = useNavCounts(!!user);
 
   if (loading || !user) {
-    return (
-      <div className="grid min-h-screen place-items-center text-muted-foreground">
-        Loading…
-      </div>
-    );
+    return <AppShellSkeleton />;
   }
 
   const handleSignOut = () => signOut().then(() => navigate({ to: "/" }));

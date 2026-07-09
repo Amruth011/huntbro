@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { JobDetailSkeleton } from "@/components/Skeletons";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -115,7 +116,7 @@ function EditJob() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["job_events", id] }),
   });
 
-  if (isLoading) return <div className="text-muted-foreground">Loading…</div>;
+  if (isLoading) return <JobDetailSkeleton />;
   if (!job) return <div className="text-muted-foreground">Not found</div>;
 
   const initial: JobFormData = {

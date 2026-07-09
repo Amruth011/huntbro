@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CardListSkeleton } from "@/components/Skeletons";
 import { OutreachTabs } from "@/components/OutreachTabs";
 import { BUILT_IN_TEMPLATES, CHANNELS, PURPOSES } from "@/lib/built-in-templates";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -441,7 +442,7 @@ function OutreachPage() {
       </div>
 
       {isLoading ? (
-        <Empty text="Loading…" />
+        <CardListSkeleton count={4} columns={2} />
       ) : filtered.length === 0 ? (
         <Empty text="No targets yet. Add a company or person to reach." />
       ) : (

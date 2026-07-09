@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { CardListSkeleton } from "@/components/Skeletons";
 import { OutreachTabs } from "@/components/OutreachTabs";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -153,7 +154,7 @@ function TemplatesPage() {
       <section className="space-y-3">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Your templates</h2>
         {isLoading ? (
-          <Empty text="Loading…" />
+          <CardListSkeleton count={4} columns={2} />
         ) : templates.length === 0 ? (
           <Empty text="No templates yet. Use one from the library above or create your own." />
         ) : (

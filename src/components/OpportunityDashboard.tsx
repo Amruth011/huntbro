@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card } from "@/components/ui/card";
 import { format, startOfWeek, differenceInDays } from "date-fns";
 import { STATUSES, statusVar } from "@/lib/jobs-shared";
+import { TableRowsSkeleton } from "@/components/Skeletons";
 
 export type Opportunity = {
   id: string;
@@ -221,7 +222,7 @@ export function OpportunityDashboard({
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={readOnly ? 8 : 9} className="px-3 py-8 text-center text-muted-foreground">Loading…</td></tr>
+                <TableRowsSkeleton rows={6} cols={readOnly ? 8 : 9} />
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={readOnly ? 8 : 9} className="px-3 py-8 text-center text-muted-foreground">No opportunities match your filters.</td></tr>
               ) : filtered.map((o) => (
