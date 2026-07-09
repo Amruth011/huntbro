@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { CardListSkeleton } from "@/components/Skeletons";
 import { OutreachTabs } from "@/components/OutreachTabs";
 import { BUILT_IN_TEMPLATES, CHANNELS, PURPOSES } from "@/lib/built-in-templates";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
