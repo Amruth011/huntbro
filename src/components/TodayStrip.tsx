@@ -2,7 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { Bell, CalendarClock, Trophy, Inbox, ArrowRight } from "lucide-react";
+import { Bell, CalendarClock, Trophy, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -10,7 +10,6 @@ type TodayData = {
   followUpsDue: number;
   interviewsActive: number;
   offers: number;
-  pendingSuggestions: number;
   nextFollowUp: { id: string; title: string; company: string | null; reminder_at: string | null } | null;
   nextInterview: { id: string; role: string; company: string; status: string } | null;
 };
@@ -26,7 +25,7 @@ export function TodayStrip() {
     queryFn: async (): Promise<TodayData> => {
       const nowIso = new Date().toISOString();
 
-      const [saved, jobs, offers, suggestions] = await Promise.all([
+      const [saved, jobs, offers] = await Promise.all([
         supabase
           .from("saved_jobs")
           .select("id,title,company,reminder_at,deadline_at")
@@ -43,10 +42,6 @@ export function TodayStrip() {
           .from("jobs")
           .select("id", { count: "exact", head: true })
           .eq("status", "Offer"),
-        supabase
-          .from("email_suggestions")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "pending"),
       ]);
 
       const followUps = saved.data ?? [];
@@ -55,7 +50,6 @@ export function TodayStrip() {
         followUpsDue: followUps.length,
         interviewsActive: interviews.length,
         offers: offers.count ?? 0,
-        pendingSuggestions: suggestions.count ?? 0,
         nextFollowUp: followUps[0]
           ? {
               id: followUps[0].id,
@@ -80,12 +74,11 @@ export function TodayStrip() {
     followUpsDue: 0,
     interviewsActive: 0,
     offers: 0,
-    pendingSuggestions: 0,
     nextFollowUp: null,
     nextInterview: null,
   };
 
-  const totalToDo = d.followUpsDue + d.interviewsActive + d.offers + d.pendingSuggestions;
+  const totalToDo = d.followUpsDue + d.interviewsActive + d.offers;
   const empty = totalToDo === 0;
 
   const cards = [
@@ -118,15 +111,6 @@ export function TodayStrip() {
       icon: Trophy,
       tone: "text-emerald-500 bg-emerald-500/10",
       hint: d.offers > 0 ? "Review, negotiate, respond" : "No offers yet — keep going",
-      onClick: () => {},
-    },
-    {
-      key: "inbox",
-      label: "Inbox suggestions",
-      value: d.pendingSuggestions,
-      icon: Inbox,
-      tone: "text-violet-500 bg-violet-500/10",
-      hint: d.pendingSuggestions > 0 ? "Review parsed emails" : "Gmail inbox is clear",
       onClick: () => {},
     },
   ];

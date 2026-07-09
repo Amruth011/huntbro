@@ -22,7 +22,6 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { GmailSyncButton } from "@/components/GmailSyncButton";
 import { TodayStrip } from "@/components/TodayStrip";
 
 
@@ -351,7 +350,7 @@ function DashboardRoute() {
           <h1 className="text-2xl font-semibold">Dashboard</h1>
           <p className="text-sm text-muted-foreground">Track every opportunity in one place.</p>
         </div>
-        <GmailSyncButton />
+        
       </header>
 
       <TodayStrip />
