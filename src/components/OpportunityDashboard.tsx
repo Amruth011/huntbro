@@ -221,7 +221,7 @@ export function OpportunityDashboard({
             </thead>
             <tbody>
               {isLoading ? (
-                <tr><td colSpan={readOnly ? 8 : 9} className="px-3 py-8 text-center text-muted-foreground">Loading…</td></tr>
+                <TableRowsSkeleton rows={6} cols={readOnly ? 8 : 9} />
               ) : filtered.length === 0 ? (
                 <tr><td colSpan={readOnly ? 8 : 9} className="px-3 py-8 text-center text-muted-foreground">No opportunities match your filters.</td></tr>
               ) : filtered.map((o) => (
