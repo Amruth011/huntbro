@@ -1,11 +1,15 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { STATUSES, statusVar, type Job } from "@/lib/jobs-shared";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Pencil, Check, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+
+type JobPatch = Partial<Pick<Job, "role" | "company" | "status">>;
 
 type Props = {
   jobs: Job[];
   onStatusChange: (id: string, status: string) => void;
+  onEditJob?: (id: string, patch: JobPatch) => void;
 };
 
 export function KanbanBoard({ jobs, onStatusChange }: Props) {
