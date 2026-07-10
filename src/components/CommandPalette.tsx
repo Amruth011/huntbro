@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import {
   CommandDialog,
   CommandEmpty,
@@ -23,9 +23,17 @@ import {
   Briefcase,
   LogOut,
   Search,
+  CheckCircle2,
+  CalendarPlus,
+  ArrowRight,
+  ChevronLeft,
+  XCircle,
+  Trophy,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { toast } from "sonner";
+import { STATUSES, type Job } from "@/lib/jobs-shared";
 
 type Props = {
   open: boolean;
@@ -43,13 +51,20 @@ const NAV_ACTIONS = [
   { to: "/resumes", label: "Resumes", icon: FileText, keywords: "cv files" },
 ] as const;
 
+type JobLite = Pick<Job, "id" | "role" | "company" | "status">;
+
 export function CommandPalette({ open, onOpenChange }: Props) {
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
+  const qc = useQueryClient();
   const [query, setQuery] = useState("");
+  const [selectedJob, setSelectedJob] = useState<JobLite | null>(null);
 
   useEffect(() => {
-    if (!open) setQuery("");
+    if (!open) {
+      setQuery("");
+      setSelectedJob(null);
+    }
   }, [open]);
 
   const { data: jobs } = useQuery({
@@ -62,12 +77,12 @@ export function CommandPalette({ open, onOpenChange }: Props) {
         .select("id, role, company, status")
         .order("updated_at", { ascending: false })
         .limit(50);
-      return data ?? [];
+      return (data ?? []) as JobLite[];
     },
   });
 
   const { data: saved } = useQuery({
-    enabled: open,
+    enabled: open && !selectedJob,
     queryKey: ["cmdk-saved"],
     staleTime: 30_000,
     queryFn: async () => {
@@ -80,16 +95,137 @@ export function CommandPalette({ open, onOpenChange }: Props) {
     },
   });
 
+  const statusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const { error } = await supabase.from("jobs").update({ status }).eq("id", id);
+      if (error) throw error;
+    },
+    onMutate: async ({ id, status }) => {
+      await qc.cancelQueries({ queryKey: ["jobs"] });
+      const keys = [["jobs", user?.id], ["cmdk-jobs"]] as const;
+      const snapshots = keys.map((k) => [k, qc.getQueryData(k as unknown as readonly unknown[])] as const);
+      qc.setQueryData<Job[]>(["jobs", user?.id], (old) =>
+        old?.map((j) => (j.id === id ? { ...j, status } : j)) ?? old,
+      );
+      qc.setQueryData<JobLite[]>(["cmdk-jobs"], (old) =>
+        old?.map((j) => (j.id === id ? { ...j, status } : j)) ?? old,
+      );
+      return { snapshots };
+    },
+    onError: (e: unknown, _v, ctx) => {
+      ctx?.snapshots.forEach(([k, v]) => qc.setQueryData(k as unknown as readonly unknown[], v));
+      toast.error(e instanceof Error ? e.message : "Failed to update");
+    },
+    onSuccess: (_d, v) => toast.success(`Moved to ${v.status}`),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+      qc.invalidateQueries({ queryKey: ["cmdk-jobs"] });
+    },
+  });
+
+  const addFollowUp = useMutation({
+    mutationFn: async (job: JobLite) => {
+      const { error } = await supabase.from("job_events").insert({
+        user_id: user!.id,
+        job_id: job.id,
+        kind: "note",
+        title: "Follow-up scheduled",
+        body: `Follow up with ${job.company} about ${job.role}`,
+        occurred_at: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Follow-up scheduled in 3 days");
+      qc.invalidateQueries({ queryKey: ["job_events"] });
+      qc.invalidateQueries({ queryKey: ["today-strip"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed"),
+  });
+
   const run = (fn: () => void) => {
     onOpenChange(false);
-    // Small delay so the dialog close animation doesn't fight the navigation
     setTimeout(fn, 10);
   };
 
+  const runAction = (fn: () => void) => {
+    // Keep dialog open for chained actions? No — close after acting.
+    fn();
+    onOpenChange(false);
+  };
+
+  // ---------- Action view for a selected job ----------
+  if (selectedJob) {
+    const job = selectedJob;
+    const jump = (status: string) => runAction(() => statusMutation.mutate({ id: job.id, status }));
+    return (
+      <CommandDialog open={open} onOpenChange={onOpenChange}>
+        <div className="flex items-center gap-2 border-b px-3 py-2 text-xs">
+          <button
+            type="button"
+            onClick={() => { setSelectedJob(null); setQuery(""); }}
+            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:bg-muted"
+          >
+            <ChevronLeft className="h-3 w-3" /> Back
+          </button>
+          <div className="min-w-0 flex-1 truncate">
+            <span className="font-medium">{job.role}</span>
+            <span className="text-muted-foreground"> · {job.company} · {job.status}</span>
+          </div>
+        </div>
+        <CommandInput
+          placeholder="Action…"
+          value={query}
+          onValueChange={setQuery}
+        />
+        <CommandList>
+          <CommandEmpty>No matching action.</CommandEmpty>
+          <CommandGroup heading="Quick actions">
+            <CommandItem value="mark applied" onSelect={() => jump("Applied")}>
+              <CheckCircle2 className="mr-2 h-4 w-4" /> Mark as Applied
+            </CommandItem>
+            <CommandItem value="move interview r1 screening" onSelect={() => jump("Interview R1")}>
+              <ArrowRight className="mr-2 h-4 w-4" /> Move to Interview R1
+            </CommandItem>
+            <CommandItem value="mark offer" onSelect={() => jump("Offer")}>
+              <Trophy className="mr-2 h-4 w-4" /> Mark as Offer
+            </CommandItem>
+            <CommandItem value="mark rejected" onSelect={() => jump("Rejected — Direct")}>
+              <XCircle className="mr-2 h-4 w-4" /> Mark as Rejected
+            </CommandItem>
+            <CommandItem
+              value="add follow up reminder"
+              onSelect={() => runAction(() => addFollowUp.mutate(job))}
+            >
+              <CalendarPlus className="mr-2 h-4 w-4" /> Add follow-up (in 3 days)
+            </CommandItem>
+            <CommandItem
+              value="open detail view"
+              onSelect={() => run(() => navigate({ to: "/jobs/$id", params: { id: job.id } }))}
+            >
+              <Briefcase className="mr-2 h-4 w-4" /> Open job detail
+            </CommandItem>
+          </CommandGroup>
+          <CommandSeparator />
+          <CommandGroup heading="Move to status">
+            {STATUSES.map((s) => (
+              <CommandItem key={s} value={`move ${s}`} onSelect={() => jump(s)} disabled={s === job.status}>
+                <ArrowRight className="mr-2 h-4 w-4" />
+                <span>{s}</span>
+                {s === job.status && <span className="ml-auto text-[10px] text-muted-foreground">current</span>}
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </CommandDialog>
+    );
+  }
+
+  // ---------- Root view ----------
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <CommandInput
-        placeholder="Search jobs, companies, or type a command…"
+        placeholder="Search jobs, run actions, or navigate…"
         value={query}
         onValueChange={setQuery}
       />
@@ -135,14 +271,12 @@ export function CommandPalette({ open, onOpenChange }: Props) {
         {jobs && jobs.length > 0 && (
           <>
             <CommandSeparator />
-            <CommandGroup heading="Jobs">
+            <CommandGroup heading="Jobs — select to act on">
               {jobs.map((j) => (
                 <CommandItem
                   key={j.id}
                   value={`job ${j.role} ${j.company} ${j.status}`}
-                  onSelect={() =>
-                    run(() => navigate({ to: "/jobs/$id", params: { id: j.id } }))
-                  }
+                  onSelect={() => { setSelectedJob(j); setQuery(""); }}
                 >
                   <Briefcase className="mr-2 h-4 w-4 shrink-0" />
                   <div className="min-w-0 flex-1">
@@ -151,6 +285,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
                       {j.company} · {j.status}
                     </div>
                   </div>
+                  <ArrowRight className="ml-2 h-3 w-3 text-muted-foreground" />
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -161,7 +296,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
           <>
             <CommandSeparator />
             <CommandGroup heading="Saved">
-              {saved.map((s: any) => (
+              {saved.map((s: { id: string; title: string; company: string | null }) => (
                 <CommandItem
                   key={s.id}
                   value={`saved ${s.title} ${s.company ?? ""}`}
@@ -185,7 +320,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
       <div className="flex items-center justify-between border-t px-3 py-2 text-[10px] text-muted-foreground">
         <div className="flex items-center gap-1.5">
           <Search className="h-3 w-3" />
-          <span>Search across your workspace</span>
+          <span>Pick a job to mark applied, move status, or add follow-up</span>
         </div>
         <div className="hidden gap-2 sm:flex">
           <kbd className="rounded bg-muted px-1.5 py-0.5">↑↓</kbd>
