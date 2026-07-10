@@ -12,10 +12,13 @@ type Props = {
   onEditJob?: (id: string, patch: JobPatch) => void;
 };
 
-export function KanbanBoard({ jobs, onStatusChange }: Props) {
+export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overCol, setOverCol] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editRole, setEditRole] = useState("");
+  const [editCompany, setEditCompany] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
