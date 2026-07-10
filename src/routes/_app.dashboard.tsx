@@ -445,10 +445,11 @@ function DashboardRoute() {
 
               <TabsContent value="kanban" className="space-y-3">
                 {switcher}
-                <p className="text-xs text-muted-foreground">Drag a card across columns to update its status.</p>
+                <p className="text-xs text-muted-foreground">Drag a card across columns, or double-click a card to edit inline.</p>
                 <KanbanBoard
                   jobs={jobs}
                   onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                  onEditJob={(id, patch) => patchJobMutation.mutate({ id, patch })}
                 />
               </TabsContent>
 
@@ -459,6 +460,7 @@ function DashboardRoute() {
                   <KanbanBoard
                     jobs={jobs}
                     onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                    onEditJob={(id, patch) => patchJobMutation.mutate({ id, patch })}
                   />
                 </section>
                 <section className="space-y-3">
