@@ -1,17 +1,24 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { STATUSES, statusVar, type Job } from "@/lib/jobs-shared";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Pencil, Check, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+
+type JobPatch = Partial<Pick<Job, "role" | "company" | "status">>;
 
 type Props = {
   jobs: Job[];
   onStatusChange: (id: string, status: string) => void;
+  onEditJob?: (id: string, patch: JobPatch) => void;
 };
 
-export function KanbanBoard({ jobs, onStatusChange }: Props) {
+export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overCol, setOverCol] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editRole, setEditRole] = useState("");
+  const [editCompany, setEditCompany] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -72,7 +79,7 @@ export function KanbanBoard({ jobs, onStatusChange }: Props) {
   return (
     <div className="space-y-2">
       <p className="text-[11px] text-muted-foreground/80">
-        Tip: focus a card and use <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">←</kbd>/<kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">→</kbd> to change status, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">1–9</kbd> to jump, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">↵</kbd> to open.
+        Tip: focus a card and use <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">←</kbd>/<kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">→</kbd> to change status, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">1–9</kbd> to jump, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">↵</kbd> to open, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">E</kbd> or double-click to edit.
       </p>
       <div
         ref={scrollRef}
@@ -123,22 +130,87 @@ export function KanbanBoard({ jobs, onStatusChange }: Props) {
               )}
               {grouped[status].map((job) => {
                 const isFocused = focusedId === job.id;
+                const isEditing = editingId === job.id;
+                const beginEdit = () => {
+                  if (!onEditJob) return;
+                  setEditingId(job.id);
+                  setEditRole(job.role);
+                  setEditCompany(job.company);
+                };
+                const commitEdit = () => {
+                  if (!onEditJob) return;
+                  const patch: JobPatch = {};
+                  const r = editRole.trim();
+                  const c = editCompany.trim();
+                  if (r && r !== job.role) patch.role = r;
+                  if (c && c !== job.company) patch.company = c;
+                  if (Object.keys(patch).length > 0) onEditJob(job.id, patch);
+                  setEditingId(null);
+                };
+                const cancelEdit = () => setEditingId(null);
+                if (isEditing) {
+                  return (
+                    <div
+                      key={job.id}
+                      className="rounded-md border bg-background/95 p-2 text-xs shadow-md ring-2 ring-primary"
+                      style={{ borderLeft: `3px solid ${color}` }}
+                    >
+                      <Input
+                        autoFocus
+                        value={editRole}
+                        onChange={(e) => setEditRole(e.target.value)}
+                        placeholder="Role"
+                        className="h-7 text-[12px]"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") { e.preventDefault(); commitEdit(); }
+                          if (e.key === "Escape") { e.preventDefault(); cancelEdit(); }
+                        }}
+                      />
+                      <Input
+                        value={editCompany}
+                        onChange={(e) => setEditCompany(e.target.value)}
+                        placeholder="Company"
+                        className="mt-1 h-7 text-[11px]"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") { e.preventDefault(); commitEdit(); }
+                          if (e.key === "Escape") { e.preventDefault(); cancelEdit(); }
+                        }}
+                      />
+                      <div className="mt-1.5 flex items-center justify-end gap-1">
+                        <button type="button" onClick={cancelEdit} aria-label="Cancel" className="rounded p-1 text-muted-foreground hover:bg-muted">
+                          <X className="h-3 w-3" />
+                        </button>
+                        <button type="button" onClick={commitEdit} aria-label="Save" className="rounded p-1 text-primary hover:bg-primary/10">
+                          <Check className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
                 return (
                   <div
                     key={job.id}
                     draggable
                     tabIndex={0}
                     role="button"
-                    aria-label={`${job.role} at ${job.company}, status ${job.status}. Use arrow keys to change status, Enter to open.`}
+                    aria-label={`${job.role} at ${job.company}, status ${job.status}. Use arrow keys to change status, Enter to open, E to edit.`}
                     onFocus={() => setFocusedId(job.id)}
                     onBlur={() => setFocusedId((id) => (id === job.id ? null : id))}
-                    onKeyDown={(e) => handleCardKey(e, job)}
+                    onDoubleClick={(e) => { e.preventDefault(); beginEdit(); }}
+                    onKeyDown={(e) => {
+                      if (onEditJob && (e.key === "e" || e.key === "E")) {
+                        e.preventDefault();
+                        beginEdit();
+                        return;
+                      }
+                      handleCardKey(e, job);
+                    }}
                     onDragStart={(e) => {
                       setDraggingId(job.id);
                       e.dataTransfer.effectAllowed = "move";
                     }}
                     onDragEnd={() => { setDraggingId(null); setOverCol(null); }}
-                    className={`group cursor-grab rounded-md border bg-background/80 p-2 text-xs shadow-sm outline-none transition active:cursor-grabbing ${
+                    className={`group relative cursor-grab rounded-md border bg-background/80 p-2 text-xs shadow-sm outline-none transition active:cursor-grabbing ${
                       draggingId === job.id ? "opacity-50" : "hover:shadow-md"
                     } ${
                       isFocused ? "ring-2 ring-primary ring-offset-1" : "focus-visible:ring-2 focus-visible:ring-primary"
@@ -151,6 +223,16 @@ export function KanbanBoard({ jobs, onStatusChange }: Props) {
                         <p className="truncate text-[12px] font-medium leading-tight">{job.role}</p>
                         <p className="truncate text-[11px] text-muted-foreground">{job.company}</p>
                       </div>
+                      {onEditJob && (
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); beginEdit(); }}
+                          aria-label="Edit inline"
+                          className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 rounded p-1 text-muted-foreground hover:bg-muted"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );

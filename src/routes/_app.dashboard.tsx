@@ -336,11 +336,40 @@ function DashboardRoute() {
       const { error } = await supabase.from("jobs").update({ status }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      toast.success("Status updated");
-      qc.invalidateQueries({ queryKey: ["jobs"] });
+    onMutate: async ({ id, status }) => {
+      await qc.cancelQueries({ queryKey: ["jobs", user?.id] });
+      const prev = qc.getQueryData<Job[]>(["jobs", user?.id]);
+      qc.setQueryData<Job[]>(["jobs", user?.id], (old) =>
+        old?.map((j) => (j.id === id ? { ...j, status } : j)) ?? old,
+      );
+      return { prev };
     },
-    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "Failed to update status"),
+    onError: (e: unknown, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(["jobs", user?.id], ctx.prev);
+      toast.error(e instanceof Error ? e.message : "Failed to update status");
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
+  });
+
+  const patchJobMutation = useMutation({
+    mutationFn: async ({ id, patch }: { id: string; patch: Partial<Pick<Job, "role" | "company" | "status">> }) => {
+      const { error } = await supabase.from("jobs").update(patch).eq("id", id);
+      if (error) throw error;
+    },
+    onMutate: async ({ id, patch }) => {
+      await qc.cancelQueries({ queryKey: ["jobs", user?.id] });
+      const prev = qc.getQueryData<Job[]>(["jobs", user?.id]);
+      qc.setQueryData<Job[]>(["jobs", user?.id], (old) =>
+        old?.map((j) => (j.id === id ? { ...j, ...patch } : j)) ?? old,
+      );
+      return { prev };
+    },
+    onError: (e: unknown, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(["jobs", user?.id], ctx.prev);
+      toast.error(e instanceof Error ? e.message : "Failed to update");
+    },
+    onSuccess: () => toast.success("Updated"),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
   });
 
   return (
@@ -416,10 +445,11 @@ function DashboardRoute() {
 
               <TabsContent value="kanban" className="space-y-3">
                 {switcher}
-                <p className="text-xs text-muted-foreground">Drag a card across columns to update its status.</p>
+                <p className="text-xs text-muted-foreground">Drag a card across columns, or double-click a card to edit inline.</p>
                 <KanbanBoard
                   jobs={jobs}
                   onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                  onEditJob={(id, patch) => patchJobMutation.mutate({ id, patch })}
                 />
               </TabsContent>
 
@@ -430,6 +460,7 @@ function DashboardRoute() {
                   <KanbanBoard
                     jobs={jobs}
                     onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                    onEditJob={(id, patch) => patchJobMutation.mutate({ id, patch })}
                   />
                 </section>
                 <section className="space-y-3">
