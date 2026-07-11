@@ -24,6 +24,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/s
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CommandPalette } from "@/components/CommandPalette";
 import { AppShellSkeleton } from "@/components/Skeletons";
+import { useReminderNotifications } from "@/hooks/use-reminder-notifications";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -242,6 +243,7 @@ function AppLayout() {
   }, []);
 
   const { data: counts } = useNavCounts(!!user);
+  useReminderNotifications();
 
   if (loading || !user) {
     return <AppShellSkeleton />;
