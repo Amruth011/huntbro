@@ -15,6 +15,7 @@ type TodayData = {
 };
 
 import { TodayStripSkeleton } from "@/components/Skeletons";
+import { PushToggle } from "@/components/PushToggle";
 
 export function TodayStrip() {
   const { user } = useAuth();
@@ -122,7 +123,7 @@ export function TodayStrip() {
 
   return (
     <section className="rounded-xl border bg-card p-4 sm:p-5">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             What to do today
@@ -133,6 +134,7 @@ export function TodayStrip() {
               : `${totalToDo} item${totalToDo === 1 ? "" : "s"} needing attention right now.`}
           </p>
         </div>
+        <PushToggle />
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
