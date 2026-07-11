@@ -243,6 +243,7 @@ function AppLayout() {
   }, []);
 
   const { data: counts } = useNavCounts(!!user);
+  useReminderNotifications();
 
   if (loading || !user) {
     return <AppShellSkeleton />;
