@@ -22,6 +22,7 @@ export type Opportunity = {
   status: string;
   category: string | null;
   created_at: string;
+  applied_date?: string | null;
   resume_id?: string | null;
   resume_name?: string | null;
 };
@@ -217,7 +218,7 @@ export function OpportunityDashboard({
                 <Th onClick={() => toggleSort("status")} active={sortKey === "status"} dir={sortDir}>Status</Th>
                 <Th onClick={() => toggleSort("source")} active={sortKey === "source"} dir={sortDir}>Source</Th>
                 <th className="px-3 py-2">Resume</th>
-                <Th onClick={() => toggleSort("created_at")} active={sortKey === "created_at"} dir={sortDir}>Created</Th>
+                <Th onClick={() => toggleSort("created_at")} active={sortKey === "created_at"} dir={sortDir}>Applied</Th>
                 <th className="px-3 py-2 text-right">Link</th>
                 {!readOnly && <th className="px-3 py-2 text-right">Actions</th>}
               </tr>
@@ -280,7 +281,7 @@ export function OpportunityDashboard({
                       <span className="text-muted-foreground">—</span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{format(new Date(o.created_at), "MMM d, yyyy")}</td>
+                  <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{format(new Date(o.applied_date ?? o.created_at), "MMM d, yyyy")}</td>
                   <td className="px-3 py-2 text-right">
                     {o.url ? (
                       <a href={o.url} target="_blank" rel="noreferrer noopener" className="inline-flex text-primary hover:underline">

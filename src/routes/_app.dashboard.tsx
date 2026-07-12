@@ -104,6 +104,7 @@ function jobToOpportunity(j: Job): Opportunity {
     status: j.status,
     category: j.job_type,
     created_at: j.created_at,
+    applied_date: j.applied_date,
   };
 }
 
