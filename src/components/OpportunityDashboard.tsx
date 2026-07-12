@@ -85,8 +85,7 @@ export function OpportunityDashboard({
   }, [opportunities, search, statusFilter, categoryFilter, sourceFilter, sortKey, sortDir]);
 
   const now = new Date();
-  const activeStatuses = new Set(["Applied", "Screening", "Interview R1", "Interview R2", "Final Round", "Saved"]);
-  void activeStatuses;
+  
   const newThisWeek = opportunities.filter((o) => differenceInDays(now, new Date(o.created_at)) <= 7).length;
   const offerCount = opportunities.filter((o) => o.status === "Offer").length;
   const appliedStatuses = new Set(["Applied", "Screening", "Interview R1", "Interview R2", "Final Round", "Offer"]);
