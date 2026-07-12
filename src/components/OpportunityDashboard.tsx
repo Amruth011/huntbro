@@ -218,7 +218,7 @@ export function OpportunityDashboard({
                 <Th onClick={() => toggleSort("status")} active={sortKey === "status"} dir={sortDir}>Status</Th>
                 <Th onClick={() => toggleSort("source")} active={sortKey === "source"} dir={sortDir}>Source</Th>
                 <th className="px-3 py-2">Resume</th>
-                <Th onClick={() => toggleSort("created_at")} active={sortKey === "created_at"} dir={sortDir}>Created</Th>
+                <Th onClick={() => toggleSort("created_at")} active={sortKey === "created_at"} dir={sortDir}>Applied</Th>
                 <th className="px-3 py-2 text-right">Link</th>
                 {!readOnly && <th className="px-3 py-2 text-right">Actions</th>}
               </tr>
