@@ -85,11 +85,13 @@ export function OpportunityDashboard({
   }, [opportunities, search, statusFilter, categoryFilter, sourceFilter, sortKey, sortDir]);
 
   const now = new Date();
-  const total = opportunities.length;
-  const activeStatuses = new Set(["Applied", "Screening", "Interview R1", "Interview R2", "Final Round", "Saved"]);
-  const activeCount = opportunities.filter((o) => activeStatuses.has(o.status)).length;
+  
   const newThisWeek = opportunities.filter((o) => differenceInDays(now, new Date(o.created_at)) <= 7).length;
   const offerCount = opportunities.filter((o) => o.status === "Offer").length;
+  const appliedStatuses = new Set(["Applied", "Screening", "Interview R1", "Interview R2", "Final Round", "Offer"]);
+  const appliedCount = opportunities.filter((o) => appliedStatuses.has(o.status)).length;
+  const interviewStatuses = new Set(["Interview R1", "Interview R2", "Final Round"]);
+  const interviewCount = opportunities.filter((o) => interviewStatuses.has(o.status)).length;
 
   const byStatus = useMemo(() => {
     const map = new Map<string, number>();
@@ -124,8 +126,8 @@ export function OpportunityDashboard({
     <div className="space-y-6">
       {/* KPI cards */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Kpi label="Total opportunities" value={total} />
-        <Kpi label="Active" value={activeCount} />
+        <Kpi label="Jobs applied" value={appliedCount} />
+        <Kpi label="Interviews" value={interviewCount} />
         <Kpi label="New this week" value={newThisWeek} />
         <Kpi label="Offers" value={offerCount} />
       </div>
