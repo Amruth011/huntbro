@@ -128,8 +128,8 @@ export function OpportunityDashboard({
     <div className="space-y-6">
       {/* KPI cards */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Kpi label="Total opportunities" value={total} />
-        <Kpi label="Active" value={activeCount} />
+        <Kpi label="Jobs applied" value={appliedCount} />
+        <Kpi label="Interviews" value={interviewCount} />
         <Kpi label="New this week" value={newThisWeek} />
         <Kpi label="Offers" value={offerCount} />
       </div>
