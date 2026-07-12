@@ -90,6 +90,10 @@ export function OpportunityDashboard({
   const activeCount = opportunities.filter((o) => activeStatuses.has(o.status)).length;
   const newThisWeek = opportunities.filter((o) => differenceInDays(now, new Date(o.created_at)) <= 7).length;
   const offerCount = opportunities.filter((o) => o.status === "Offer").length;
+  const appliedStatuses = new Set(["Applied", "Screening", "Interview R1", "Interview R2", "Final Round", "Offer"]);
+  const appliedCount = opportunities.filter((o) => appliedStatuses.has(o.status)).length;
+  const interviewStatuses = new Set(["Interview R1", "Interview R2", "Final Round"]);
+  const interviewCount = opportunities.filter((o) => interviewStatuses.has(o.status)).length;
 
   const byStatus = useMemo(() => {
     const map = new Map<string, number>();
