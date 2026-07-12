@@ -281,7 +281,7 @@ export function OpportunityDashboard({
                       <span className="text-muted-foreground">—</span>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{format(new Date(o.created_at), "MMM d, yyyy")}</td>
+                  <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{format(new Date(o.applied_date ?? o.created_at), "MMM d, yyyy")}</td>
                   <td className="px-3 py-2 text-right">
                     {o.url ? (
                       <a href={o.url} target="_blank" rel="noreferrer noopener" className="inline-flex text-primary hover:underline">
