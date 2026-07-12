@@ -22,6 +22,7 @@ export type Opportunity = {
   status: string;
   category: string | null;
   created_at: string;
+  applied_date?: string | null;
   resume_id?: string | null;
   resume_name?: string | null;
 };
