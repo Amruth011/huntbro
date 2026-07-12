@@ -77,8 +77,8 @@ export function OpportunityDashboard({
       return true;
     });
     out.sort((a, b) => {
-      const av = (a[sortKey] ?? "") as string;
-      const bv = (b[sortKey] ?? "") as string;
+      const av = (sortKey === "created_at" ? (a.applied_date ?? a.created_at) : (a[sortKey] ?? "")) as string;
+      const bv = (sortKey === "created_at" ? (b.applied_date ?? b.created_at) : (b[sortKey] ?? "")) as string;
       const cmp = av < bv ? -1 : av > bv ? 1 : 0;
       return sortDir === "asc" ? cmp : -cmp;
     });
