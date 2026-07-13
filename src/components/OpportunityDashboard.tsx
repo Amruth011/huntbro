@@ -371,11 +371,12 @@ export function OpportunityDashboard({
   );
 }
 
-function Kpi({ label, value }: { label: string; value: number }) {
+function Kpi({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
     <Card className="p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+      {hint && <p className="mt-1 text-[10px] text-muted-foreground">{hint}</p>}
     </Card>
   );
 }
