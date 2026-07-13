@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { ExternalLink, Search, Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, Search, Pencil, Trash2, Calendar as CalendarIcon } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   LineChart, Line, CartesianGrid,
@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
-import { format, startOfWeek, differenceInDays } from "date-fns";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { format, startOfWeek, differenceInDays, startOfMonth, startOfDay, isSameDay } from "date-fns";
 import { STATUSES, statusVar } from "@/lib/jobs-shared";
 import { TableRowsSkeleton } from "@/components/Skeletons";
 
