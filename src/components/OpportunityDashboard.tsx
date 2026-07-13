@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { ExternalLink, Search, Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, Search, Pencil, Trash2, Calendar as CalendarIcon } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   LineChart, Line, CartesianGrid,
@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
-import { format, startOfWeek, differenceInDays } from "date-fns";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { format, startOfWeek, differenceInDays, startOfMonth, startOfDay, isSameDay } from "date-fns";
 import { STATUSES, statusVar } from "@/lib/jobs-shared";
 import { TableRowsSkeleton } from "@/components/Skeletons";
 
@@ -86,13 +88,36 @@ export function OpportunityDashboard({
   }, [opportunities, search, statusFilter, categoryFilter, sourceFilter, sortKey, sortDir]);
 
   const now = new Date();
-  
-  const newThisWeek = opportunities.filter((o) => differenceInDays(now, new Date(o.created_at)) <= 7).length;
+  const [pickedDate, setPickedDate] = useState<Date | undefined>(undefined);
+
+  const appliedStatuses = new Set(["Applied", "Screening", "Interview R1", "Interview R2", "Final Round", "Offer",
+    "Rejected — Screening", "Rejected — R1", "Rejected — R2", "Rejected — Final", "Withdrew", "Ghosted"]);
+  // "Interviews reached" = anyone who reached any interview round (ongoing, offered, or rejected at that round)
+  const interviewReachedStatuses = new Set([
+    "Interview R1", "Interview R2", "Final Round", "Interview",
+    "Rejected — R1", "Rejected — R2", "Rejected — Final",
+    "Offer",
+  ]);
   const offerCount = opportunities.filter((o) => o.status === "Offer").length;
-  const appliedStatuses = new Set(["Applied", "Screening", "Interview R1", "Interview R2", "Final Round", "Offer"]);
   const appliedCount = opportunities.filter((o) => appliedStatuses.has(o.status)).length;
-  const interviewStatuses = new Set(["Interview R1", "Interview R2", "Final Round"]);
-  const interviewCount = opportunities.filter((o) => interviewStatuses.has(o.status)).length;
+  const interviewCount = opportunities.filter((o) => interviewReachedStatuses.has(o.status)).length;
+
+  const dateOf = (o: Opportunity) => new Date(o.applied_date ?? o.created_at);
+  const todayStart = startOfDay(now);
+  const weekStart = startOfWeek(now);
+  const monthStart = startOfMonth(now);
+  const appliedToday = opportunities.filter((o) => appliedStatuses.has(o.status) && isSameDay(dateOf(o), todayStart)).length;
+  const appliedThisWeek = opportunities.filter((o) => appliedStatuses.has(o.status) && dateOf(o) >= weekStart).length;
+  const appliedThisMonth = opportunities.filter((o) => appliedStatuses.has(o.status) && dateOf(o) >= monthStart).length;
+  const appliedOnPicked = pickedDate
+    ? opportunities.filter((o) => appliedStatuses.has(o.status) && isSameDay(dateOf(o), pickedDate)).length
+    : null;
+  const interviewsOnPicked = pickedDate
+    ? opportunities.filter((o) => interviewReachedStatuses.has(o.status) && isSameDay(dateOf(o), pickedDate)).length
+    : null;
+  const offersOnPicked = pickedDate
+    ? opportunities.filter((o) => o.status === "Offer" && isSameDay(dateOf(o), pickedDate)).length
+    : null;
 
   const byStatus = useMemo(() => {
     const map = new Map<string, number>();
@@ -126,12 +151,42 @@ export function OpportunityDashboard({
   return (
     <div className="space-y-6">
       {/* KPI cards */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         <Kpi label="Jobs applied" value={appliedCount} />
-        <Kpi label="Interviews" value={interviewCount} />
-        <Kpi label="New this week" value={newThisWeek} />
+        <Kpi label="Interviews reached" value={interviewCount} hint="Ongoing + rejected at any round" />
         <Kpi label="Offers" value={offerCount} />
+        <Kpi label="Applied today" value={appliedToday} />
+        <Kpi label="This week" value={appliedThisWeek} hint={`${appliedThisMonth} this month`} />
       </div>
+
+      {/* Date picker — counts on a specific day */}
+      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <CalendarIcon className="h-4 w-4" />
+                {pickedDate ? format(pickedDate, "MMM d, yyyy") : "Pick a date"}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar mode="single" selected={pickedDate} onSelect={setPickedDate} initialFocus />
+            </PopoverContent>
+          </Popover>
+          {pickedDate && (
+            <Button variant="ghost" size="sm" onClick={() => setPickedDate(undefined)}>Clear</Button>
+          )}
+        </div>
+        {pickedDate ? (
+          <div className="flex flex-wrap gap-4 text-sm">
+            <span><span className="font-semibold tabular-nums">{appliedOnPicked}</span> <span className="text-muted-foreground"> applied</span></span>
+            <span><span className="font-semibold tabular-nums">{interviewsOnPicked}</span> <span className="text-muted-foreground"> interviews</span></span>
+            <span><span className="font-semibold tabular-nums">{offersOnPicked}</span> <span className="text-muted-foreground"> offers</span></span>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">Pick any day to see how many you applied, interviewed, or got offers on that date.</p>
+        )}
+      </Card>
 
       {/* Charts */}
       {showCharts && (
@@ -316,11 +371,12 @@ export function OpportunityDashboard({
   );
 }
 
-function Kpi({ label, value }: { label: string; value: number }) {
+function Kpi({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
     <Card className="p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+      {hint && <p className="mt-1 text-[10px] text-muted-foreground">{hint}</p>}
     </Card>
   );
 }
