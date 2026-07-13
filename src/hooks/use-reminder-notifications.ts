@@ -85,13 +85,11 @@ export function useReminderNotifications() {
 
       for (const row of data as DueRow[]) {
         // Key by id + reminder timestamp so a rescheduled reminder fires again.
-        const stamp = row.reminder_at ?? row.deadline_at ?? "";
+        const stamp = row.reminder_at ?? "";
         const key = `${row.id}:${stamp}`;
         if (shown[key]) continue;
 
-        const isDeadline =
-          !row.reminder_at || (row.deadline_at && new Date(row.deadline_at) <= new Date());
-        const title = isDeadline ? "Deadline reached" : "Follow-up reminder";
+        const title = "Follow-up reminder";
         const body = row.company ? `${row.title} · ${row.company}` : row.title;
 
         toast(title, {
