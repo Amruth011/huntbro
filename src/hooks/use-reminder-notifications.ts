@@ -73,8 +73,9 @@ export function useReminderNotifications() {
       const { data, error } = await supabase
         .from("saved_jobs")
         .select("id,title,company,reminder_at,deadline_at")
-        .or(`reminder_at.lte.${nowIso},deadline_at.lte.${nowIso}`)
-        .order("reminder_at", { ascending: true, nullsFirst: false })
+        .lte("reminder_at", nowIso)
+        .not("reminder_at", "is", null)
+        .order("reminder_at", { ascending: true })
         .limit(20);
 
       if (cancelled || error || !data) return;
@@ -84,13 +85,11 @@ export function useReminderNotifications() {
 
       for (const row of data as DueRow[]) {
         // Key by id + reminder timestamp so a rescheduled reminder fires again.
-        const stamp = row.reminder_at ?? row.deadline_at ?? "";
+        const stamp = row.reminder_at ?? "";
         const key = `${row.id}:${stamp}`;
         if (shown[key]) continue;
 
-        const isDeadline =
-          !row.reminder_at || (row.deadline_at && new Date(row.deadline_at) <= new Date());
-        const title = isDeadline ? "Deadline reached" : "Follow-up reminder";
+        const title = "Follow-up reminder";
         const body = row.company ? `${row.title} · ${row.company}` : row.title;
 
         toast(title, {
