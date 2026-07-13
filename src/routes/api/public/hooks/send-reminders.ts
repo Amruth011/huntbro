@@ -63,7 +63,6 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
 
         const now = new Date();
         const nowIso = now.toISOString();
-        const in24hIso = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
         const stale14dIso = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000).toISOString();
 
         // 1) Due follow-up reminders (only ones the user explicitly set)
