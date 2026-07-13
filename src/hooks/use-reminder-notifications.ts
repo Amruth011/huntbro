@@ -73,8 +73,9 @@ export function useReminderNotifications() {
       const { data, error } = await supabase
         .from("saved_jobs")
         .select("id,title,company,reminder_at,deadline_at")
-        .or(`reminder_at.lte.${nowIso},deadline_at.lte.${nowIso}`)
-        .order("reminder_at", { ascending: true, nullsFirst: false })
+        .lte("reminder_at", nowIso)
+        .not("reminder_at", "is", null)
+        .order("reminder_at", { ascending: true })
         .limit(20);
 
       if (cancelled || error || !data) return;
