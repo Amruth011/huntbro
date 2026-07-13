@@ -108,13 +108,16 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
         for (const r of (stale ?? []) as JobRow[]) {
           // Bucket to the ISO date so we re-nudge at most once per day per job.
           const bucket = now.toISOString().slice(0, 10);
+          const isApplied = r.status === "Applied";
           notices.push({
             user_id: r.user_id,
             kind: "stale",
             ref_id: r.id,
             ref_stamp: bucket,
-            title: "Stale application",
-            body: `${r.role} @ ${r.company} — no update for 14+ days`,
+            title: isApplied ? "Check application status" : "Stale application",
+            body: isApplied
+              ? `${r.role} @ ${r.company} — applied 14+ days ago, any update? Move it forward manually.`
+              : `${r.role} @ ${r.company} — no update for 14+ days`,
             url: `/jobs/${r.id}`,
           });
         }
