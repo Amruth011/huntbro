@@ -88,13 +88,36 @@ export function OpportunityDashboard({
   }, [opportunities, search, statusFilter, categoryFilter, sourceFilter, sortKey, sortDir]);
 
   const now = new Date();
-  
-  const newThisWeek = opportunities.filter((o) => differenceInDays(now, new Date(o.created_at)) <= 7).length;
+  const [pickedDate, setPickedDate] = useState<Date | undefined>(undefined);
+
+  const appliedStatuses = new Set(["Applied", "Screening", "Interview R1", "Interview R2", "Final Round", "Offer",
+    "Rejected — Screening", "Rejected — R1", "Rejected — R2", "Rejected — Final", "Withdrew", "Ghosted"]);
+  // "Interviews reached" = anyone who reached any interview round (ongoing, offered, or rejected at that round)
+  const interviewReachedStatuses = new Set([
+    "Interview R1", "Interview R2", "Final Round", "Interview",
+    "Rejected — R1", "Rejected — R2", "Rejected — Final",
+    "Offer",
+  ]);
   const offerCount = opportunities.filter((o) => o.status === "Offer").length;
-  const appliedStatuses = new Set(["Applied", "Screening", "Interview R1", "Interview R2", "Final Round", "Offer"]);
   const appliedCount = opportunities.filter((o) => appliedStatuses.has(o.status)).length;
-  const interviewStatuses = new Set(["Interview R1", "Interview R2", "Final Round"]);
-  const interviewCount = opportunities.filter((o) => interviewStatuses.has(o.status)).length;
+  const interviewCount = opportunities.filter((o) => interviewReachedStatuses.has(o.status)).length;
+
+  const dateOf = (o: Opportunity) => new Date(o.applied_date ?? o.created_at);
+  const todayStart = startOfDay(now);
+  const weekStart = startOfWeek(now);
+  const monthStart = startOfMonth(now);
+  const appliedToday = opportunities.filter((o) => appliedStatuses.has(o.status) && isSameDay(dateOf(o), todayStart)).length;
+  const appliedThisWeek = opportunities.filter((o) => appliedStatuses.has(o.status) && dateOf(o) >= weekStart).length;
+  const appliedThisMonth = opportunities.filter((o) => appliedStatuses.has(o.status) && dateOf(o) >= monthStart).length;
+  const appliedOnPicked = pickedDate
+    ? opportunities.filter((o) => appliedStatuses.has(o.status) && isSameDay(dateOf(o), pickedDate)).length
+    : null;
+  const interviewsOnPicked = pickedDate
+    ? opportunities.filter((o) => interviewReachedStatuses.has(o.status) && isSameDay(dateOf(o), pickedDate)).length
+    : null;
+  const offersOnPicked = pickedDate
+    ? opportunities.filter((o) => o.status === "Offer" && isSameDay(dateOf(o), pickedDate)).length
+    : null;
 
   const byStatus = useMemo(() => {
     const map = new Map<string, number>();
