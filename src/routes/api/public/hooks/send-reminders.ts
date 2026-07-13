@@ -84,7 +84,7 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
 
         type Notice = {
           user_id: string;
-          kind: "reminder" | "deadline" | "stale";
+          kind: "reminder" | "stale";
           ref_id: string;
           ref_stamp: string;
           title: string;
@@ -102,17 +102,6 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             ref_stamp: r.reminder_at ?? "",
             title: "Follow-up reminder",
             body: r.company ? `${r.title} · ${r.company}` : r.title,
-            url: "/saved",
-          });
-        }
-        for (const r of (soonDeadlines ?? []) as SavedRow[]) {
-          notices.push({
-            user_id: r.user_id,
-            kind: "deadline",
-            ref_id: r.id,
-            ref_stamp: r.deadline_at ?? "",
-            title: "Deadline approaching",
-            body: `${r.title}${r.company ? ` · ${r.company}` : ""} — due ${new Date(r.deadline_at!).toLocaleString()}`,
             url: "/saved",
           });
         }
