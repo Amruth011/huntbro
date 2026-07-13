@@ -66,7 +66,7 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
         const in24hIso = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString();
         const stale14dIso = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000).toISOString();
 
-        // 1) Due follow-up reminders
+        // 1) Due follow-up reminders (only ones the user explicitly set)
         const { data: due } = await admin
           .from("saved_jobs")
           .select("id,user_id,title,company,reminder_at,deadline_at")
@@ -74,16 +74,7 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
           .not("reminder_at", "is", null)
           .limit(200);
 
-        // 2) Deadlines within next 24h
-        const { data: soonDeadlines } = await admin
-          .from("saved_jobs")
-          .select("id,user_id,title,company,reminder_at,deadline_at")
-          .gte("deadline_at", nowIso)
-          .lte("deadline_at", in24hIso)
-          .not("deadline_at", "is", null)
-          .limit(200);
-
-        // 3) Stale active jobs (updated_at older than 14 days)
+        // 2) Stale active jobs (updated_at older than 14 days) — nudge to check status
         const { data: stale } = await admin
           .from("jobs")
           .select("id,user_id,role,company,status,updated_at")
