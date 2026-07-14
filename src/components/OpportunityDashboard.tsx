@@ -158,34 +158,19 @@ export function OpportunityDashboard({
         <Kpi label="This week" value={appliedThisWeek} hint={`${appliedThisMonth} this month`} />
       </div>
 
-      {/* Date picker — counts on a specific day */}
-      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-2">
-                <CalendarIcon className="h-4 w-4" />
-                {pickedDate ? format(pickedDate, "MMM d, yyyy") : "Pick a date"}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar mode="single" selected={pickedDate} onSelect={setPickedDate} initialFocus />
-            </PopoverContent>
-          </Popover>
-          {pickedDate && (
-            <Button variant="ghost" size="sm" onClick={() => setPickedDate(undefined)}>Clear</Button>
-          )}
-        </div>
-        {pickedDate ? (
-          <div className="flex flex-wrap gap-4 text-sm">
-            <span><span className="font-semibold tabular-nums">{appliedOnPicked}</span> <span className="text-muted-foreground"> applied</span></span>
-            <span><span className="font-semibold tabular-nums">{interviewsOnPicked}</span> <span className="text-muted-foreground"> interviews</span></span>
-            <span><span className="font-semibold tabular-nums">{offersOnPicked}</span> <span className="text-muted-foreground"> offers</span></span>
-          </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">Pick any day to see how many you applied, interviewed, or got offers on that date.</p>
-        )}
-      </Card>
+      {/* Funnel + Heatmap */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <FunnelWidget opportunities={opportunities} />
+        <HeatmapWidget
+          opportunities={opportunities}
+          pickedDate={pickedDate}
+          onPick={setPickedDate}
+          appliedOnPicked={appliedOnPicked}
+          interviewsOnPicked={interviewsOnPicked}
+          offersOnPicked={offersOnPicked}
+        />
+      </div>
+
 
       {/* Charts */}
       {showCharts && (
