@@ -385,7 +385,7 @@ function DashboardRoute() {
 
       <TodayStrip />
 
-      <HeroQuote />
+
 
 
       <section className="rounded-lg border bg-card p-4">
