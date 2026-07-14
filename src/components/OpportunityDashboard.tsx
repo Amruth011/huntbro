@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { ExternalLink, Search, Pencil, Trash2, Calendar as CalendarIcon } from "lucide-react";
+import { ExternalLink, Search, Pencil, Trash2 } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   LineChart, Line, CartesianGrid,
@@ -9,11 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { format, startOfWeek, differenceInDays, startOfMonth, startOfDay, isSameDay } from "date-fns";
+import { format, startOfWeek, startOfMonth, startOfDay, isSameDay, addDays, subDays } from "date-fns";
 import { STATUSES, statusVar } from "@/lib/jobs-shared";
 import { TableRowsSkeleton } from "@/components/Skeletons";
+import { cn } from "@/lib/utils";
 
 export type Opportunity = {
   id: string;
@@ -159,34 +158,19 @@ export function OpportunityDashboard({
         <Kpi label="This week" value={appliedThisWeek} hint={`${appliedThisMonth} this month`} />
       </div>
 
-      {/* Date picker — counts on a specific day */}
-      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-2">
-                <CalendarIcon className="h-4 w-4" />
-                {pickedDate ? format(pickedDate, "MMM d, yyyy") : "Pick a date"}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <Calendar mode="single" selected={pickedDate} onSelect={setPickedDate} initialFocus />
-            </PopoverContent>
-          </Popover>
-          {pickedDate && (
-            <Button variant="ghost" size="sm" onClick={() => setPickedDate(undefined)}>Clear</Button>
-          )}
-        </div>
-        {pickedDate ? (
-          <div className="flex flex-wrap gap-4 text-sm">
-            <span><span className="font-semibold tabular-nums">{appliedOnPicked}</span> <span className="text-muted-foreground"> applied</span></span>
-            <span><span className="font-semibold tabular-nums">{interviewsOnPicked}</span> <span className="text-muted-foreground"> interviews</span></span>
-            <span><span className="font-semibold tabular-nums">{offersOnPicked}</span> <span className="text-muted-foreground"> offers</span></span>
-          </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">Pick any day to see how many you applied, interviewed, or got offers on that date.</p>
-        )}
-      </Card>
+      {/* Funnel + Heatmap */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <FunnelWidget opportunities={opportunities} />
+        <HeatmapWidget
+          opportunities={opportunities}
+          pickedDate={pickedDate}
+          onPick={setPickedDate}
+          appliedOnPicked={appliedOnPicked}
+          interviewsOnPicked={interviewsOnPicked}
+          offersOnPicked={offersOnPicked}
+        />
+      </div>
+
 
       {/* Charts */}
       {showCharts && (
@@ -393,4 +377,197 @@ function Th({
     </th>
   );
 }
+
+// ---------- Funnel widget ----------
+const SCREENING_REACHED = new Set([
+  "Screening", "Rejected — Screening",
+  "Interview R1", "Interview R2", "Final Round", "Interview",
+  "Rejected — R1", "Rejected — R2", "Rejected — Final",
+  "Offer",
+]);
+const INTERVIEW_REACHED = new Set([
+  "Interview R1", "Interview R2", "Final Round", "Interview",
+  "Rejected — R1", "Rejected — R2", "Rejected — Final",
+  "Offer",
+]);
+const APPLIED_ANY = new Set([
+  "Applied", "Screening", "Interview R1", "Interview R2", "Final Round",
+  "Interview", "Offer", "Rejected — Direct", "Rejected — Screening",
+  "Rejected — R1", "Rejected — R2", "Rejected — Final", "Withdrew", "Ghosted",
+]);
+
+function FunnelWidget({ opportunities }: { opportunities: Opportunity[] }) {
+  const applied = opportunities.filter((o) => APPLIED_ANY.has(o.status)).length;
+  const screening = opportunities.filter((o) => SCREENING_REACHED.has(o.status)).length;
+  const interview = opportunities.filter((o) => INTERVIEW_REACHED.has(o.status)).length;
+  const offer = opportunities.filter((o) => o.status === "Offer").length;
+
+  const stages = [
+    { label: "Applied", value: applied, color: "var(--status-applied)" },
+    { label: "Screening", value: screening, color: "var(--status-screening)" },
+    { label: "Interview", value: interview, color: "var(--status-interview)" },
+    { label: "Offer", value: offer, color: "var(--status-offer)" },
+  ];
+  const max = Math.max(applied, 1);
+  const pct = (a: number, b: number) => (b === 0 ? 0 : Math.round((a / b) * 100));
+
+  return (
+    <Card className="p-4">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h3 className="text-sm font-medium">Application funnel</h3>
+        <span className="text-[11px] text-muted-foreground">
+          Applied → Offer: <span className="font-semibold text-foreground tabular-nums">{pct(offer, applied)}%</span>
+        </span>
+      </div>
+      <div className="space-y-2">
+        {stages.map((s, i) => {
+          const width = (s.value / max) * 100;
+          const prev = i === 0 ? null : stages[i - 1];
+          const conv = prev ? pct(s.value, prev.value) : null;
+          return (
+            <div key={s.label} className="space-y-1">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium">{s.label}</span>
+                <span className="tabular-nums text-muted-foreground">
+                  <span className="font-semibold text-foreground">{s.value}</span>
+                  {conv !== null && <span className="ml-2">{conv}%</span>}
+                </span>
+              </div>
+              <div className="h-6 overflow-hidden rounded-md bg-muted/40">
+                <div
+                  className="flex h-full items-center justify-end px-2 text-[10px] font-medium text-white/90"
+                  style={{
+                    width: `${Math.max(width, s.value > 0 ? 4 : 0)}%`,
+                    background: `linear-gradient(90deg, color-mix(in oklch, ${s.color} 55%, transparent), ${s.color})`,
+                  }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {applied === 0 && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Once you mark jobs as Applied, you'll see conversion rates between each stage here.
+        </p>
+      )}
+    </Card>
+  );
+}
+
+// ---------- Contribution heatmap ----------
+function HeatmapWidget({
+  opportunities, pickedDate, onPick,
+  appliedOnPicked, interviewsOnPicked, offersOnPicked,
+}: {
+  opportunities: Opportunity[];
+  pickedDate: Date | undefined;
+  onPick: (d: Date | undefined) => void;
+  appliedOnPicked: number | null;
+  interviewsOnPicked: number | null;
+  offersOnPicked: number | null;
+}) {
+  const WEEKS = 14;
+  const today = startOfDay(new Date());
+  // grid end = Saturday of this week; start = go back WEEKS
+  const gridEnd = addDays(startOfWeek(today), 6);
+  const gridStart = subDays(gridEnd, WEEKS * 7 - 1);
+
+  const counts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const o of opportunities) {
+      if (!APPLIED_ANY.has(o.status)) continue;
+      const d = startOfDay(new Date(o.applied_date ?? o.created_at));
+      if (d < gridStart || d > gridEnd) continue;
+      const key = format(d, "yyyy-MM-dd");
+      map.set(key, (map.get(key) ?? 0) + 1);
+    }
+    return map;
+  }, [opportunities, gridStart, gridEnd]);
+
+  const max = Math.max(1, ...counts.values());
+  const level = (n: number) => {
+    if (n === 0) return 0;
+    const r = n / max;
+    if (r > 0.75) return 4;
+    if (r > 0.5) return 3;
+    if (r > 0.25) return 2;
+    return 1;
+  };
+  const bg = ["bg-muted/40", "bg-primary/20", "bg-primary/40", "bg-primary/70", "bg-primary"];
+
+  const columns: Date[][] = [];
+  for (let w = 0; w < WEEKS; w++) {
+    const col: Date[] = [];
+    for (let d = 0; d < 7; d++) col.push(addDays(gridStart, w * 7 + d));
+    columns.push(col);
+  }
+
+  const totalInRange = Array.from(counts.values()).reduce((a, b) => a + b, 0);
+
+  return (
+    <Card className="p-4">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h3 className="text-sm font-medium">Activity — last {WEEKS} weeks</h3>
+        <span className="text-[11px] text-muted-foreground">
+          <span className="font-semibold text-foreground tabular-nums">{totalInRange}</span> applications
+        </span>
+      </div>
+
+      <div className="flex gap-[3px] overflow-x-auto">
+        {columns.map((col, i) => (
+          <div key={i} className="flex flex-col gap-[3px]">
+            {col.map((d) => {
+              const inFuture = d > today;
+              const key = format(d, "yyyy-MM-dd");
+              const c = counts.get(key) ?? 0;
+              const isPicked = pickedDate && isSameDay(pickedDate, d);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={inFuture}
+                  onClick={() => onPick(isPicked ? undefined : d)}
+                  title={`${format(d, "MMM d, yyyy")} — ${c} applied`}
+                  className={cn(
+                    "h-3.5 w-3.5 rounded-[3px] transition-transform",
+                    inFuture ? "bg-transparent" : bg[level(c)],
+                    !inFuture && "hover:ring-1 hover:ring-primary hover:scale-110",
+                    isPicked && "ring-2 ring-primary",
+                  )}
+                />
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-3 flex items-center justify-between text-[10px] text-muted-foreground">
+        <span>{format(gridStart, "MMM d")} — {format(gridEnd, "MMM d")}</span>
+        <div className="flex items-center gap-1">
+          <span>Less</span>
+          {bg.map((b, i) => <span key={i} className={cn("h-2.5 w-2.5 rounded-[2px]", b)} />)}
+          <span>More</span>
+        </div>
+      </div>
+
+      <div className="mt-3 border-t pt-3">
+        {pickedDate ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <span className="text-xs text-muted-foreground">{format(pickedDate, "EEE, MMM d, yyyy")}</span>
+            <div className="flex flex-wrap gap-3">
+              <span><span className="font-semibold tabular-nums">{appliedOnPicked}</span> <span className="text-muted-foreground">applied</span></span>
+              <span><span className="font-semibold tabular-nums">{interviewsOnPicked}</span> <span className="text-muted-foreground">interviews</span></span>
+              <span><span className="font-semibold tabular-nums">{offersOnPicked}</span> <span className="text-muted-foreground">offers</span></span>
+              <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => onPick(undefined)}>Clear</Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">Click any square to see what you did on that day.</p>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 
