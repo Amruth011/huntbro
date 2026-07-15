@@ -19,11 +19,12 @@ self.addEventListener("push", (event) => {
   const title = payload.title || "Huntbro reminder";
   const options = {
     body: payload.body || "",
-    icon: "/favicon.ico",
-    badge: "/favicon.ico",
+    icon: payload.icon || "/notification-icon.png",
+    badge: payload.badge || "/notification-badge.png",
     tag: payload.tag || undefined,
     data: { url: payload.url || "/dashboard" },
     requireInteraction: false,
+    renotify: false,
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });

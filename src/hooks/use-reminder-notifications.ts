@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -43,26 +43,6 @@ function saveShown(map: Record<string, number>) {
 export function useReminderNotifications() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const askedPermission = useRef(false);
-
-  useEffect(() => {
-    if (!user) return;
-
-    // Ask for browser-level permission once per session (non-blocking)
-    if (
-      typeof window !== "undefined" &&
-      "Notification" in window &&
-      Notification.permission === "default" &&
-      !askedPermission.current
-    ) {
-      askedPermission.current = true;
-      // Delay so it doesn't fire on page load
-      const t = setTimeout(() => {
-        Notification.requestPermission().catch(() => {});
-      }, 4_000);
-      return () => clearTimeout(t);
-    }
-  }, [user]);
 
   useEffect(() => {
     if (!user) return;
@@ -100,27 +80,6 @@ export function useReminderNotifications() {
             onClick: () => navigate({ to: "/saved" }),
           },
         });
-
-        if (
-          typeof window !== "undefined" &&
-          "Notification" in window &&
-          Notification.permission === "granted" &&
-          document.visibilityState !== "visible"
-        ) {
-          try {
-            const n = new Notification(`Huntbro · ${title}`, {
-              body,
-              tag: `huntbro-reminder-${row.id}`,
-            });
-            n.onclick = () => {
-              window.focus();
-              navigate({ to: "/saved" });
-              n.close();
-            };
-          } catch {
-            // ignore
-          }
-        }
 
         shown[key] = Date.now();
         updated = true;
