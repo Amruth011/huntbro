@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 
 type SavedRow = {
@@ -68,17 +67,13 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
           return new Response("Unauthorized", { status: 401 });
         }
 
-        const supabaseUrl = process.env.SUPABASE_URL!;
-        const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
         const vapidPublic = process.env.VAPID_PUBLIC_KEY!;
         const vapidPrivate = process.env.VAPID_PRIVATE_KEY!;
         const vapidSubject = process.env.VAPID_SUBJECT || "mailto:reminders@huntbro.lovable.app";
 
         webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
-        const admin = createClient(supabaseUrl, serviceKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
+        const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
 
         const now = new Date();
         const nowIso = now.toISOString();
