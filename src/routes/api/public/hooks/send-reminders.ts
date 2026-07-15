@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 
 type SavedRow = {
@@ -17,6 +16,7 @@ type JobRow = {
   role: string;
   company: string;
   status: string;
+  applied_date: string;
   updated_at: string;
 };
 
@@ -30,6 +30,8 @@ type SubRow = {
 
 type LogRow = { user_id: string; kind: string; ref_id: string; ref_stamp: string };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const ACTIVE_STATUSES = [
   "Applied",
   "Screening",
@@ -37,6 +39,22 @@ const ACTIVE_STATUSES = [
   "Interview R2",
   "Final Round",
 ];
+
+function localDateKey(date: Date): string {
+  return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function addDays(dateKey: string, days: number): string {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
+function localDayRangeUtc(dateKey: string) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  const start = new Date(Date.UTC(year, month - 1, day) - IST_OFFSET_MS);
+  const end = new Date(start.getTime() + DAY_MS);
+  return { start, end };
+}
 
 export const Route = createFileRoute("/api/public/hooks/send-reminders")({
   server: {
@@ -49,23 +67,25 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
           return new Response("Unauthorized", { status: 401 });
         }
 
-        const supabaseUrl = process.env.SUPABASE_URL!;
-        const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
         const vapidPublic = process.env.VAPID_PUBLIC_KEY!;
         const vapidPrivate = process.env.VAPID_PRIVATE_KEY!;
         const vapidSubject = process.env.VAPID_SUBJECT || "mailto:reminders@huntbro.lovable.app";
 
         webpush.setVapidDetails(vapidSubject, vapidPublic, vapidPrivate);
 
-        const admin = createClient(supabaseUrl, serviceKey, {
-          auth: { persistSession: false, autoRefreshToken: false },
-        });
+        const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
 
         const now = new Date();
         const nowIso = now.toISOString();
-        const stale14dIso = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000).toISOString();
+        const localNow = new Date(now.getTime() + IST_OFFSET_MS);
+        const localHour = localNow.getUTCHours();
+        const todayKey = localDateKey(now);
+        const fifteenDaysAgoKey = addDays(todayKey, -15);
+        const thirtyDaysAgoKey = addDays(todayKey, -30);
+        const todayRange = localDayRangeUtc(todayKey);
+        const saved15Range = localDayRangeUtc(fifteenDaysAgoKey);
 
-        // 1) Due follow-up reminders (only ones the user explicitly set)
+        // 1) Due follow-up reminders (only reminders the user explicitly set)
         const { data: due } = await admin
           .from("saved_jobs")
           .select("id,user_id,title,company,reminder_at,deadline_at")
@@ -73,17 +93,47 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
           .not("reminder_at", "is", null)
           .limit(200);
 
-        // 2) Stale active jobs (updated_at older than 14 days) — nudge to check status
-        const { data: stale } = await admin
+        // 2) One-time reminders exactly when saved/applied jobs reach day 15.
+        const { data: saved15 } = await admin
+          .from("saved_jobs")
+          .select("id,user_id,title,company,reminder_at,deadline_at")
+          .eq("status", "Saved")
+          .gte("created_at", saved15Range.start.toISOString())
+          .lt("created_at", saved15Range.end.toISOString())
+          .limit(500);
+
+        const { data: applied15 } = await admin
           .from("jobs")
-          .select("id,user_id,role,company,status,updated_at")
+          .select("id,user_id,role,company,status,applied_date,updated_at")
           .in("status", ACTIVE_STATUSES)
-          .lte("updated_at", stale14dIso)
-          .limit(200);
+          .eq("applied_date", fifteenDaysAgoKey)
+          .limit(500);
+
+        // 3) Applied jobs at 30+ days move to Ghosted once, then notify once.
+        const { data: ghostDue } = await admin
+          .from("jobs")
+          .select("id,user_id,role,company,status,applied_date,updated_at")
+          .eq("status", "Applied")
+          .lte("applied_date", thirtyDaysAgoKey)
+          .limit(500);
+
+        const ghostRows = (ghostDue ?? []) as JobRow[];
+        if (ghostRows.length > 0) {
+          await admin
+            .from("jobs")
+            .update({ status: "Ghosted", updated_at: nowIso })
+            .in("id", ghostRows.map((r) => r.id));
+        }
 
         type Notice = {
           user_id: string;
-          kind: "reminder" | "stale";
+          kind:
+            | "user_reminder"
+            | "saved_15d"
+            | "applied_15d"
+            | "auto_ghost_30d"
+            | "daily_morning"
+            | "daily_evening_zero";
           ref_id: string;
           ref_stamp: string;
           title: string;
@@ -96,7 +146,7 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
         for (const r of (due ?? []) as SavedRow[]) {
           notices.push({
             user_id: r.user_id,
-            kind: "reminder",
+            kind: "user_reminder",
             ref_id: r.id,
             ref_stamp: r.reminder_at ?? "",
             title: "Follow-up reminder",
@@ -104,25 +154,107 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             url: "/saved",
           });
         }
-        for (const r of (stale ?? []) as JobRow[]) {
-          // Bucket to the ISO date so we re-nudge at most once per day per job.
-          const bucket = now.toISOString().slice(0, 10);
-          const isApplied = r.status === "Applied";
+        for (const r of (saved15 ?? []) as SavedRow[]) {
           notices.push({
             user_id: r.user_id,
-            kind: "stale",
+            kind: "saved_15d",
             ref_id: r.id,
-            ref_stamp: bucket,
-            title: isApplied ? "Check application status" : "Stale application",
-            body: isApplied
-              ? `${r.role} @ ${r.company} — applied 14+ days ago, any update? Move it forward manually.`
-              : `${r.role} @ ${r.company} — no update for 14+ days`,
+            ref_stamp: "15d",
+            title: "Saved job waiting 15 days",
+            body: r.company
+              ? `${r.title} @ ${r.company} has been saved for 15 days.`
+              : `${r.title} has been saved for 15 days.`,
+            url: "/saved",
+          });
+        }
+        for (const r of (applied15 ?? []) as JobRow[]) {
+          notices.push({
+            user_id: r.user_id,
+            kind: "applied_15d",
+            ref_id: r.id,
+            ref_stamp: "15d",
+            title: "Check application status",
+            body: `${r.role} @ ${r.company} was applied 15 days ago.`,
+            url: `/jobs/${r.id}`,
+          });
+        }
+        for (const r of ghostRows) {
+          notices.push({
+            user_id: r.user_id,
+            kind: "auto_ghost_30d",
+            ref_id: r.id,
+            ref_stamp: "30d",
+            title: "Moved to Ghosted",
+            body: `${r.role} @ ${r.company} reached 30 days after applying, so it was moved to Ghosted.`,
             url: `/jobs/${r.id}`,
           });
         }
 
+        // 4) Daily nudges: 8 AM start message, 8 PM zero-activity summary.
+        if (localHour === 8 || localHour === 20) {
+          const { data: subUsers } = await admin
+            .from("push_subscriptions")
+            .select("user_id")
+            .limit(5000);
+          const subscribedUserIds = Array.from(
+            new Set(((subUsers ?? []) as { user_id: string }[]).map((s) => s.user_id)),
+          );
+
+          if (localHour === 8) {
+            for (const userId of subscribedUserIds) {
+              notices.push({
+                user_id: userId,
+                kind: "daily_morning",
+                ref_id: userId,
+                ref_stamp: todayKey,
+                title: "Start today’s job hunt",
+                body: "Apply to a few roles and send outreach before the day gets busy.",
+                url: "/jobs/new",
+              });
+            }
+          }
+
+          if (localHour === 20 && subscribedUserIds.length > 0) {
+            const { data: todayJobs } = await admin
+              .from("jobs")
+              .select("user_id")
+              .in("user_id", subscribedUserIds)
+              .eq("applied_date", todayKey);
+            const { data: todaySaved } = await admin
+              .from("saved_jobs")
+              .select("user_id")
+              .in("user_id", subscribedUserIds)
+              .gte("created_at", todayRange.start.toISOString())
+              .lt("created_at", todayRange.end.toISOString());
+
+            const appliedCounts = new Map<string, number>();
+            for (const row of (todayJobs ?? []) as { user_id: string }[]) {
+              appliedCounts.set(row.user_id, (appliedCounts.get(row.user_id) ?? 0) + 1);
+            }
+            const savedCounts = new Map<string, number>();
+            for (const row of (todaySaved ?? []) as { user_id: string }[]) {
+              savedCounts.set(row.user_id, (savedCounts.get(row.user_id) ?? 0) + 1);
+            }
+
+            for (const userId of subscribedUserIds) {
+              const applied = appliedCounts.get(userId) ?? 0;
+              const saved = savedCounts.get(userId) ?? 0;
+              if (applied > 0 || saved > 0) continue;
+              notices.push({
+                user_id: userId,
+                kind: "daily_evening_zero",
+                ref_id: userId,
+                ref_stamp: todayKey,
+                title: "Daily job hunt check-in",
+                body: "Today you applied 0 jobs and saved 0 jobs.",
+                url: "/dashboard",
+              });
+            }
+          }
+        }
+
         if (notices.length === 0) {
-          return Response.json({ ok: true, sent: 0, skipped: 0 });
+          return Response.json({ ok: true, sent: 0, skipped: 0, ghosted: ghostRows.length });
         }
 
         // Filter out already-notified using notification_log
@@ -183,7 +315,9 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             title: n.title,
             body: n.body,
             url: n.url,
-            tag: `${n.kind}-${n.ref_id}`,
+            tag: `${n.kind}-${n.ref_id}-${n.ref_stamp}`,
+            icon: "/notification-icon.png",
+            badge: "/notification-badge.png",
           });
           let anySuccess = false;
           for (const s of userSubs) {
@@ -225,6 +359,7 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
           failed,
           skipped: notices.length - fresh.length,
           dead: deadEndpoints.length,
+          ghosted: ghostRows.length,
         });
       },
     },
