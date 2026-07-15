@@ -19,14 +19,7 @@ function loadShown(): Record<string, number> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
-    const parsed = JSON.parse(raw) as Record<string, number>;
-    // prune anything older than 7 days
-    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    const cleaned: Record<string, number> = {};
-    for (const [k, v] of Object.entries(parsed)) {
-      if (v > cutoff) cleaned[k] = v;
-    }
-    return cleaned;
+    return JSON.parse(raw) as Record<string, number>;
   } catch {
     return {};
   }
