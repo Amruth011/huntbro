@@ -593,6 +593,17 @@ function DashboardRoute() {
               </>
             )}
             <div>
+              <Label>Reminder (optional)</Label>
+              <Input
+                type="datetime-local"
+                value={quick.reminder_at}
+                onChange={(e) => setQuick((q) => ({ ...q, reminder_at: e.target.value }))}
+              />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                You'll get a notification at this time to follow up.
+              </p>
+            </div>
+            <div>
               <Label>Notes</Label>
               <Textarea
                 rows={3}
@@ -601,6 +612,7 @@ function DashboardRoute() {
               />
             </div>
           </div>
+
 
           <DialogFooter>
             <Button variant="ghost" onClick={() => setQuickOpen(false)}>Cancel</Button>
