@@ -222,6 +222,7 @@ function DashboardRoute() {
         status: "Applied",
         resume_id: "",
         job_type: "Full-time",
+        reminder_at: "",
       });
       setMode("saved");
       setQuickOpen(true);
