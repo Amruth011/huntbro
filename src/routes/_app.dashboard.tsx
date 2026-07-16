@@ -236,6 +236,7 @@ function DashboardRoute() {
   const saveQuick = useMutation({
     mutationFn: async () => {
       if (!quick.role.trim()) throw new Error("Role is required");
+      const reminderIso = quick.reminder_at ? new Date(quick.reminder_at).toISOString() : null;
       if (mode === "saved") {
         const title = quick.company.trim()
           ? `${quick.role.trim()} @ ${quick.company.trim()}`
@@ -248,10 +249,11 @@ function DashboardRoute() {
           notes: quick.notes.trim() || null,
           status: "Saved",
           priority: "Medium",
+          reminder_at: reminderIso,
         });
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("jobs").insert({
+        const { data: inserted, error } = await supabase.from("jobs").insert({
           user_id: user!.id,
           role: quick.role.trim(),
           company: quick.company.trim() || "—",
@@ -263,8 +265,19 @@ function DashboardRoute() {
           job_type: quick.job_type,
           resume_id: quick.resume_id || null,
           applied_date: new Date().toISOString().slice(0, 10),
-        });
+        }).select("id").single();
         if (error) throw error;
+        if (reminderIso && inserted?.id) {
+          const { error: evErr } = await supabase.from("job_events").insert({
+            user_id: user!.id,
+            job_id: inserted.id,
+            kind: "reminder",
+            title: `Follow up: ${quick.role.trim()}${quick.company.trim() ? " @ " + quick.company.trim() : ""}`,
+            body: quick.notes.trim() || null,
+            occurred_at: reminderIso,
+          });
+          if (evErr) throw evErr;
+        }
       }
     },
     onSuccess: () => {
