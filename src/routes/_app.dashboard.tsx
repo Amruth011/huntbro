@@ -196,6 +196,7 @@ function DashboardRoute() {
   const [quick, setQuick] = useState({
     role: "", company: "", url: "", location: "", notes: "",
     source: "Other", status: "Applied", resume_id: "", job_type: "Full-time",
+    reminder_at: "",
   });
 
   const handleFetch = async () => {
