@@ -196,6 +196,7 @@ function DashboardRoute() {
   const [quick, setQuick] = useState({
     role: "", company: "", url: "", location: "", notes: "",
     source: "Other", status: "Applied", resume_id: "", job_type: "Full-time",
+    reminder_at: "",
   });
 
   const handleFetch = async () => {
@@ -221,6 +222,7 @@ function DashboardRoute() {
         status: "Applied",
         resume_id: "",
         job_type: "Full-time",
+        reminder_at: "",
       });
       setMode("saved");
       setQuickOpen(true);
@@ -234,6 +236,7 @@ function DashboardRoute() {
   const saveQuick = useMutation({
     mutationFn: async () => {
       if (!quick.role.trim()) throw new Error("Role is required");
+      const reminderIso = quick.reminder_at ? new Date(quick.reminder_at).toISOString() : null;
       if (mode === "saved") {
         const title = quick.company.trim()
           ? `${quick.role.trim()} @ ${quick.company.trim()}`
@@ -246,10 +249,11 @@ function DashboardRoute() {
           notes: quick.notes.trim() || null,
           status: "Saved",
           priority: "Medium",
+          reminder_at: reminderIso,
         });
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("jobs").insert({
+        const { data: inserted, error } = await supabase.from("jobs").insert({
           user_id: user!.id,
           role: quick.role.trim(),
           company: quick.company.trim() || "—",
@@ -261,8 +265,19 @@ function DashboardRoute() {
           job_type: quick.job_type,
           resume_id: quick.resume_id || null,
           applied_date: new Date().toISOString().slice(0, 10),
-        });
+        }).select("id").single();
         if (error) throw error;
+        if (reminderIso && inserted?.id) {
+          const { error: evErr } = await supabase.from("job_events").insert({
+            user_id: user!.id,
+            job_id: inserted.id,
+            kind: "reminder",
+            title: `Follow up: ${quick.role.trim()}${quick.company.trim() ? " @ " + quick.company.trim() : ""}`,
+            body: quick.notes.trim() || null,
+            occurred_at: reminderIso,
+          });
+          if (evErr) throw evErr;
+        }
       }
     },
     onSuccess: () => {
@@ -578,6 +593,17 @@ function DashboardRoute() {
               </>
             )}
             <div>
+              <Label>Reminder (optional)</Label>
+              <Input
+                type="datetime-local"
+                value={quick.reminder_at}
+                onChange={(e) => setQuick((q) => ({ ...q, reminder_at: e.target.value }))}
+              />
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                You'll get a notification at this time to follow up.
+              </p>
+            </div>
+            <div>
               <Label>Notes</Label>
               <Textarea
                 rows={3}
@@ -586,6 +612,7 @@ function DashboardRoute() {
               />
             </div>
           </div>
+
 
           <DialogFooter>
             <Button variant="ghost" onClick={() => setQuickOpen(false)}>Cancel</Button>

@@ -43,7 +43,9 @@ export function useReminderNotifications() {
 
     const check = async () => {
       const nowIso = new Date().toISOString();
-      const { data, error } = await supabase
+
+      // 1) Saved-job reminders
+      const { data: savedRows } = await supabase
         .from("saved_jobs")
         .select("id,title,company,reminder_at,deadline_at")
         .lte("reminder_at", nowIso)
@@ -51,29 +53,47 @@ export function useReminderNotifications() {
         .order("reminder_at", { ascending: true })
         .limit(20);
 
-      if (cancelled || error || !data) return;
+      // 2) Applied-job reminders (job_events kind='reminder')
+      const { data: eventRows } = await supabase
+        .from("job_events")
+        .select("id,title,body,occurred_at,job_id")
+        .eq("kind", "reminder")
+        .lte("occurred_at", nowIso)
+        .order("occurred_at", { ascending: true })
+        .limit(20);
+
+      if (cancelled) return;
 
       const shown = loadShown();
       let updated = false;
 
-      for (const row of data as DueRow[]) {
-        // Key by id + reminder timestamp so a rescheduled reminder fires again.
+      for (const row of (savedRows ?? []) as DueRow[]) {
         const stamp = row.reminder_at ?? "";
-        const key = `${row.id}:${stamp}`;
+        const key = `saved:${row.id}:${stamp}`;
         if (shown[key]) continue;
-
-        const title = "Follow-up reminder";
         const body = row.company ? `${row.title} · ${row.company}` : row.title;
-
-        toast(title, {
+        toast("Follow-up reminder", {
           description: body,
+          duration: 10_000,
+          action: { label: "Open", onClick: () => navigate({ to: "/saved" }) },
+        });
+        shown[key] = Date.now();
+        updated = true;
+      }
+
+      for (const row of (eventRows ?? []) as Array<{
+        id: string; title: string; body: string | null; occurred_at: string; job_id: string;
+      }>) {
+        const key = `event:${row.id}:${row.occurred_at}`;
+        if (shown[key]) continue;
+        toast("Follow-up reminder", {
+          description: row.body ? `${row.title} — ${row.body}` : row.title,
           duration: 10_000,
           action: {
             label: "Open",
-            onClick: () => navigate({ to: "/saved" }),
+            onClick: () => navigate({ to: "/jobs/$id", params: { id: row.job_id } }),
           },
         });
-
         shown[key] = Date.now();
         updated = true;
       }
