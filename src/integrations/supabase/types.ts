@@ -290,27 +290,39 @@ export type Database = {
       }
       notification_log: {
         Row: {
+          body: string | null
           id: string
           kind: string
+          read_at: string | null
           ref_id: string
           ref_stamp: string
           sent_at: string
+          title: string | null
+          url: string | null
           user_id: string
         }
         Insert: {
+          body?: string | null
           id?: string
           kind: string
+          read_at?: string | null
           ref_id: string
           ref_stamp?: string
           sent_at?: string
+          title?: string | null
+          url?: string | null
           user_id: string
         }
         Update: {
+          body?: string | null
           id?: string
           kind?: string
+          read_at?: string | null
           ref_id?: string
           ref_stamp?: string
           sent_at?: string
+          title?: string | null
+          url?: string | null
           user_id?: string
         }
         Relationships: []
