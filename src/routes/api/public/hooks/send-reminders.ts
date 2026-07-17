@@ -309,14 +309,17 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
 
         for (const n of fresh) {
           const userSubs = subsByUser.get(n.user_id) ?? [];
+          const logRow: LogRow = {
+            user_id: n.user_id,
+            kind: n.kind,
+            ref_id: n.ref_id,
+            ref_stamp: n.ref_stamp,
+            title: n.title,
+            body: n.body,
+            url: n.url,
+          };
           if (userSubs.length === 0) {
-            // No devices subscribed — still log so we don't retry endlessly.
-            logInserts.push({
-              user_id: n.user_id,
-              kind: n.kind,
-              ref_id: n.ref_id,
-              ref_stamp: n.ref_stamp,
-            });
+            logInserts.push(logRow);
             continue;
           }
           const payload = JSON.stringify({
@@ -327,7 +330,6 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             icon: "/notification-icon.png",
             badge: "/notification-badge.png",
           });
-          let anySuccess = false;
           for (const s of userSubs) {
             try {
               await webpush.sendNotification(
@@ -335,21 +337,14 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
                 payload,
               );
               sent++;
-              anySuccess = true;
             } catch (err: unknown) {
               failed++;
               const status = (err as { statusCode?: number }).statusCode;
               if (status === 404 || status === 410) deadEndpoints.push(s.endpoint);
             }
           }
-          if (anySuccess) {
-            logInserts.push({
-              user_id: n.user_id,
-              kind: n.kind,
-              ref_id: n.ref_id,
-              ref_stamp: n.ref_stamp,
-            });
-          }
+          // Always log so the in-app bell shows it even if push failed.
+          logInserts.push(logRow);
         }
 
         if (deadEndpoints.length) {
