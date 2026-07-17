@@ -28,7 +28,15 @@ type SubRow = {
   auth: string;
 };
 
-type LogRow = { user_id: string; kind: string; ref_id: string; ref_stamp: string };
+type LogRow = {
+  user_id: string;
+  kind: string;
+  ref_id: string;
+  ref_stamp: string;
+  title?: string;
+  body?: string;
+  url?: string;
+};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
