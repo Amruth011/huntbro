@@ -98,7 +98,8 @@ export function NotificationBell({ className }: { className?: string }) {
 
   const handleOpen = (row: NotificationRow) => {
     if (!row.read_at) markRead.mutate([row.id]);
-    if (row.url) navigate({ to: row.url as string });
+    const { url } = resolveNotification(row);
+    if (url) navigate({ to: url });
   };
 
   const markAll = () => {
