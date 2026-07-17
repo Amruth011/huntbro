@@ -20,6 +20,48 @@ type NotificationRow = {
   read_at: string | null;
 };
 
+const KIND_FALLBACK: Record<string, { title: string; body: string; url: string }> = {
+  user_reminder: {
+    title: "Follow-up reminder",
+    body: "A follow-up you scheduled is due.",
+    url: "/saved",
+  },
+  saved_15d: {
+    title: "Saved job waiting 15 days",
+    body: "A saved job has been sitting for 15 days — apply or archive it.",
+    url: "/saved",
+  },
+  applied_15d: {
+    title: "Check application status",
+    body: "An application you sent is 15 days old. Time to nudge or follow up.",
+    url: "/dashboard",
+  },
+  auto_ghost_30d: {
+    title: "Moved to Ghosted",
+    body: "An applied job crossed 30 days with no update and was moved to Ghosted.",
+    url: "/dashboard",
+  },
+  daily_morning: {
+    title: "Start today’s job hunt",
+    body: "Apply to a few roles and send outreach before the day gets busy.",
+    url: "/jobs/new",
+  },
+  daily_evening_zero: {
+    title: "Daily job hunt check-in",
+    body: "You applied 0 jobs and saved 0 jobs today.",
+    url: "/dashboard",
+  },
+};
+
+function resolveNotification(r: NotificationRow) {
+  const fb = KIND_FALLBACK[r.kind];
+  return {
+    title: r.title ?? fb?.title ?? "Notification",
+    body: r.body ?? fb?.body ?? null,
+    url: r.url ?? fb?.url ?? null,
+  };
+}
+
 export function NotificationBell({ className }: { className?: string }) {
   const { user } = useAuth();
   const navigate = useNavigate();
