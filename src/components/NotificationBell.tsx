@@ -20,6 +20,48 @@ type NotificationRow = {
   read_at: string | null;
 };
 
+const KIND_FALLBACK: Record<string, { title: string; body: string; url: string }> = {
+  user_reminder: {
+    title: "Follow-up reminder",
+    body: "A follow-up you scheduled is due.",
+    url: "/saved",
+  },
+  saved_15d: {
+    title: "Saved job waiting 15 days",
+    body: "A saved job has been sitting for 15 days — apply or archive it.",
+    url: "/saved",
+  },
+  applied_15d: {
+    title: "Check application status",
+    body: "An application you sent is 15 days old. Time to nudge or follow up.",
+    url: "/dashboard",
+  },
+  auto_ghost_30d: {
+    title: "Moved to Ghosted",
+    body: "An applied job crossed 30 days with no update and was moved to Ghosted.",
+    url: "/dashboard",
+  },
+  daily_morning: {
+    title: "Start today’s job hunt",
+    body: "Apply to a few roles and send outreach before the day gets busy.",
+    url: "/jobs/new",
+  },
+  daily_evening_zero: {
+    title: "Daily job hunt check-in",
+    body: "You applied 0 jobs and saved 0 jobs today.",
+    url: "/dashboard",
+  },
+};
+
+function resolveNotification(r: NotificationRow) {
+  const fb = KIND_FALLBACK[r.kind];
+  return {
+    title: r.title ?? fb?.title ?? "Notification",
+    body: r.body ?? fb?.body ?? null,
+    url: r.url ?? fb?.url ?? null,
+  };
+}
+
 export function NotificationBell({ className }: { className?: string }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -56,7 +98,8 @@ export function NotificationBell({ className }: { className?: string }) {
 
   const handleOpen = (row: NotificationRow) => {
     if (!row.read_at) markRead.mutate([row.id]);
-    if (row.url) navigate({ to: row.url as string });
+    const { url } = resolveNotification(row);
+    if (url) navigate({ to: url });
   };
 
   const markAll = () => {
@@ -104,6 +147,7 @@ export function NotificationBell({ className }: { className?: string }) {
             <ul className="divide-y">
               {rows.map((r) => {
                 const isUnread = !r.read_at;
+                const { title, body } = resolveNotification(r);
                 return (
                   <li key={r.id}>
                     <button
@@ -123,15 +167,15 @@ export function NotificationBell({ className }: { className?: string }) {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <div className="truncate text-xs font-semibold">
-                            {r.title ?? "Notification"}
+                            {title}
                           </div>
                           <div className="shrink-0 text-[10px] text-muted-foreground">
                             {formatDistanceToNow(new Date(r.sent_at), { addSuffix: true })}
                           </div>
                         </div>
-                        {r.body && (
+                        {body && (
                           <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                            {r.body}
+                            {body}
                           </div>
                         )}
                       </div>
