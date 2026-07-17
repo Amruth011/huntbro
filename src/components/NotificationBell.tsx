@@ -147,6 +147,7 @@ export function NotificationBell({ className }: { className?: string }) {
             <ul className="divide-y">
               {rows.map((r) => {
                 const isUnread = !r.read_at;
+                const { title, body } = resolveNotification(r);
                 return (
                   <li key={r.id}>
                     <button
@@ -166,15 +167,15 @@ export function NotificationBell({ className }: { className?: string }) {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <div className="truncate text-xs font-semibold">
-                            {r.title ?? "Notification"}
+                            {title}
                           </div>
                           <div className="shrink-0 text-[10px] text-muted-foreground">
                             {formatDistanceToNow(new Date(r.sent_at), { addSuffix: true })}
                           </div>
                         </div>
-                        {r.body && (
+                        {body && (
                           <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-                            {r.body}
+                            {body}
                           </div>
                         )}
                       </div>
