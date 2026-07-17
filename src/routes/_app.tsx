@@ -25,6 +25,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { CommandPalette } from "@/components/CommandPalette";
 import { AppShellSkeleton } from "@/components/Skeletons";
 import { useReminderNotifications } from "@/hooks/use-reminder-notifications";
+import { NotificationBell } from "@/components/NotificationBell";
 
 export const Route = createFileRoute("/_app")({
   component: AppLayout,
@@ -255,10 +256,13 @@ function AppLayout() {
     <div className="min-h-screen app-aurora">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-border/60 glass-strong md:flex">
-        <Link to="/" className="flex h-16 items-center gap-2.5 border-b border-border/60 px-5">
-          <Logo className="h-[32px] w-[32px] rounded-lg" />
-          <span className="text-base font-semibold tracking-tight">Huntbro</span>
-        </Link>
+        <div className="flex h-16 items-center justify-between gap-2 border-b border-border/60 px-5">
+          <Link to="/" className="flex items-center gap-2.5">
+            <Logo className="h-[32px] w-[32px] rounded-lg" />
+            <span className="text-base font-semibold tracking-tight">Huntbro</span>
+          </Link>
+          <NotificationBell />
+        </div>
         <div className="px-3 pt-3">
           <button
             type="button"
@@ -313,6 +317,7 @@ function AppLayout() {
           >
             <Search className="h-5 w-5" />
           </Button>
+          <NotificationBell />
           <Avatar className="h-8 w-8">
             <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
               {initials(user.email)}

@@ -44,7 +44,6 @@ export function useReminderNotifications() {
     const check = async () => {
       const nowIso = new Date().toISOString();
 
-      // 1) Saved-job reminders
       const { data: savedRows } = await supabase
         .from("saved_jobs")
         .select("id,title,company,reminder_at,deadline_at")
@@ -53,7 +52,6 @@ export function useReminderNotifications() {
         .order("reminder_at", { ascending: true })
         .limit(20);
 
-      // 2) Applied-job reminders (job_events kind='reminder')
       const { data: eventRows } = await supabase
         .from("job_events")
         .select("id,title,body,occurred_at,job_id")
@@ -66,6 +64,15 @@ export function useReminderNotifications() {
 
       const shown = loadShown();
       let updated = false;
+      const logRows: Array<{
+        user_id: string;
+        kind: string;
+        ref_id: string;
+        ref_stamp: string;
+        title: string;
+        body: string;
+        url: string;
+      }> = [];
 
       for (const row of (savedRows ?? []) as DueRow[]) {
         const stamp = row.reminder_at ?? "";
@@ -79,6 +86,15 @@ export function useReminderNotifications() {
         });
         shown[key] = Date.now();
         updated = true;
+        logRows.push({
+          user_id: user.id,
+          kind: "user_reminder",
+          ref_id: row.id,
+          ref_stamp: stamp,
+          title: "Follow-up reminder",
+          body,
+          url: "/saved",
+        });
       }
 
       for (const row of (eventRows ?? []) as Array<{
@@ -86,8 +102,9 @@ export function useReminderNotifications() {
       }>) {
         const key = `event:${row.id}:${row.occurred_at}`;
         if (shown[key]) continue;
+        const desc = row.body ? `${row.title} — ${row.body}` : row.title;
         toast("Follow-up reminder", {
-          description: row.body ? `${row.title} — ${row.body}` : row.title,
+          description: desc,
           duration: 10_000,
           action: {
             label: "Open",
@@ -96,12 +113,25 @@ export function useReminderNotifications() {
         });
         shown[key] = Date.now();
         updated = true;
+        logRows.push({
+          user_id: user.id,
+          kind: "user_reminder",
+          ref_id: row.id,
+          ref_stamp: row.occurred_at,
+          title: "Follow-up reminder",
+          body: desc,
+          url: `/jobs/${row.job_id}`,
+        });
       }
 
+      if (logRows.length) {
+        await supabase
+          .from("notification_log")
+          .upsert(logRows, { onConflict: "user_id,kind,ref_id,ref_stamp" });
+      }
       if (updated) saveShown(shown);
     };
 
-    // initial delay so we don't race auth/session
     const initial = setTimeout(check, 2_000);
     const interval = setInterval(check, POLL_MS);
 
@@ -118,3 +148,4 @@ export function useReminderNotifications() {
     };
   }, [user, navigate]);
 }
+
