@@ -317,6 +317,7 @@ function AppLayout() {
           >
             <Search className="h-5 w-5" />
           </Button>
+          <NotificationBell />
           <Avatar className="h-8 w-8">
             <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
               {initials(user.email)}
