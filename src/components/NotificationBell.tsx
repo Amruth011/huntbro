@@ -1,0 +1,154 @@
+import { useMemo } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Bell, Check, CheckCheck } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+
+type NotificationRow = {
+  id: string;
+  kind: string;
+  title: string | null;
+  body: string | null;
+  url: string | null;
+  sent_at: string;
+  read_at: string | null;
+};
+
+export function NotificationBell({ className }: { className?: string }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+
+  const { data } = useQuery({
+    queryKey: ["notifications", user?.id],
+    enabled: !!user,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: true,
+    queryFn: async (): Promise<NotificationRow[]> => {
+      const { data } = await supabase
+        .from("notification_log")
+        .select("id,kind,title,body,url,sent_at,read_at")
+        .order("sent_at", { ascending: false })
+        .limit(30);
+      return (data ?? []) as NotificationRow[];
+    },
+  });
+
+  const rows = data ?? [];
+  const unread = useMemo(() => rows.filter((r) => !r.read_at).length, [rows]);
+
+  const markRead = useMutation({
+    mutationFn: async (ids: string[]) => {
+      if (!ids.length) return;
+      await supabase
+        .from("notification_log")
+        .update({ read_at: new Date().toISOString() })
+        .in("id", ids);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications", user?.id] }),
+  });
+
+  const handleOpen = (row: NotificationRow) => {
+    if (!row.read_at) markRead.mutate([row.id]);
+    if (row.url) navigate({ to: row.url as string });
+  };
+
+  const markAll = () => {
+    const ids = rows.filter((r) => !r.read_at).map((r) => r.id);
+    if (ids.length) markRead.mutate(ids);
+  };
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn("relative h-9 w-9", className)}
+          aria-label={unread ? `${unread} unread notifications` : "Notifications"}
+        >
+          <Bell className="h-5 w-5" />
+          {unread > 0 && (
+            <span className="absolute right-1 top-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-foreground px-1 text-[9px] font-semibold leading-none text-background">
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 p-0">
+        <div className="flex items-center justify-between border-b px-3 py-2">
+          <div className="text-sm font-semibold">Notifications</div>
+          {unread > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 gap-1 text-xs"
+              onClick={markAll}
+            >
+              <CheckCheck className="h-3.5 w-3.5" /> Mark all read
+            </Button>
+          )}
+        </div>
+        <ScrollArea className="h-[360px]">
+          {rows.length === 0 ? (
+            <div className="p-6 text-center text-xs text-muted-foreground">
+              No notifications yet. Reminders and daily nudges will appear here.
+            </div>
+          ) : (
+            <ul className="divide-y">
+              {rows.map((r) => {
+                const isUnread = !r.read_at;
+                return (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleOpen(r)}
+                      className={cn(
+                        "flex w-full items-start gap-2 px-3 py-2.5 text-left transition-colors hover:bg-muted/50",
+                        isUnread && "bg-muted/30",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full",
+                          isUnread ? "bg-foreground" : "bg-transparent",
+                        )}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="truncate text-xs font-semibold">
+                            {r.title ?? "Notification"}
+                          </div>
+                          <div className="shrink-0 text-[10px] text-muted-foreground">
+                            {formatDistanceToNow(new Date(r.sent_at), { addSuffix: true })}
+                          </div>
+                        </div>
+                        {r.body && (
+                          <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                            {r.body}
+                          </div>
+                        )}
+                      </div>
+                      {isUnread && (
+                        <Check
+                          className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100"
+                          aria-hidden
+                        />
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </ScrollArea>
+      </PopoverContent>
+    </Popover>
+  );
+}
