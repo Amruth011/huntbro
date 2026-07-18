@@ -10,7 +10,7 @@ import {
   subscribePush,
   unsubscribePush,
 } from "@/lib/push-client";
-import { deletePushSubscription, savePushSubscription } from "@/lib/push.functions";
+import { deletePushSubscription, savePushSubscription, sendTestPush } from "@/lib/push.functions";
 
 export function PushToggle({ variant = "sm" }: { variant?: "sm" | "inline" }) {
   const save = useServerFn(savePushSubscription);
