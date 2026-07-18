@@ -339,8 +339,16 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
               sent++;
             } catch (err: unknown) {
               failed++;
-              const status = (err as { statusCode?: number }).statusCode;
-              if (status === 404 || status === 410) deadEndpoints.push(s.endpoint);
+              const e = err as { statusCode?: number; body?: string; message?: string };
+              console.error("[send-reminders] push failed", {
+                userId: n.user_id,
+                kind: n.kind,
+                status: e.statusCode,
+                body: e.body,
+                message: e.message,
+                endpoint: s.endpoint.slice(0, 80),
+              });
+              if (e.statusCode === 404 || e.statusCode === 410) deadEndpoints.push(s.endpoint);
             }
           }
           // Always log so the in-app bell shows it even if push failed.
