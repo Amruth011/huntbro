@@ -21,10 +21,11 @@ self.addEventListener("push", (event) => {
     body: payload.body || "",
     icon: payload.icon || "/notification-icon.png",
     badge: payload.badge || "/notification-badge.png",
-    tag: payload.tag || undefined,
+    tag: payload.tag || String(Date.now()),
     data: { url: payload.url || "/dashboard" },
-    requireInteraction: false,
-    renotify: false,
+    requireInteraction: true,
+    renotify: true,
+    vibrate: [200, 100, 200],
   };
   event.waitUntil(self.registration.showNotification(title, options));
 });

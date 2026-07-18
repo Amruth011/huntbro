@@ -10,12 +10,11 @@ import {
   subscribePush,
   unsubscribePush,
 } from "@/lib/push-client";
-import { deletePushSubscription, savePushSubscription, sendTestPush } from "@/lib/push.functions";
+import { deletePushSubscription, savePushSubscription } from "@/lib/push.functions";
 
 export function PushToggle({ variant = "sm" }: { variant?: "sm" | "inline" }) {
   const save = useServerFn(savePushSubscription);
   const del = useServerFn(deletePushSubscription);
-  const test = useServerFn(sendTestPush);
   const [supported, setSupported] = useState(true);
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -81,33 +80,6 @@ export function PushToggle({ variant = "sm" }: { variant?: "sm" | "inline" }) {
     }
   };
 
-  const sendTest = async () => {
-    setBusy(true);
-    try {
-      const res = (await test({ data: undefined as never })) as {
-        ok: boolean;
-        sent: number;
-        failed: number;
-        subs?: number;
-        errors?: string[];
-        reason?: string;
-      };
-      if (res.reason === "no_subscription") {
-        toast.error("No push subscription found on the server for this device.");
-      } else if (res.ok) {
-        toast.success(`Test sent to ${res.sent} device${res.sent === 1 ? "" : "s"}. Watch for the pop-up.`);
-      } else {
-        toast.error(
-          `Push failed (${res.failed}/${res.subs}). ${res.errors?.[0] ?? ""}`.trim(),
-        );
-      }
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Test failed");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className="flex items-center gap-2">
       <Button
@@ -121,17 +93,6 @@ export function PushToggle({ variant = "sm" }: { variant?: "sm" | "inline" }) {
         {enabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
         {enabled ? "Notifications on" : "Enable notifications"}
       </Button>
-      {enabled && (
-        <Button
-          type="button"
-          variant="ghost"
-          size={variant === "sm" ? "sm" : "default"}
-          onClick={sendTest}
-          disabled={busy}
-        >
-          Send test
-        </Button>
-      )}
     </div>
   );
 }
