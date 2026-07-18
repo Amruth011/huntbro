@@ -15,6 +15,7 @@ import { deletePushSubscription, savePushSubscription, sendTestPush } from "@/li
 export function PushToggle({ variant = "sm" }: { variant?: "sm" | "inline" }) {
   const save = useServerFn(savePushSubscription);
   const del = useServerFn(deletePushSubscription);
+  const test = useServerFn(sendTestPush);
   const [supported, setSupported] = useState(true);
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
