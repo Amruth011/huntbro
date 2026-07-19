@@ -294,16 +294,28 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             for (const userId of subscribedUserIds) {
               const applied = appliedCounts.get(userId) ?? 0;
               const saved = savedCounts.get(userId) ?? 0;
-              if (applied > 0 || saved > 0) continue;
-              notices.push({
-                user_id: userId,
-                kind: "daily_evening_zero",
-                ref_id: userId,
-                ref_stamp: todayKey,
-                title: "Daily job hunt check-in",
-                body: "Today you applied 0 jobs and saved 0 jobs.",
-                url: "/dashboard",
-              });
+              if (applied > 0) continue; // already applied today — no evening nudge
+              if (saved > 0) {
+                notices.push({
+                  user_id: userId,
+                  kind: "daily_evening_apply_saved",
+                  ref_id: userId,
+                  ref_stamp: todayKey,
+                  title: `You saved ${saved} job${saved === 1 ? "" : "s"} today`,
+                  body: "Don’t let them sit — apply to at least one before the day ends.",
+                  url: "/saved",
+                });
+              } else {
+                notices.push({
+                  user_id: userId,
+                  kind: "daily_evening_zero",
+                  ref_id: userId,
+                  ref_stamp: todayKey,
+                  title: "⚠️ Day slipping away — apply now",
+                  body: "0 applied, 0 saved today. Send at least one application before midnight.",
+                  url: "/jobs/new",
+                });
+              }
             }
           }
         }
