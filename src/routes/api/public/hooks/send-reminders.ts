@@ -38,6 +38,14 @@ type LogRow = {
   url?: string;
 };
 
+type PushOutcome = {
+  ok: boolean;
+  endpoint: string;
+  statusCode?: number;
+  body?: string;
+  message?: string;
+};
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const ACTIVE_STATUSES = [
@@ -62,6 +70,44 @@ function localDayRangeUtc(dateKey: string) {
   const start = new Date(Date.UTC(year, month - 1, day) - IST_OFFSET_MS);
   const end = new Date(start.getTime() + DAY_MS);
   return { start, end };
+}
+
+async function sendPushWithTimeout(
+  subscription: SubRow,
+  payload: string,
+  timeoutMs = 12_000,
+): Promise<PushOutcome> {
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<PushOutcome>((resolve) => {
+    timeoutId = setTimeout(
+      () => resolve({ ok: false, endpoint: subscription.endpoint, message: "push_timeout" }),
+      timeoutMs,
+    );
+  });
+
+  const send = webpush
+    .sendNotification(
+      {
+        endpoint: subscription.endpoint,
+        keys: { p256dh: subscription.p256dh, auth: subscription.auth },
+      },
+      payload,
+    )
+    .then(() => ({ ok: true, endpoint: subscription.endpoint }) as PushOutcome)
+    .catch((err: unknown) => {
+      const e = err as { statusCode?: number; body?: string; message?: string };
+      return {
+        ok: false,
+        endpoint: subscription.endpoint,
+        statusCode: e.statusCode,
+        body: e.body,
+        message: e.message,
+      } as PushOutcome;
+    });
+
+  const result = await Promise.race([send, timeout]);
+  if (timeoutId) clearTimeout(timeoutId);
+  return result;
 }
 
 export const Route = createFileRoute("/api/public/hooks/send-reminders")({
@@ -330,29 +376,30 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             icon: "/notification-icon.png",
             badge: "/notification-badge.png",
           });
-          for (const s of userSubs) {
-            try {
-              await webpush.sendNotification(
-                { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-                payload,
-              );
+          const outcomes = await Promise.all(userSubs.map((s) => sendPushWithTimeout(s, payload)));
+          let deliveredToAtLeastOneDevice = false;
+          for (const outcome of outcomes) {
+            if (outcome.ok) {
               sent++;
-            } catch (err: unknown) {
+              deliveredToAtLeastOneDevice = true;
+            } else {
               failed++;
-              const e = err as { statusCode?: number; body?: string; message?: string };
               console.error("[send-reminders] push failed", {
                 userId: n.user_id,
                 kind: n.kind,
-                status: e.statusCode,
-                body: e.body,
-                message: e.message,
-                endpoint: s.endpoint.slice(0, 80),
+                status: outcome.statusCode,
+                body: outcome.body,
+                message: outcome.message,
+                endpoint: outcome.endpoint.slice(0, 80),
               });
-              if (e.statusCode === 404 || e.statusCode === 410) deadEndpoints.push(s.endpoint);
+              if (outcome.statusCode === 404 || outcome.statusCode === 410) {
+                deadEndpoints.push(outcome.endpoint);
+              }
             }
           }
-          // Always log so the in-app bell shows it even if push failed.
-          logInserts.push(logRow);
+          // Do not mark push-backed notices handled until a device accepts them.
+          // This prevents “bell-only” daily reminders from blocking later popup retries.
+          if (deliveredToAtLeastOneDevice) logInserts.push(logRow);
         }
 
         if (deadEndpoints.length) {
