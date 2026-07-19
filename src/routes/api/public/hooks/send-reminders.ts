@@ -187,7 +187,8 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             | "applied_15d"
             | "auto_ghost_30d"
             | "daily_morning"
-            | "daily_evening_zero";
+            | "daily_evening_zero"
+            | "daily_evening_apply_saved";
           ref_id: string;
           ref_stamp: string;
           title: string;
