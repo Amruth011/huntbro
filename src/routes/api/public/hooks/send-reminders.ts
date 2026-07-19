@@ -377,9 +377,11 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             badge: "/notification-badge.png",
           });
           const outcomes = await Promise.all(userSubs.map((s) => sendPushWithTimeout(s, payload)));
+          let deliveredToAtLeastOneDevice = false;
           for (const outcome of outcomes) {
             if (outcome.ok) {
               sent++;
+              deliveredToAtLeastOneDevice = true;
             } else {
               failed++;
               console.error("[send-reminders] push failed", {
@@ -395,8 +397,9 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
               }
             }
           }
-          // Always log so the in-app bell shows it even if push failed.
-          logInserts.push(logRow);
+          // Do not mark push-backed notices handled until a device accepts them.
+          // This prevents “bell-only” daily reminders from blocking later popup retries.
+          if (deliveredToAtLeastOneDevice) logInserts.push(logRow);
         }
 
         if (deadEndpoints.length) {
