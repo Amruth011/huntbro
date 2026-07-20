@@ -141,12 +141,27 @@ export function useReminderNotifications() {
     };
     document.addEventListener("visibilitychange", onVisible);
 
+    // Play kind-specific sound when the service worker delivers a push.
+    const onSwMessage = (ev: MessageEvent) => {
+      const data = ev.data as { type?: string; sound?: string } | null;
+      if (data && data.type === "huntbro:sound" && data.sound) {
+        playNotificationSound(data.sound);
+      }
+    };
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", onSwMessage);
+    }
+
     return () => {
       cancelled = true;
       clearTimeout(initial);
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.removeEventListener("message", onSwMessage);
+      }
     };
   }, [user, navigate]);
 }
+
 
