@@ -211,12 +211,21 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
           user_id: string;
           kind:
             | "user_reminder"
+            | "saved_3d"
             | "saved_15d"
             | "applied_15d"
+            | "applied_15d_interview"
             | "auto_ghost_30d"
             | "daily_morning"
             | "daily_evening_zero"
-            | "daily_evening_apply_saved";
+            | "daily_evening_apply_saved"
+            | "daily_evening_apply_more";
+          ref_id: string;
+          ref_stamp: string;
+          title: string;
+          body: string;
+          url: string;
+        };
           ref_id: string;
           ref_stamp: string;
           title: string;
