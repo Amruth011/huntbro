@@ -152,9 +152,11 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
         const localHour = localNow.getUTCHours();
         const todayKey = localDateKey(now);
         const fifteenDaysAgoKey = addDays(todayKey, -15);
+        const threeDaysAgoKey = addDays(todayKey, -3);
         const thirtyDaysAgoKey = addDays(todayKey, -30);
         const todayRange = localDayRangeUtc(todayKey);
         const saved15Range = localDayRangeUtc(fifteenDaysAgoKey);
+        const saved3Range = localDayRangeUtc(threeDaysAgoKey);
 
         // 1) Due follow-up reminders (only reminders the user explicitly set)
         const { data: due } = await admin
