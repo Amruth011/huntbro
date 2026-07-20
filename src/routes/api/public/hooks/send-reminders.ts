@@ -226,12 +226,6 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
           body: string;
           url: string;
         };
-          ref_id: string;
-          ref_stamp: string;
-          title: string;
-          body: string;
-          url: string;
-        };
 
         const notices: Notice[] = [];
 
