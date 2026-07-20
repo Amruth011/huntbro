@@ -17,17 +17,28 @@ self.addEventListener("push", (event) => {
     payload = { title: "Huntbro", body: event.data ? event.data.text() : "" };
   }
   const title = payload.title || "Huntbro reminder";
+  const sound = payload.sound || "chime";
   const options = {
     body: payload.body || "",
     icon: payload.icon || "/notification-icon.png",
     badge: payload.badge || "/notification-badge.png",
     tag: payload.tag || String(Date.now()),
-    data: { url: payload.url || "/dashboard" },
+    data: { url: payload.url || "/dashboard", sound, kind: payload.kind || "" },
     requireInteraction: true,
     renotify: true,
     vibrate: [200, 100, 200],
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, options),
+      // Ask any open app tabs to play the kind-specific sound.
+      self.clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then((list) => {
+          for (const c of list) c.postMessage({ type: "huntbro:sound", sound });
+        }),
+    ]),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
