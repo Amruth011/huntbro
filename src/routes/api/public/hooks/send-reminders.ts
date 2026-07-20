@@ -55,6 +55,23 @@ const ACTIVE_STATUSES = [
   "Interview R2",
   "Final Round",
 ];
+const INTERVIEW_STATUSES = new Set(["Interview R1", "Interview R2", "Final Round"]);
+const DAILY_APPLY_TARGET = 3;
+
+// Distinct sound token per notification kind — the app maps this to a unique
+// tone/pattern (Web Audio) so users recognize the type by ear.
+const SOUND_BY_KIND: Record<string, string> = {
+  user_reminder: "chime",
+  saved_3d: "ping",
+  saved_15d: "ping",
+  applied_15d: "knock",
+  applied_15d_interview: "cheer",
+  auto_ghost_30d: "thud",
+  daily_morning: "rise",
+  daily_evening_zero: "alert",
+  daily_evening_apply_saved: "nudge",
+  daily_evening_apply_more: "nudge",
+};
 
 function localDateKey(date: Date): string {
   return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
