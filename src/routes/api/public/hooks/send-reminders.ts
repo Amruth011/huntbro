@@ -253,14 +253,32 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             url: "/saved",
           });
         }
-        for (const r of (applied15 ?? []) as JobRow[]) {
+        for (const r of (saved3 ?? []) as SavedRow[]) {
           notices.push({
             user_id: r.user_id,
-            kind: "applied_15d",
+            kind: "saved_3d",
+            ref_id: r.id,
+            ref_stamp: "3d",
+            title: "It's been 3 days — apply before it expires",
+            body: r.company
+              ? `${r.title} @ ${r.company} is still sitting in Saved.`
+              : `${r.title} is still sitting in Saved.`,
+            url: "/saved",
+          });
+        }
+        for (const r of (applied15 ?? []) as JobRow[]) {
+          const inInterview = INTERVIEW_STATUSES.has(r.status);
+          notices.push({
+            user_id: r.user_id,
+            kind: inInterview ? "applied_15d_interview" : "applied_15d",
             ref_id: r.id,
             ref_stamp: "15d",
-            title: "Check application status",
-            body: `${r.role} @ ${r.company} was applied 15 days ago.`,
+            title: inInterview
+              ? `How's the ${r.status} going?`
+              : "Nudge the recruiter?",
+            body: inInterview
+              ? `${r.role} @ ${r.company} — you're mid-process. Log an update or send a polite check-in.`
+              : `${r.role} @ ${r.company} was applied 15 days ago with no reply. Send a follow-up or move on.`,
             url: `/jobs/${r.id}`,
           });
         }
