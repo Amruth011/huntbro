@@ -343,15 +343,26 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             for (const userId of subscribedUserIds) {
               const applied = appliedCounts.get(userId) ?? 0;
               const saved = savedCounts.get(userId) ?? 0;
-              if (applied > 0) continue; // already applied today — no evening nudge
-              if (saved > 0) {
+              if (applied >= DAILY_APPLY_TARGET) continue; // hit target — no nudge
+              if (applied > 0) {
+                const remaining = DAILY_APPLY_TARGET - applied;
+                notices.push({
+                  user_id: userId,
+                  kind: "daily_evening_apply_more",
+                  ref_id: userId,
+                  ref_stamp: todayKey,
+                  title: `Only ${applied} applied today — push for ${remaining} more`,
+                  body: `Momentum matters. Aim for ${DAILY_APPLY_TARGET}+ applications before midnight.`,
+                  url: "/jobs/new",
+                });
+              } else if (saved > 0) {
                 notices.push({
                   user_id: userId,
                   kind: "daily_evening_apply_saved",
                   ref_id: userId,
                   ref_stamp: todayKey,
                   title: `You saved ${saved} job${saved === 1 ? "" : "s"} today`,
-                  body: "Don’t let them sit — apply to at least one before the day ends.",
+                  body: "Don't let them sit — apply to at least one before the day ends.",
                   url: "/saved",
                 });
               } else {
