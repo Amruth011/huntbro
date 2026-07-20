@@ -55,6 +55,23 @@ const ACTIVE_STATUSES = [
   "Interview R2",
   "Final Round",
 ];
+const INTERVIEW_STATUSES = new Set(["Interview R1", "Interview R2", "Final Round"]);
+const DAILY_APPLY_TARGET = 3;
+
+// Distinct sound token per notification kind — the app maps this to a unique
+// tone/pattern (Web Audio) so users recognize the type by ear.
+const SOUND_BY_KIND: Record<string, string> = {
+  user_reminder: "chime",
+  saved_3d: "ping",
+  saved_15d: "ping",
+  applied_15d: "knock",
+  applied_15d_interview: "cheer",
+  auto_ghost_30d: "thud",
+  daily_morning: "rise",
+  daily_evening_zero: "alert",
+  daily_evening_apply_saved: "nudge",
+  daily_evening_apply_more: "nudge",
+};
 
 function localDateKey(date: Date): string {
   return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
@@ -135,9 +152,11 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
         const localHour = localNow.getUTCHours();
         const todayKey = localDateKey(now);
         const fifteenDaysAgoKey = addDays(todayKey, -15);
+        const threeDaysAgoKey = addDays(todayKey, -3);
         const thirtyDaysAgoKey = addDays(todayKey, -30);
         const todayRange = localDayRangeUtc(todayKey);
         const saved15Range = localDayRangeUtc(fifteenDaysAgoKey);
+        const saved3Range = localDayRangeUtc(threeDaysAgoKey);
 
         // 1) Due follow-up reminders (only reminders the user explicitly set)
         const { data: due } = await admin
@@ -154,6 +173,15 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
           .eq("status", "Saved")
           .gte("created_at", saved15Range.start.toISOString())
           .lt("created_at", saved15Range.end.toISOString())
+          .limit(500);
+
+        // 2b) Saved jobs sitting 3 days — nudge to apply before they expire.
+        const { data: saved3 } = await admin
+          .from("saved_jobs")
+          .select("id,user_id,title,company,reminder_at,deadline_at")
+          .eq("status", "Saved")
+          .gte("created_at", saved3Range.start.toISOString())
+          .lt("created_at", saved3Range.end.toISOString())
           .limit(500);
 
         const { data: applied15 } = await admin
@@ -183,12 +211,15 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
           user_id: string;
           kind:
             | "user_reminder"
+            | "saved_3d"
             | "saved_15d"
             | "applied_15d"
+            | "applied_15d_interview"
             | "auto_ghost_30d"
             | "daily_morning"
             | "daily_evening_zero"
-            | "daily_evening_apply_saved";
+            | "daily_evening_apply_saved"
+            | "daily_evening_apply_more";
           ref_id: string;
           ref_stamp: string;
           title: string;
@@ -222,14 +253,32 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             url: "/saved",
           });
         }
-        for (const r of (applied15 ?? []) as JobRow[]) {
+        for (const r of (saved3 ?? []) as SavedRow[]) {
           notices.push({
             user_id: r.user_id,
-            kind: "applied_15d",
+            kind: "saved_3d",
+            ref_id: r.id,
+            ref_stamp: "3d",
+            title: "It's been 3 days — apply before it expires",
+            body: r.company
+              ? `${r.title} @ ${r.company} is still sitting in Saved.`
+              : `${r.title} is still sitting in Saved.`,
+            url: "/saved",
+          });
+        }
+        for (const r of (applied15 ?? []) as JobRow[]) {
+          const inInterview = INTERVIEW_STATUSES.has(r.status);
+          notices.push({
+            user_id: r.user_id,
+            kind: inInterview ? "applied_15d_interview" : "applied_15d",
             ref_id: r.id,
             ref_stamp: "15d",
-            title: "Check application status",
-            body: `${r.role} @ ${r.company} was applied 15 days ago.`,
+            title: inInterview
+              ? `How's the ${r.status} going?`
+              : "Nudge the recruiter?",
+            body: inInterview
+              ? `${r.role} @ ${r.company} — you're mid-process. Log an update or send a polite check-in.`
+              : `${r.role} @ ${r.company} was applied 15 days ago with no reply. Send a follow-up or move on.`,
             url: `/jobs/${r.id}`,
           });
         }
@@ -294,15 +343,26 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             for (const userId of subscribedUserIds) {
               const applied = appliedCounts.get(userId) ?? 0;
               const saved = savedCounts.get(userId) ?? 0;
-              if (applied > 0) continue; // already applied today — no evening nudge
-              if (saved > 0) {
+              if (applied >= DAILY_APPLY_TARGET) continue; // hit target — no nudge
+              if (applied > 0) {
+                const remaining = DAILY_APPLY_TARGET - applied;
+                notices.push({
+                  user_id: userId,
+                  kind: "daily_evening_apply_more",
+                  ref_id: userId,
+                  ref_stamp: todayKey,
+                  title: `Only ${applied} applied today — push for ${remaining} more`,
+                  body: `Momentum matters. Aim for ${DAILY_APPLY_TARGET}+ applications before midnight.`,
+                  url: "/jobs/new",
+                });
+              } else if (saved > 0) {
                 notices.push({
                   user_id: userId,
                   kind: "daily_evening_apply_saved",
                   ref_id: userId,
                   ref_stamp: todayKey,
                   title: `You saved ${saved} job${saved === 1 ? "" : "s"} today`,
-                  body: "Don’t let them sit — apply to at least one before the day ends.",
+                  body: "Don't let them sit — apply to at least one before the day ends.",
                   url: "/saved",
                 });
               } else {
@@ -385,6 +445,8 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             title: n.title,
             body: n.body,
             url: n.url,
+            kind: n.kind,
+            sound: SOUND_BY_KIND[n.kind] ?? "chime",
             tag: `${n.kind}-${n.ref_id}-${n.ref_stamp}`,
             icon: "/notification-icon.png",
             badge: "/notification-badge.png",
