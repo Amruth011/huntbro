@@ -175,6 +175,15 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
           .lt("created_at", saved15Range.end.toISOString())
           .limit(500);
 
+        // 2b) Saved jobs sitting 3 days — nudge to apply before they expire.
+        const { data: saved3 } = await admin
+          .from("saved_jobs")
+          .select("id,user_id,title,company,reminder_at,deadline_at")
+          .eq("status", "Saved")
+          .gte("created_at", saved3Range.start.toISOString())
+          .lt("created_at", saved3Range.end.toISOString())
+          .limit(500);
+
         const { data: applied15 } = await admin
           .from("jobs")
           .select("id,user_id,role,company,status,applied_date,updated_at")
