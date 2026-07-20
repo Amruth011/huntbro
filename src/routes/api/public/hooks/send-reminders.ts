@@ -445,6 +445,8 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             title: n.title,
             body: n.body,
             url: n.url,
+            kind: n.kind,
+            sound: SOUND_BY_KIND[n.kind] ?? "chime",
             tag: `${n.kind}-${n.ref_id}-${n.ref_stamp}`,
             icon: "/notification-icon.png",
             badge: "/notification-badge.png",
