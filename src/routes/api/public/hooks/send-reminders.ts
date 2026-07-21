@@ -71,6 +71,10 @@ const SOUND_BY_KIND: Record<string, string> = {
   daily_evening_zero: "alert",
   daily_evening_apply_saved: "nudge",
   daily_evening_apply_more: "nudge",
+  outreach_target_3d: "ping",
+  outreach_target_15d: "ping",
+  outreach_sent_3d: "knock",
+  outreach_sent_15d: "knock",
 };
 
 function localDateKey(date: Date): string {
