@@ -211,6 +211,74 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             .in("id", ghostRows.map((r) => r.id));
         }
 
+        // 5) Outreach targets sitting without any outreach sent — 3d / 15d nudges.
+        const { data: targets3 } = await admin
+          .from("outreach_targets")
+          .select("id,user_id,company,contact_name,contact_title,target_role,status,created_at")
+          .gte("created_at", saved3Range.start.toISOString())
+          .lt("created_at", saved3Range.end.toISOString())
+          .limit(500);
+        const { data: targets15 } = await admin
+          .from("outreach_targets")
+          .select("id,user_id,company,contact_name,contact_title,target_role,status,created_at")
+          .gte("created_at", saved15Range.start.toISOString())
+          .lt("created_at", saved15Range.end.toISOString())
+          .limit(500);
+
+        // 6) Outreach messages sent 3d / 15d ago without a reply.
+        const { data: sent3 } = await admin
+          .from("outreach_log")
+          .select("id,user_id,company,recipient_name,channel,subject,sent_at,reply_at,status")
+          .eq("sent_at", threeDaysAgoKey)
+          .is("reply_at", null)
+          .limit(500);
+        const { data: sent15 } = await admin
+          .from("outreach_log")
+          .select("id,user_id,company,recipient_name,channel,subject,sent_at,reply_at,status")
+          .eq("sent_at", fifteenDaysAgoKey)
+          .is("reply_at", null)
+          .limit(500);
+
+        // Skip target nudges if the user has already messaged that contact.
+        const candidateTargetIds = Array.from(
+          new Set([
+            ...((targets3 ?? []) as { id: string }[]).map((t) => t.id),
+            ...((targets15 ?? []) as { id: string }[]).map((t) => t.id),
+          ]),
+        );
+        const messagedTargetIds = new Set<string>();
+        if (candidateTargetIds.length > 0) {
+          const { data: touched } = await admin
+            .from("outreach_log")
+            .select("target_id")
+            .in("target_id", candidateTargetIds);
+          for (const row of (touched ?? []) as { target_id: string | null }[]) {
+            if (row.target_id) messagedTargetIds.add(row.target_id);
+          }
+        }
+
+        type TargetRow = {
+          id: string;
+          user_id: string;
+          company: string | null;
+          contact_name: string | null;
+          contact_title: string | null;
+          target_role: string | null;
+          status: string | null;
+          created_at: string;
+        };
+        type SentRow = {
+          id: string;
+          user_id: string;
+          company: string | null;
+          recipient_name: string | null;
+          channel: string | null;
+          subject: string | null;
+          sent_at: string | null;
+          reply_at: string | null;
+          status: string | null;
+        };
+
         type Notice = {
           user_id: string;
           kind:
@@ -223,13 +291,18 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             | "daily_morning"
             | "daily_evening_zero"
             | "daily_evening_apply_saved"
-            | "daily_evening_apply_more";
+            | "daily_evening_apply_more"
+            | "outreach_target_3d"
+            | "outreach_target_15d"
+            | "outreach_sent_3d"
+            | "outreach_sent_15d";
           ref_id: string;
           ref_stamp: string;
           title: string;
           body: string;
           url: string;
         };
+
 
         const notices: Notice[] = [];
 
