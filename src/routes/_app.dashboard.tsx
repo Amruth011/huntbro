@@ -399,6 +399,7 @@ function DashboardRoute() {
         
       </header>
 
+      <OnboardingChecklist />
       <TodayStrip />
 
 
