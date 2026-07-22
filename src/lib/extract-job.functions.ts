@@ -159,11 +159,21 @@ export const extractJobFromInput = createServerFn({ method: "POST" })
     const parsed = parseJsonLoose(content);
     if (!parsed) throw new Error("AI returned an unreadable response");
 
-    return {
+    const result: ExtractedJob = {
       role: pickString(parsed, "role"),
       company: pickString(parsed, "company"),
       location: pickString(parsed, "location"),
       notes: pickString(parsed, "notes"),
       url: data.url ?? null,
     };
+    logAgentRun({
+      userId: context.userId,
+      agent: "extract",
+      action: data.url ? "url" : "text",
+      status: "ok",
+      input: { url: data.url ?? null, hasText: !!data.text },
+      output: { role: result.role, company: result.company },
+      durationMs: Date.now() - startedAt,
+    });
+    return result;
   });
