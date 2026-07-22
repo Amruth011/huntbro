@@ -73,8 +73,8 @@ export function logAgentRun(entry: AgentRunInput): void {
     agent: entry.agent,
     action: entry.action,
     status: entry.status ?? "ok",
-    input: (entry.input as object | null) ?? null,
-    output: (entry.output as object | null) ?? null,
+    input: (entry.input ?? null) as never,
+    output: (entry.output ?? null) as never,
     error: entry.error ?? null,
     duration_ms: entry.durationMs ?? null,
   };
