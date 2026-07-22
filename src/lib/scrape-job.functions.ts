@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type ScrapedJob = {
   url: string;
@@ -24,6 +25,7 @@ function decodeEntities(s: string): string {
 }
 
 export const scrapeJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((data: { url: string }) => {
     if (!data?.url || typeof data.url !== "string") throw new Error("url required");
     try {
@@ -34,7 +36,9 @@ export const scrapeJob = createServerFn({ method: "POST" })
     if (data.url.length > 2048) throw new Error("url too long");
     return data;
   })
-  .handler(async ({ data }): Promise<ScrapedJob> => {
+  .handler(async ({ data, context }): Promise<ScrapedJob> => {
+    const { checkAndBumpUsage } = await import("@/lib/rate-limit.server");
+    await checkAndBumpUsage(context.userId, "ai_scrape");
     const fallback: ScrapedJob = { url: data.url, title: null, site: null, description: null };
     try {
       const controller = new AbortController();

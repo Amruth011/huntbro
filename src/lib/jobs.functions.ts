@@ -46,9 +46,16 @@ async function firecrawlScrape(url: string) {
 export const extractJobFromUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => ExtractSchema.parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) return { ok: false as const, error: "AI gateway not configured" };
+
+    try {
+      const { checkAndBumpUsage } = await import("@/lib/rate-limit.server");
+      await checkAndBumpUsage(context.userId, "ai_extract");
+    } catch (e) {
+      return { ok: false as const, error: (e as Error).message };
+    }
 
     let host = "";
     let source = "Other";
@@ -61,7 +68,7 @@ export const extractJobFromUrl = createServerFn({ method: "POST" })
     } catch {}
 
     const scraped = await firecrawlScrape(data.url);
-    const context = scraped
+    const scrapeCtx = scraped
       ? `TITLE: ${scraped.title}\nDESCRIPTION: ${scraped.description}\n\nCONTENT:\n${scraped.markdown.slice(0, 8000)}`
       : "(scrape failed — infer from URL only)";
 
@@ -70,7 +77,7 @@ export const extractJobFromUrl = createServerFn({ method: "POST" })
 URL: ${data.url}
 HOST: ${host}
 
-${context}`;
+${scrapeCtx}`;
 
     try {
       const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
