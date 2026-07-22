@@ -68,7 +68,7 @@ export const extractJobFromUrl = createServerFn({ method: "POST" })
     } catch {}
 
     const scraped = await firecrawlScrape(data.url);
-    const context = scraped
+    const scrapeCtx = scraped
       ? `TITLE: ${scraped.title}\nDESCRIPTION: ${scraped.description}\n\nCONTENT:\n${scraped.markdown.slice(0, 8000)}`
       : "(scrape failed — infer from URL only)";
 
@@ -77,7 +77,7 @@ export const extractJobFromUrl = createServerFn({ method: "POST" })
 URL: ${data.url}
 HOST: ${host}
 
-${context}`;
+${scrapeCtx}`;
 
     try {
       const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
