@@ -24,6 +24,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { TodayStrip } from "@/components/TodayStrip";
 import { OnboardingChecklist } from "@/components/OnboardingChecklist";
+import { AgentActivity } from "@/components/AgentActivity";
 
 
 
@@ -400,6 +401,7 @@ function DashboardRoute() {
       </header>
 
       <OnboardingChecklist />
+      <AgentActivity />
       <TodayStrip />
 
 
