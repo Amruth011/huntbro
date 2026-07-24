@@ -1,0 +1,182 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useMemo } from "react";
+import { toast } from "sonner";
+import {
+  runHuntAgent,
+  listHuntActivity,
+  markSavedApplied,
+  type HuntPick,
+  type HuntResult,
+} from "@/lib/agents/hunt.functions";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock } from "lucide-react";
+
+function formatDeadline(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  const days = Math.round((d.getTime() - Date.now()) / 86400000);
+  if (days < 0) return "expired";
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  if (days <= 7) return `in ${days}d`;
+  return d.toLocaleDateString();
+}
+
+function priorityTone(p: string): "default" | "destructive" | "secondary" {
+  if (p === "High") return "destructive";
+  if (p === "Low") return "secondary";
+  return "default";
+}
+
+function PickRow({ pick, onApplied }: { pick: HuntPick; onApplied: (id: string) => void }) {
+  const deadline = formatDeadline(pick.deadline_at);
+  return (
+    <div className="rounded-md border bg-background/60 p-3 space-y-2">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="font-medium text-sm truncate">{pick.title}</div>
+          {pick.company && (
+            <div className="text-xs text-muted-foreground truncate">{pick.company}</div>
+          )}
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <Badge variant={priorityTone(pick.priority)} className="text-[10px]">
+            {pick.priority}
+          </Badge>
+          {deadline && (
+            <Badge variant="outline" className="text-[10px] gap-1">
+              <Clock className="h-3 w-3" />
+              {deadline}
+            </Badge>
+          )}
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground italic">"{pick.reason}"</p>
+      <div className="text-xs">
+        <span className="font-medium">Next: </span>
+        {pick.next_step}
+      </div>
+      {pick.suggested_resume_name && (
+        <div className="text-[11px] text-muted-foreground">
+          Suggested resume: <span className="font-medium">{pick.suggested_resume_name}</span>
+        </div>
+      )}
+      <div className="flex gap-2 pt-1">
+        {pick.url && (
+          <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+            <a href={pick.url} target="_blank" rel="noreferrer">
+              Open <ExternalLink className="h-3 w-3 ml-1" />
+            </a>
+          </Button>
+        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-7 text-xs"
+          onClick={() => onApplied(pick.saved_job_id)}
+        >
+          <CheckCircle2 className="h-3 w-3 mr-1" />
+          Mark applied
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function AgentActivity() {
+  const qc = useQueryClient();
+  const listFn = useServerFn(listHuntActivity);
+  const runFn = useServerFn(runHuntAgent);
+  const applyFn = useServerFn(markSavedApplied);
+
+  const { data: runs, isLoading } = useQuery({
+    queryKey: ["hunt-activity"],
+    queryFn: async () => (await listFn()) as unknown as import("@/lib/agents/hunt.functions").AgentRunRow[],
+  });
+
+  const runMut = useMutation({
+    mutationFn: () => runFn(),
+    onSuccess: (res: HuntResult) => {
+      toast.success(
+        res.picks.length ? `Hunt Agent picked ${res.picks.length}` : "Hunt Agent ran",
+        { description: res.message },
+      );
+      qc.invalidateQueries({ queryKey: ["hunt-activity"] });
+      qc.invalidateQueries({ queryKey: ["saved-jobs"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "Hunt Agent failed"),
+  });
+
+  const applyMut = useMutation({
+    mutationFn: (id: string) => applyFn({ data: { savedJobId: id } }),
+    onSuccess: () => {
+      toast.success("Moved to Applied");
+      qc.invalidateQueries({ queryKey: ["saved-jobs"] });
+      qc.invalidateQueries({ queryKey: ["hunt-activity"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const latest = useMemo(() => {
+    const first = runs?.[0];
+    if (!first) return null;
+    const out = first.output as HuntResult | null;
+    return out && Array.isArray(out.picks) ? { row: first, result: out } : null;
+  }, [runs]);
+
+  return (
+    <section className="glass rounded-lg border p-4 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-primary" />
+          <h2 className="font-medium text-sm">Hunt Agent</h2>
+          <Badge variant="secondary" className="text-[10px]">
+            agentic
+          </Badge>
+        </div>
+        <Button
+          size="sm"
+          onClick={() => runMut.mutate()}
+          disabled={runMut.isPending}
+          className="h-8"
+        >
+          {runMut.isPending ? (
+            <>
+              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+              Running…
+            </>
+          ) : (
+            "Run now"
+          )}
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Triages your Saved jobs by priority, deadline, and past resume performance — picks the top 3
+        to apply today with a next step for each.
+      </p>
+
+      {isLoading ? (
+        <div className="text-xs text-muted-foreground">Loading activity…</div>
+      ) : !latest ? (
+        <div className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
+          No hunts yet. Save a few jobs, then click <span className="font-medium">Run now</span>.
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <div className="text-[11px] text-muted-foreground">
+            Last run {new Date(latest.row.created_at).toLocaleString()}
+          </div>
+          {latest.result.picks.length === 0 ? (
+            <div className="text-xs text-muted-foreground">{latest.result.message}</div>
+          ) : (
+            latest.result.picks.map((p) => (
+              <PickRow key={p.saved_job_id} pick={p} onApplied={(id) => applyMut.mutate(id)} />
+            ))
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
