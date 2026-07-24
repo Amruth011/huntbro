@@ -93,7 +93,7 @@ export function AgentActivity() {
 
   const { data: runs, isLoading } = useQuery({
     queryKey: ["hunt-activity"],
-    queryFn: () => listFn(),
+    queryFn: async () => (await listFn()) as unknown as import("@/lib/agents/hunt.functions").AgentRunRow[],
   });
 
   const runMut = useMutation({

@@ -28,7 +28,7 @@ export type AgentRunRow = {
   action: string;
   status: string;
   created_at: string;
-  output: unknown;
+  output: HuntResult | null;
   error: string | null;
 };
 
