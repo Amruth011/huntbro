@@ -65,6 +65,7 @@ export type Job = {
   company: string;
   location: string | null;
   job_type: string | null;
+  work_mode: string | null;
   url: string | null;
   status: string;
   applied_date: string;
