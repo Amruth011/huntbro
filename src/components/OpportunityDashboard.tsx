@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { format, startOfWeek, startOfMonth, startOfDay, isSameDay, addDays, subDays } from "date-fns";
-import { STATUSES, statusVar } from "@/lib/jobs-shared";
+import { STATUSES, WORK_MODES, statusVar } from "@/lib/jobs-shared";
 import { TableRowsSkeleton } from "@/components/Skeletons";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,8 @@ export type Opportunity = {
   source: string | null;
   status: string;
   category: string | null;
+  location?: string | null;
+  work_mode?: string | null;
   created_at: string;
   applied_date?: string | null;
   resume_id?: string | null;
@@ -52,6 +54,7 @@ export function OpportunityDashboard({
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sourceFilter, setSourceFilter] = useState("all");
+  const [workModeFilter, setWorkModeFilter] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("created_at");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
@@ -74,6 +77,7 @@ export function OpportunityDashboard({
       if (statusFilter !== "all" && o.status !== statusFilter) return false;
       if (categoryFilter !== "all" && (o.category ?? "") !== categoryFilter) return false;
       if (sourceFilter !== "all" && (o.source ?? "") !== sourceFilter) return false;
+      if (workModeFilter !== "all" && (o.work_mode ?? "") !== workModeFilter) return false;
       if (q && !o.role.toLowerCase().includes(q) && !o.company.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -84,7 +88,7 @@ export function OpportunityDashboard({
       return sortDir === "asc" ? cmp : -cmp;
     });
     return out;
-  }, [opportunities, search, statusFilter, categoryFilter, sourceFilter, sortKey, sortDir]);
+  }, [opportunities, search, statusFilter, categoryFilter, sourceFilter, workModeFilter, sortKey, sortDir]);
 
   const now = new Date();
   const [pickedDate, setPickedDate] = useState<Date | undefined>(undefined);
