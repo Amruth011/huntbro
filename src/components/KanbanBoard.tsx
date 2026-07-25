@@ -222,6 +222,18 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[12px] font-medium leading-tight">{job.role}</p>
                         <p className="truncate text-[11px] text-muted-foreground">{job.company}</p>
+                        {(job.location || job.work_mode) && (
+                          <div className="mt-1 flex items-center gap-1.5">
+                            {job.location && (
+                              <span className="truncate text-[10px] text-muted-foreground/80">{job.location}</span>
+                            )}
+                            {job.work_mode && (
+                              <span className="inline-flex items-center rounded border border-border/60 bg-muted/60 px-1 py-px text-[9px] font-medium text-foreground/80">
+                                {job.work_mode}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                       {onEditJob && (
                         <button
