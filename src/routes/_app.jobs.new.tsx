@@ -93,6 +93,7 @@ function NewJob() {
         if (out.role) next.role = out.role;
         if (out.company) next.company = out.company;
         if (out.location && !next.location) next.location = out.location;
+        if (out.work_mode && !next.work_mode) next.work_mode = out.work_mode;
         if (out.url && !next.url) {
           next.url = out.url;
           if (!next.source) next.source = inferSource(out.url);

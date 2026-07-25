@@ -105,6 +105,8 @@ function jobToOpportunity(j: Job): Opportunity {
     source: j.source,
     status: j.status,
     category: j.job_type,
+    location: j.location,
+    work_mode: j.work_mode,
     created_at: j.created_at,
     applied_date: j.applied_date,
   };

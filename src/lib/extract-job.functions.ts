@@ -5,6 +5,7 @@ export type ExtractedJob = {
   role: string | null;
   company: string | null;
   location: string | null;
+  work_mode: string | null;
   notes: string | null;
   url: string | null;
 };
@@ -114,9 +115,10 @@ export const extractJobFromInput = createServerFn({ method: "POST" })
 
     const system =
       "You extract structured job posting details. Reply with ONLY a compact JSON object: " +
-      `{"role": string|null, "company": string|null, "location": string|null, "notes": string|null}. ` +
+      `{"role": string|null, "company": string|null, "location": string|null, "work_mode": "Remote"|"Hybrid"|"Onsite"|null, "notes": string|null}. ` +
       "role = the job title. company = the hiring company name (not the job board like LinkedIn/Workday/Greenhouse). " +
-      "location = city/region/remote if mentioned. " +
+      "location = city/region if mentioned (leave the location as the place even if remote). " +
+      "work_mode = one of Remote, Hybrid, Onsite based on the posting (WFH/fully remote → Remote; in-office/on-site → Onsite; mix → Hybrid). Use null if unclear. " +
       "notes = 1-2 short sentences summarizing seniority, stack, or key requirements. " +
       "If CONTENT is empty or unhelpful, infer role and company from the URL slug and host " +
       "(e.g. company.wd3.myworkdayjobs.com → company name; '/Junior-AI-Developer_R1125419' → 'Junior AI Developer'). " +
@@ -159,10 +161,16 @@ export const extractJobFromInput = createServerFn({ method: "POST" })
     const parsed = parseJsonLoose(content);
     if (!parsed) throw new Error("AI returned an unreadable response");
 
+    const rawMode = pickString(parsed, "work_mode");
+    const normMode =
+      rawMode && ["remote", "hybrid", "onsite"].includes(rawMode.toLowerCase())
+        ? rawMode[0].toUpperCase() + rawMode.slice(1).toLowerCase()
+        : null;
     const result: ExtractedJob = {
       role: pickString(parsed, "role"),
       company: pickString(parsed, "company"),
       location: pickString(parsed, "location"),
+      work_mode: normMode,
       notes: pickString(parsed, "notes"),
       url: data.url ?? null,
     };

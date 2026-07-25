@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card } from "@/components/ui/card";
 import { format, startOfWeek, startOfMonth, startOfDay, isSameDay, addDays, subDays } from "date-fns";
-import { STATUSES, statusVar } from "@/lib/jobs-shared";
+import { STATUSES, WORK_MODES, statusVar } from "@/lib/jobs-shared";
 import { TableRowsSkeleton } from "@/components/Skeletons";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,8 @@ export type Opportunity = {
   source: string | null;
   status: string;
   category: string | null;
+  location?: string | null;
+  work_mode?: string | null;
   created_at: string;
   applied_date?: string | null;
   resume_id?: string | null;
@@ -52,6 +54,7 @@ export function OpportunityDashboard({
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [sourceFilter, setSourceFilter] = useState("all");
+  const [workModeFilter, setWorkModeFilter] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("created_at");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
@@ -74,6 +77,7 @@ export function OpportunityDashboard({
       if (statusFilter !== "all" && o.status !== statusFilter) return false;
       if (categoryFilter !== "all" && (o.category ?? "") !== categoryFilter) return false;
       if (sourceFilter !== "all" && (o.source ?? "") !== sourceFilter) return false;
+      if (workModeFilter !== "all" && (o.work_mode ?? "") !== workModeFilter) return false;
       if (q && !o.role.toLowerCase().includes(q) && !o.company.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -84,7 +88,7 @@ export function OpportunityDashboard({
       return sortDir === "asc" ? cmp : -cmp;
     });
     return out;
-  }, [opportunities, search, statusFilter, categoryFilter, sourceFilter, sortKey, sortDir]);
+  }, [opportunities, search, statusFilter, categoryFilter, sourceFilter, workModeFilter, sortKey, sortDir]);
 
   const now = new Date();
   const [pickedDate, setPickedDate] = useState<Date | undefined>(undefined);
@@ -239,6 +243,13 @@ export function OpportunityDashboard({
               {sources.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Select value={workModeFilter} onValueChange={setWorkModeFilter}>
+            <SelectTrigger className="sm:w-40"><SelectValue placeholder="Work mode" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All modes</SelectItem>
+              {WORK_MODES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -253,6 +264,7 @@ export function OpportunityDashboard({
               <tr>
                 <Th onClick={() => toggleSort("role")} active={sortKey === "role"} dir={sortDir}>Role</Th>
                 <Th onClick={() => toggleSort("company")} active={sortKey === "company"} dir={sortDir}>Company</Th>
+                <th className="px-3 py-2">Location</th>
                 <Th onClick={() => toggleSort("category")} active={sortKey === "category"} dir={sortDir}>Category</Th>
                 <Th onClick={() => toggleSort("status")} active={sortKey === "status"} dir={sortDir}>Status</Th>
                 <Th onClick={() => toggleSort("source")} active={sortKey === "source"} dir={sortDir}>Source</Th>
@@ -264,13 +276,23 @@ export function OpportunityDashboard({
             </thead>
             <tbody>
               {isLoading ? (
-                <TableRowsSkeleton rows={6} cols={readOnly ? 8 : 9} />
+                <TableRowsSkeleton rows={6} cols={readOnly ? 9 : 10} />
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={readOnly ? 8 : 9} className="px-3 py-8 text-center text-muted-foreground">No opportunities match your filters.</td></tr>
+                <tr><td colSpan={readOnly ? 9 : 10} className="px-3 py-8 text-center text-muted-foreground">No opportunities match your filters.</td></tr>
               ) : filtered.map((o) => (
                 <tr key={o.id} className="border-t hover:bg-muted/20">
                   <td className="px-3 py-2 font-medium">{o.role}</td>
                   <td className="px-3 py-2 text-muted-foreground">{o.company}</td>
+                  <td className="px-3 py-2 text-muted-foreground">
+                    <div className="flex items-center gap-1.5 whitespace-nowrap">
+                      <span className="truncate max-w-[140px]">{o.location || "—"}</span>
+                      {o.work_mode && (
+                        <span className="inline-flex items-center rounded-md border border-border/60 bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-foreground/80">
+                          {o.work_mode}
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-3 py-2 text-muted-foreground">{o.category ?? "—"}</td>
                   <td className="px-3 py-2">
                     {(() => {
