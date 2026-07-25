@@ -243,6 +243,13 @@ export function OpportunityDashboard({
               {sources.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Select value={workModeFilter} onValueChange={setWorkModeFilter}>
+            <SelectTrigger className="sm:w-40"><SelectValue placeholder="Work mode" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All modes</SelectItem>
+              {WORK_MODES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
