@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { STATUSES, JOB_TYPES, SOURCES, CTC_PERIODS } from "@/lib/jobs-shared";
+import { STATUSES, JOB_TYPES, WORK_MODES, SOURCES, CTC_PERIODS } from "@/lib/jobs-shared";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
