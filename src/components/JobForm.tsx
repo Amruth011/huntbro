@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { STATUSES, JOB_TYPES, SOURCES, CTC_PERIODS } from "@/lib/jobs-shared";
+import { STATUSES, JOB_TYPES, WORK_MODES, SOURCES, CTC_PERIODS } from "@/lib/jobs-shared";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
@@ -23,6 +23,7 @@ export type JobFormData = {
   company: string;
   location: string;
   job_type: string;
+  work_mode: string;
   url: string;
   status: string;
   applied_date: string;
@@ -49,6 +50,7 @@ export const emptyJob = (): JobFormData => ({
   company: "",
   location: "",
   job_type: "",
+  work_mode: "",
   url: "",
   status: "Applied",
   applied_date: new Date().toISOString().slice(0, 10),
@@ -315,6 +317,24 @@ export function JobForm({
               {JOB_TYPES.map((t) => (
                 <SelectItem key={t} value={t}>
                   {t}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field label="Work mode">
+          <Select
+            value={f.work_mode || "_none"}
+            onValueChange={(v) => set("work_mode", v === "_none" ? "" : v)}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Remote / Hybrid / Onsite" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="_none">—</SelectItem>
+              {WORK_MODES.map((m) => (
+                <SelectItem key={m} value={m}>
+                  {m}
                 </SelectItem>
               ))}
             </SelectContent>

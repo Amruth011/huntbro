@@ -16,6 +16,8 @@ export const STATUSES = [
 export type Status = (typeof STATUSES)[number];
 
 export const JOB_TYPES = ["Full-time", "Part-time", "Contract", "Internship", "Training"] as const;
+export const WORK_MODES = ["Remote", "Hybrid", "Onsite"] as const;
+export type WorkMode = (typeof WORK_MODES)[number];
 export const SOURCES = [
   "LinkedIn Easy Apply",
   "LinkedIn → Company Site",
@@ -63,6 +65,7 @@ export type Job = {
   company: string;
   location: string | null;
   job_type: string | null;
+  work_mode: string | null;
   url: string | null;
   status: string;
   applied_date: string;

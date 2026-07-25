@@ -249,6 +249,7 @@ export type Database = {
           updated_at: string
           url: string | null
           user_id: string
+          work_mode: string | null
         }
         Insert: {
           applied_date?: string
@@ -279,6 +280,7 @@ export type Database = {
           updated_at?: string
           url?: string | null
           user_id: string
+          work_mode?: string | null
         }
         Update: {
           applied_date?: string
@@ -309,6 +311,7 @@ export type Database = {
           updated_at?: string
           url?: string | null
           user_id?: string
+          work_mode?: string | null
         }
         Relationships: []
       }
