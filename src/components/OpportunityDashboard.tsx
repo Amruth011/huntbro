@@ -264,6 +264,7 @@ export function OpportunityDashboard({
               <tr>
                 <Th onClick={() => toggleSort("role")} active={sortKey === "role"} dir={sortDir}>Role</Th>
                 <Th onClick={() => toggleSort("company")} active={sortKey === "company"} dir={sortDir}>Company</Th>
+                <th className="px-3 py-2">Location</th>
                 <Th onClick={() => toggleSort("category")} active={sortKey === "category"} dir={sortDir}>Category</Th>
                 <Th onClick={() => toggleSort("status")} active={sortKey === "status"} dir={sortDir}>Status</Th>
                 <Th onClick={() => toggleSort("source")} active={sortKey === "source"} dir={sortDir}>Source</Th>
@@ -275,13 +276,23 @@ export function OpportunityDashboard({
             </thead>
             <tbody>
               {isLoading ? (
-                <TableRowsSkeleton rows={6} cols={readOnly ? 8 : 9} />
+                <TableRowsSkeleton rows={6} cols={readOnly ? 9 : 10} />
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={readOnly ? 8 : 9} className="px-3 py-8 text-center text-muted-foreground">No opportunities match your filters.</td></tr>
+                <tr><td colSpan={readOnly ? 9 : 10} className="px-3 py-8 text-center text-muted-foreground">No opportunities match your filters.</td></tr>
               ) : filtered.map((o) => (
                 <tr key={o.id} className="border-t hover:bg-muted/20">
                   <td className="px-3 py-2 font-medium">{o.role}</td>
                   <td className="px-3 py-2 text-muted-foreground">{o.company}</td>
+                  <td className="px-3 py-2 text-muted-foreground">
+                    <div className="flex items-center gap-1.5 whitespace-nowrap">
+                      <span className="truncate max-w-[140px]">{o.location || "—"}</span>
+                      {o.work_mode && (
+                        <span className="inline-flex items-center rounded-md border border-border/60 bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-foreground/80">
+                          {o.work_mode}
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="px-3 py-2 text-muted-foreground">{o.category ?? "—"}</td>
                   <td className="px-3 py-2">
                     {(() => {
