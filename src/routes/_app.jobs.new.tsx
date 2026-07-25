@@ -137,6 +137,7 @@ function NewJob() {
       company: f.company,
       location: f.location || null,
       job_type: f.job_type || null,
+      work_mode: f.work_mode || null,
       url: f.url || null,
       status: f.status,
       applied_date: f.applied_date,
