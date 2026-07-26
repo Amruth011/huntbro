@@ -91,7 +91,7 @@ export const runHuntAgent = createServerFn({ method: "POST" })
           "No saved jobs to triage. Save a few opportunities and re-run the Hunt Agent — it'll pick your top 3 for today.",
         ranAt: new Date().toISOString(),
       };
-      logAgentRun({
+      await logAgentRun({
         userId: context.userId,
         agent: "hunt",
         action: "triage",
