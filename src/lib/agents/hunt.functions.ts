@@ -213,7 +213,7 @@ export const runHuntAgent = createServerFn({ method: "POST" })
       ranAt: new Date().toISOString(),
     };
 
-    logAgentRun({
+    await logAgentRun({
       userId: context.userId,
       agent: "hunt",
       action: "triage",
