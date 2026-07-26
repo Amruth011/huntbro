@@ -66,8 +66,8 @@ export type AgentRunInput = {
   durationMs?: number;
 };
 
-/** Fire-and-forget log to agent_runs. Never throws. */
-export function logAgentRun(entry: AgentRunInput): void {
+/** Log to agent_runs. Awaitable so callers can ensure the row is visible before responding. Never throws. */
+export async function logAgentRun(entry: AgentRunInput): Promise<void> {
   const payload = {
     user_id: entry.userId,
     agent: entry.agent,
@@ -78,10 +78,6 @@ export function logAgentRun(entry: AgentRunInput): void {
     error: entry.error ?? null,
     duration_ms: entry.durationMs ?? null,
   };
-  void supabaseAdmin
-    .from("agent_runs")
-    .insert(payload)
-    .then(({ error }) => {
-      if (error) console.error("[agent_runs] insert failed", error.message);
-    });
+  const { error } = await supabaseAdmin.from("agent_runs").insert(payload);
+  if (error) console.error("[agent_runs] insert failed", error.message);
 }

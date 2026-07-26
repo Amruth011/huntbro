@@ -174,7 +174,7 @@ export const extractJobFromInput = createServerFn({ method: "POST" })
       notes: pickString(parsed, "notes"),
       url: data.url ?? null,
     };
-    logAgentRun({
+    void logAgentRun({
       userId: context.userId,
       agent: "extract",
       action: data.url ? "url" : "text",
