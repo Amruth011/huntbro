@@ -99,8 +99,23 @@ export function AgentActivity() {
   const runMut = useMutation({
     mutationFn: () => runFn(),
     onSuccess: (res: HuntResult) => {
+      // Seed the cache immediately so the panel reflects this run without waiting on the refetch.
+      qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => {
+        const synthetic: import("@/lib/agents/hunt.functions").AgentRunRow = {
+          id: `local-${Date.now()}`,
+          agent: "hunt",
+          action: "triage",
+          status: res.picks.length ? "ok" : "skipped",
+          created_at: res.ranAt,
+          output: res,
+          error: null,
+        };
+        return [synthetic, ...(prev ?? [])].slice(0, 5);
+      });
       toast.success(
-        res.picks.length ? `Hunt Agent picked ${res.picks.length}` : "Hunt Agent ran",
+        res.picks.length
+          ? `Hunt Agent picked ${res.picks.length} job${res.picks.length === 1 ? "" : "s"} for today`
+          : "Hunt Agent ran — nothing to triage",
         { description: res.message },
       );
       qc.invalidateQueries({ queryKey: ["hunt-activity"] });
