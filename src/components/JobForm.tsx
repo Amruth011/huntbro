@@ -399,6 +399,9 @@ export function JobForm({
             )}
           </div>
         </Field>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
         <Field label="Resume version used">
           <div className="space-y-1.5">
             {topSuggestion && topSuggestionOption && !suggestionAlreadyPicked && (
@@ -490,18 +493,22 @@ export function JobForm({
                 maxLength={100}
               />
             )}
-            <UploadRow
-              kind="cover_letter"
-              uploading={uploading}
-              attached={
-                coverLetterOptions.find((option) => option.id === selectedCoverLetterValue)
-                  ?.file_name ?? undefined
-              }
-              onFile={(file) => handleUpload("cover_letter", file)}
-            />
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground">
+              <span>Pick above, or</span>
+              <UploadRow
+                kind="cover_letter"
+                uploading={uploading}
+                attached={
+                  coverLetterOptions.find((option) => option.id === selectedCoverLetterValue)
+                    ?.file_name ?? undefined
+                }
+                onFile={(file) => handleUpload("cover_letter", file)}
+              />
+            </div>
           </div>
         </Field>
       </div>
+
 
       <div className="space-y-3">
         <label className="inline-flex items-center gap-2 text-sm">
