@@ -9,6 +9,7 @@ import {
   type HuntPick,
   type HuntResult,
 } from "@/lib/agents/hunt.functions";
+import { uniqueActiveHuntPicks } from "@/lib/agents/hunt-shared";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock, X } from "lucide-react";
@@ -141,7 +142,19 @@ export function AgentActivity() {
     if (!first) return null;
     if (first.id === dismissedRunId) return null;
     const out = first.output as HuntResult | null;
-    return out && Array.isArray(out.picks) ? { row: first, result: out } : null;
+    if (!out || !Array.isArray(out.picks)) return null;
+    const picks = uniqueActiveHuntPicks(out.picks);
+    return {
+      row: first,
+      result: {
+        ...out,
+        picks,
+        message:
+          picks.length > 0
+            ? out.message
+            : "No active saved jobs to triage. Expired or duplicate picks were removed.",
+      },
+    };
   }, [runs, dismissedRunId]);
 
   return (
