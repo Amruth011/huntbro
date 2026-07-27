@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   runHuntAgent,
@@ -11,7 +11,7 @@ import {
 } from "@/lib/agents/hunt.functions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock } from "lucide-react";
+import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock, X } from "lucide-react";
 
 function formatDeadline(iso: string | null): string | null {
   if (!iso) return null;
