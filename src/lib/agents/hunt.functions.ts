@@ -102,14 +102,18 @@ export const runHuntAgent = createServerFn({ method: "POST" })
       return result;
     }
 
-    // 2. Score every saved job
+    // 2. Score every saved job (skip expired deadlines)
+    const now = Date.now();
+    const activeSaved = saved.filter(
+      (s) => !s.deadline_at || new Date(s.deadline_at).getTime() >= now,
+    );
     type Scored = (typeof saved)[number] & {
       score: number;
       resumeId: string | null;
       resumeName: string | null;
       match: number;
     };
-    const scored: Scored[] = saved.map((s) => {
+    const scored: Scored[] = activeSaved.map((s) => {
       const jdish = [s.title, s.company, s.notes].filter(Boolean).join(" ");
       const suggestions = suggestResumes(jdish, resumes, pastJobs);
       const top = suggestions[0];
@@ -135,7 +139,16 @@ export const runHuntAgent = createServerFn({ method: "POST" })
     });
 
     scored.sort((a, b) => b.score - a.score);
-    const top3 = scored.slice(0, 3);
+    // Dedupe by normalized role+company — keep the highest-scoring instance
+    const seen = new Set<string>();
+    const deduped: Scored[] = [];
+    for (const s of scored) {
+      const key = `${(s.title ?? "").trim().toLowerCase()}::${(s.company ?? "").trim().toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      deduped.push(s);
+    }
+    const top3 = deduped.slice(0, 3);
 
     // 3. Ask AI for a tight next-step per pick
     const apiKey = process.env.LOVABLE_API_KEY;

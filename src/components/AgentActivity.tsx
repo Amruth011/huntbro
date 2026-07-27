@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   runHuntAgent,
@@ -11,7 +11,7 @@ import {
 } from "@/lib/agents/hunt.functions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock } from "lucide-react";
+import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock, X } from "lucide-react";
 
 function formatDeadline(iso: string | null): string | null {
   if (!iso) return null;
@@ -90,6 +90,7 @@ export function AgentActivity() {
   const listFn = useServerFn(listHuntActivity);
   const runFn = useServerFn(runHuntAgent);
   const applyFn = useServerFn(markSavedApplied);
+  const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
 
   const { data: runs, isLoading } = useQuery({
     queryKey: ["hunt-activity"],
@@ -99,10 +100,11 @@ export function AgentActivity() {
   const runMut = useMutation({
     mutationFn: () => runFn(),
     onSuccess: (res: HuntResult) => {
-      // Seed the cache immediately so the panel reflects this run without waiting on the refetch.
+      const newId = `local-${Date.now()}`;
+      setDismissedRunId(null);
       qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => {
         const synthetic: import("@/lib/agents/hunt.functions").AgentRunRow = {
-          id: `local-${Date.now()}`,
+          id: newId,
           agent: "hunt",
           action: "triage",
           status: res.picks.length ? "ok" : "skipped",
@@ -137,9 +139,10 @@ export function AgentActivity() {
   const latest = useMemo(() => {
     const first = runs?.[0];
     if (!first) return null;
+    if (first.id === dismissedRunId) return null;
     const out = first.output as HuntResult | null;
     return out && Array.isArray(out.picks) ? { row: first, result: out } : null;
-  }, [runs]);
+  }, [runs, dismissedRunId]);
 
   return (
     <section className="glass rounded-lg border p-4 space-y-3">
@@ -151,21 +154,34 @@ export function AgentActivity() {
             agentic
           </Badge>
         </div>
-        <Button
-          size="sm"
-          onClick={() => runMut.mutate()}
-          disabled={runMut.isPending}
-          className="h-8"
-        >
-          {runMut.isPending ? (
-            <>
-              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-              Running…
-            </>
-          ) : (
-            "Run now"
+        <div className="flex items-center gap-1">
+          <Button
+            size="sm"
+            onClick={() => runMut.mutate()}
+            disabled={runMut.isPending}
+            className="h-8"
+          >
+            {runMut.isPending ? (
+              <>
+                <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                Running…
+              </>
+            ) : (
+              "Run now"
+            )}
+          </Button>
+          {latest && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8"
+              aria-label="Dismiss results"
+              onClick={() => setDismissedRunId(latest.row.id)}
+            >
+              <X className="h-4 w-4" />
+            </Button>
           )}
-        </Button>
+        </div>
       </div>
       <p className="text-xs text-muted-foreground">
         Triages your Saved jobs by priority, deadline, and past resume performance — picks the top 3
