@@ -10,10 +10,21 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { MessageSquareText, PlusCircle, Pencil, Trash2, Copy, Sparkles } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { MessageSquareText, PlusCircle, Pencil, Trash2, Copy, Sparkles, Search, Mail, Linkedin, Instagram, Twitter, MessageCircle, Send } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BUILT_IN_TEMPLATES, CHANNELS, PURPOSES } from "@/lib/built-in-templates";
+
+const channelIcon = (c: string) => {
+  if (c.includes("LinkedIn")) return Linkedin;
+  if (c === "Instagram") return Instagram;
+  if (c.includes("Twitter")) return Twitter;
+  if (c === "WhatsApp") return MessageCircle;
+  if (c.includes("Gmail") || c === "Email") return Mail;
+  return Send;
+};
 
 export const Route = createFileRoute("/_app/templates")({
   head: () => ({ meta: [{ title: "Message Templates — Huntbro" }, { name: "description", content: "Reusable cold email, LinkedIn, Instagram and Twitter/X templates." }] }),
