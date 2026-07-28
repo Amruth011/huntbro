@@ -265,3 +265,70 @@ function F({ label, hint, children }: { label: string; hint?: string; children: 
 function Empty({ text }: { text: string }) {
   return <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">{text}</div>;
 }
+
+type CardT = { id: string; name: string; channel: string; purpose: string | null; subject: string | null; body: string };
+function TemplateCard({
+  t,
+  variant,
+  onCopy,
+  onUse,
+  onEdit,
+  onDelete,
+}: {
+  t: CardT;
+  variant: "library" | "user";
+  onCopy: () => void;
+  onUse?: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const Icon = channelIcon(t.channel);
+  return (
+    <div className="group flex flex-col rounded-xl border border-border bg-card p-4 transition-shadow hover:shadow-sm">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
+              <Icon className="h-3.5 w-3.5" />
+            </span>
+            <div className="truncate font-medium leading-tight">{t.name}</div>
+          </div>
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-normal">{t.channel}</Badge>
+            {t.purpose && <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-normal">{t.purpose}</Badge>}
+          </div>
+        </div>
+        <div className="flex shrink-0 gap-0.5 opacity-70 transition-opacity group-hover:opacity-100">
+          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onCopy} title="Copy"><Copy className="h-3.5 w-3.5" /></Button>
+          {variant === "library" && onUse && (
+            <Button variant="outline" size="sm" className="h-8" onClick={onUse}>Use</Button>
+          )}
+          {variant === "user" && (
+            <>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onEdit} title="Edit"><Pencil className="h-3.5 w-3.5" /></Button>
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={onDelete} title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {t.subject && (
+        <div className="mt-3 truncate text-xs">
+          <span className="text-muted-foreground">Subject:</span> <span className="font-medium">{t.subject}</span>
+        </div>
+      )}
+      <pre className={`mt-2 whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-xs leading-relaxed text-foreground/80 ${expanded ? "" : "line-clamp-4"}`}>
+        {t.body}
+      </pre>
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="mt-2 self-start text-xs font-medium text-muted-foreground hover:text-foreground"
+      >
+        {expanded ? "Show less" : "Show more"}
+      </button>
+    </div>
+  );
+}
+
