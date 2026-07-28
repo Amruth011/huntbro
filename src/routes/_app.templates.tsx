@@ -107,89 +107,110 @@ function TemplatesPage() {
   };
 
   const [channelFilter, setChannelFilter] = useState<string>("all");
+  const [query, setQuery] = useState("");
+
+  const matches = (name: string, body: string) => {
+    if (!query.trim()) return true;
+    const q = query.toLowerCase();
+    return name.toLowerCase().includes(q) || body.toLowerCase().includes(q);
+  };
+
   const filteredBuiltIns = useMemo(
-    () => (channelFilter === "all" ? BUILT_IN_TEMPLATES : BUILT_IN_TEMPLATES.filter((t) => t.channel === channelFilter)),
-    [channelFilter],
+    () => BUILT_IN_TEMPLATES.filter(
+      (t) => (channelFilter === "all" || t.channel === channelFilter) && matches(t.name, t.body),
+    ),
+    [channelFilter, query],
+  );
+  const filteredUser = useMemo(
+    () => templates.filter(
+      (t) => (channelFilter === "all" || t.channel === channelFilter) && matches(t.name, t.body),
+    ),
+    [templates, channelFilter, query],
   );
 
   return (
     <div className="space-y-6 pb-20 md:pb-0">
       <OutreachTabs />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+
+      {/* Header */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+        <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight md:text-3xl">
-            <MessageSquareText className="h-6 w-6 text-primary" /> Message Templates
+            <MessageSquareText className="h-6 w-6 shrink-0 text-primary" /> Templates
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Reusable cold emails, LinkedIn / Instagram / Twitter DMs, referral asks. Use <code className="rounded bg-muted px-1 py-0.5 text-xs">{"{company}"}</code>, <code className="rounded bg-muted px-1 py-0.5 text-xs">{"{name}"}</code>, <code className="rounded bg-muted px-1 py-0.5 text-xs">{"{role}"}</code> as placeholders.
+            Placeholders: <code className="rounded bg-muted px-1 py-0.5 text-xs">{"{name}"}</code>{" "}
+            <code className="rounded bg-muted px-1 py-0.5 text-xs">{"{company}"}</code>{" "}
+            <code className="rounded bg-muted px-1 py-0.5 text-xs">{"{role}"}</code>
           </p>
         </div>
-        <Button onClick={openNew}><PlusCircle className="mr-1.5 h-4 w-4" /> New template</Button>
+        <Button onClick={openNew} className="shrink-0"><PlusCircle className="mr-1.5 h-4 w-4" /> New</Button>
       </div>
 
-      {/* Built-in library */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            <Sparkles className="h-4 w-4" /> Built-in library · {BUILT_IN_TEMPLATES.length} templates
-          </h2>
-          <Select value={channelFilter} onValueChange={setChannelFilter}>
-            <SelectTrigger className="h-8 w-[180px] text-xs"><SelectValue placeholder="All channels" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All channels</SelectItem>
-              {CHANNELS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-            </SelectContent>
-          </Select>
+      {/* Toolbar */}
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search templates…"
+            className="pl-9"
+          />
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
-          {filteredBuiltIns.map((t) => (
-            <div key={t.id} className="rounded-xl border border-dashed border-border bg-muted/20 p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-semibold">{t.name}</div>
-                  <div className="text-xs text-muted-foreground">{t.channel}{t.purpose ? ` · ${t.purpose}` : ""}</div>
-                </div>
-                <div className="flex gap-1 shrink-0">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => copy(t)} title="Copy"><Copy className="h-3.5 w-3.5" /></Button>
-                  <Button variant="outline" size="sm" className="h-8" onClick={() => useBuiltIn(t)} title="Save your own copy">Use</Button>
-                </div>
-              </div>
-              {t.subject && <div className="mt-3 text-sm"><span className="text-muted-foreground">Subject:</span> {t.subject}</div>}
-              <pre className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md bg-background/60 p-3 text-xs text-foreground/90">{t.body}</pre>
-            </div>
-          ))}
-        </div>
-      </section>
+        <Select value={channelFilter} onValueChange={setChannelFilter}>
+          <SelectTrigger className="w-full sm:w-[200px]"><SelectValue placeholder="All channels" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All channels</SelectItem>
+            {CHANNELS.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
 
-      {/* User templates */}
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Your templates</h2>
-        {isLoading ? (
-          <CardListSkeleton count={4} columns={2} />
-        ) : templates.length === 0 ? (
-          <Empty text="No templates yet. Use one from the library above or create your own." />
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {templates.map((t) => (
-              <div key={t.id} className="rounded-xl border border-border bg-card p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-semibold">{t.name}</div>
-                    <div className="text-xs text-muted-foreground">{t.channel}{t.purpose ? ` · ${t.purpose}` : ""}</div>
-                  </div>
-                  <div className="flex gap-1 shrink-0">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => copy(t)} title="Copy"><Copy className="h-3.5 w-3.5" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(t)} title="Edit"><Pencil className="h-3.5 w-3.5" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { if (confirm("Delete template?")) del.mutate(t.id); }} title="Delete"><Trash2 className="h-3.5 w-3.5" /></Button>
-                  </div>
-                </div>
-                {t.subject && <div className="mt-3 text-sm"><span className="text-muted-foreground">Subject:</span> {t.subject}</div>}
-                <pre className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-xs text-foreground/90">{t.body}</pre>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      <Tabs defaultValue="library" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-2 sm:w-auto sm:inline-grid">
+          <TabsTrigger value="library" className="gap-1.5">
+            <Sparkles className="h-3.5 w-3.5" /> Library
+            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[10px]">{filteredBuiltIns.length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="mine" className="gap-1.5">
+            Yours
+            <Badge variant="secondary" className="ml-1 h-5 px-1.5 text-[10px]">{filteredUser.length}</Badge>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="library" className="mt-0">
+          {filteredBuiltIns.length === 0 ? (
+            <Empty text="No templates match your filters." />
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {filteredBuiltIns.map((t) => <TemplateCard key={t.id} t={t} variant="library" onCopy={() => copy(t)} onUse={() => useBuiltIn(t)} />)}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="mine" className="mt-0">
+          {isLoading ? (
+            <CardListSkeleton count={4} columns={2} />
+          ) : filteredUser.length === 0 ? (
+            <Empty text={templates.length === 0 ? "No templates yet. Grab one from the Library tab to start." : "No templates match your filters."} />
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {filteredUser.map((t) => (
+                <TemplateCard
+                  key={t.id}
+                  t={t}
+                  variant="user"
+                  onCopy={() => copy(t)}
+                  onEdit={() => openEdit(t)}
+                  onDelete={() => { if (confirm("Delete template?")) del.mutate(t.id); }}
+                />
+              ))}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+
 
 
       <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) setEditing(null); }}>
