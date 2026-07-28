@@ -6,13 +6,14 @@ import {
   runHuntAgent,
   listHuntActivity,
   markSavedApplied,
+  markSavedExpired,
   type HuntPick,
   type HuntResult,
 } from "@/lib/agents/hunt.functions";
 import { uniqueActiveHuntPicks } from "@/lib/agents/hunt-shared";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock, X } from "lucide-react";
+import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock, X, Ban } from "lucide-react";
 
 function formatDeadline(iso: string | null): string | null {
   if (!iso) return null;
@@ -31,7 +32,15 @@ function priorityTone(p: string): "default" | "destructive" | "secondary" {
   return "default";
 }
 
-function PickRow({ pick, onApplied }: { pick: HuntPick; onApplied: (id: string) => void }) {
+function PickRow({
+  pick,
+  onApplied,
+  onExpired,
+}: {
+  pick: HuntPick;
+  onApplied: (id: string) => void;
+  onExpired: (id: string) => void;
+}) {
   const deadline = formatDeadline(pick.deadline_at);
   return (
     <div className="rounded-md border bg-background/60 p-3 space-y-2">
@@ -81,9 +90,35 @@ function PickRow({ pick, onApplied }: { pick: HuntPick; onApplied: (id: string) 
           <CheckCircle2 className="h-3 w-3 mr-1" />
           Mark applied
         </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-7 text-xs text-destructive hover:text-destructive"
+          onClick={() => onExpired(pick.saved_job_id)}
+        >
+          <Ban className="h-3 w-3 mr-1" />
+          Mark expired
+        </Button>
       </div>
     </div>
   );
+}
+
+function removePickFromRuns(
+  runs: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined,
+  savedJobId: string,
+) {
+  return runs?.map((run) => {
+    const output = run.output as HuntResult | null;
+    if (!output || !Array.isArray(output.picks)) return run;
+    return {
+      ...run,
+      output: {
+        ...output,
+        picks: output.picks.filter((pick) => pick.saved_job_id !== savedJobId),
+      },
+    };
+  });
 }
 
 export function AgentActivity() {
@@ -91,6 +126,7 @@ export function AgentActivity() {
   const listFn = useServerFn(listHuntActivity);
   const runFn = useServerFn(runHuntAgent);
   const applyFn = useServerFn(markSavedApplied);
+  const expireFn = useServerFn(markSavedExpired);
   const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
 
   const { data: runs, isLoading } = useQuery({
@@ -129,8 +165,20 @@ export function AgentActivity() {
 
   const applyMut = useMutation({
     mutationFn: (id: string) => applyFn({ data: { savedJobId: id } }),
-    onSuccess: () => {
+    onSuccess: (_res, id) => {
       toast.success("Moved to Applied");
+      qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => removePickFromRuns(prev, id));
+      qc.invalidateQueries({ queryKey: ["saved-jobs"] });
+      qc.invalidateQueries({ queryKey: ["hunt-activity"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const expireMut = useMutation({
+    mutationFn: (id: string) => expireFn({ data: { savedJobId: id } }),
+    onSuccess: (_res, id) => {
+      toast.success("Marked expired");
+      qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => removePickFromRuns(prev, id));
       qc.invalidateQueries({ queryKey: ["saved-jobs"] });
       qc.invalidateQueries({ queryKey: ["hunt-activity"] });
     },
@@ -216,7 +264,12 @@ export function AgentActivity() {
             <div className="text-xs text-muted-foreground">{latest.result.message}</div>
           ) : (
             latest.result.picks.map((p) => (
-              <PickRow key={p.saved_job_id} pick={p} onApplied={(id) => applyMut.mutate(id)} />
+              <PickRow
+                key={p.saved_job_id}
+                pick={p}
+                onApplied={(id) => applyMut.mutate(id)}
+                onExpired={(id) => expireMut.mutate(id)}
+              />
             ))
           )}
         </div>
