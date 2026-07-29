@@ -198,6 +198,18 @@ export function AgentActivity() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const ignoreMut = useMutation({
+    mutationFn: (id: string) => ignoreFn({ data: { savedJobId: id } }),
+    onSuccess: (_res, id) => {
+      toast.success("Ignored — won't suggest again");
+      qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => removePickFromRuns(prev, id));
+      qc.invalidateQueries({ queryKey: ["saved-jobs"] });
+      qc.invalidateQueries({ queryKey: ["hunt-activity"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+
   const latest = useMemo(() => {
     const first = runs?.[0];
     if (!first) return null;
