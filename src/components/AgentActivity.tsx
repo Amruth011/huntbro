@@ -37,10 +37,12 @@ function PickRow({
   pick,
   onApplied,
   onExpired,
+  onIgnored,
 }: {
   pick: HuntPick;
   onApplied: (id: string) => void;
   onExpired: (id: string) => void;
+  onIgnored: (id: string) => void;
 }) {
   const deadline = formatDeadline(pick.deadline_at);
   return (
@@ -74,7 +76,7 @@ function PickRow({
           Suggested resume: <span className="font-medium">{pick.suggested_resume_name}</span>
         </div>
       )}
-      <div className="flex gap-2 pt-1">
+      <div className="flex gap-2 pt-1 flex-wrap">
         {pick.url && (
           <Button asChild size="sm" variant="outline" className="h-7 text-xs">
             <a href={pick.url} target="_blank" rel="noreferrer">
@@ -90,6 +92,15 @@ function PickRow({
         >
           <CheckCircle2 className="h-3 w-3 mr-1" />
           Mark applied
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-7 text-xs"
+          onClick={() => onIgnored(pick.saved_job_id)}
+        >
+          <EyeOff className="h-3 w-3 mr-1" />
+          Ignore
         </Button>
         <Button
           size="sm"
