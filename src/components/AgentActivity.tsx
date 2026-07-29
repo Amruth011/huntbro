@@ -7,13 +7,14 @@ import {
   listHuntActivity,
   markSavedApplied,
   markSavedExpired,
+  markSavedIgnored,
   type HuntPick,
   type HuntResult,
 } from "@/lib/agents/hunt.functions";
 import { uniqueActiveHuntPicks } from "@/lib/agents/hunt-shared";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock, X, Ban } from "lucide-react";
+import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock, X, Ban, EyeOff } from "lucide-react";
 
 function formatDeadline(iso: string | null): string | null {
   if (!iso) return null;
@@ -36,10 +37,12 @@ function PickRow({
   pick,
   onApplied,
   onExpired,
+  onIgnored,
 }: {
   pick: HuntPick;
   onApplied: (id: string) => void;
   onExpired: (id: string) => void;
+  onIgnored: (id: string) => void;
 }) {
   const deadline = formatDeadline(pick.deadline_at);
   return (
@@ -73,7 +76,7 @@ function PickRow({
           Suggested resume: <span className="font-medium">{pick.suggested_resume_name}</span>
         </div>
       )}
-      <div className="flex gap-2 pt-1">
+      <div className="flex gap-2 pt-1 flex-wrap">
         {pick.url && (
           <Button asChild size="sm" variant="outline" className="h-7 text-xs">
             <a href={pick.url} target="_blank" rel="noreferrer">
@@ -89,6 +92,15 @@ function PickRow({
         >
           <CheckCircle2 className="h-3 w-3 mr-1" />
           Mark applied
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-7 text-xs"
+          onClick={() => onIgnored(pick.saved_job_id)}
+        >
+          <EyeOff className="h-3 w-3 mr-1" />
+          Ignore
         </Button>
         <Button
           size="sm"
@@ -127,6 +139,7 @@ export function AgentActivity() {
   const runFn = useServerFn(runHuntAgent);
   const applyFn = useServerFn(markSavedApplied);
   const expireFn = useServerFn(markSavedExpired);
+  const ignoreFn = useServerFn(markSavedIgnored);
   const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
 
   const { data: runs, isLoading } = useQuery({
@@ -184,6 +197,18 @@ export function AgentActivity() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const ignoreMut = useMutation({
+    mutationFn: (id: string) => ignoreFn({ data: { savedJobId: id } }),
+    onSuccess: (_res, id) => {
+      toast.success("Ignored — won't suggest again");
+      qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => removePickFromRuns(prev, id));
+      qc.invalidateQueries({ queryKey: ["saved-jobs"] });
+      qc.invalidateQueries({ queryKey: ["hunt-activity"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   const latest = useMemo(() => {
     const first = runs?.[0];
@@ -269,6 +294,7 @@ export function AgentActivity() {
                 pick={p}
                 onApplied={(id) => applyMut.mutate(id)}
                 onExpired={(id) => expireMut.mutate(id)}
+                onIgnored={(id) => ignoreMut.mutate(id)}
               />
             ))
           )}

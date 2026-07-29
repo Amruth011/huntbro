@@ -130,7 +130,7 @@ export async function runHuntAgentCore(context: AgentContext): Promise<HuntResul
   const startedAt = Date.now();
   const supabase = context.supabase;
 
-  const [savedRes, jobsRes, resumesRes] = await Promise.all([
+  const [savedRes, jobsRes, resumesRes, recentRunsRes] = await Promise.all([
     supabase
       .from("saved_jobs")
       .select("id,title,company,url,notes,priority,deadline_at,created_at,status")
@@ -139,14 +139,31 @@ export async function runHuntAgentCore(context: AgentContext): Promise<HuntResul
       .limit(50),
     supabase.from("jobs").select("resume_id,status,jd_text,role,company").limit(200),
     supabase.from("resumes").select("id,name,file_name"),
+    supabase
+      .from("agent_runs")
+      .select("output")
+      .eq("agent", "hunt")
+      .eq("user_id", context.userId)
+      .order("created_at", { ascending: false })
+      .limit(5),
   ]);
 
   if (savedRes.error) throw new Error(savedRes.error.message);
-  const saved = ((savedRes.data ?? []) as SavedCandidate[]).filter(
+  const savedAll = ((savedRes.data ?? []) as SavedCandidate[]).filter(
     (savedJob) => !isExpiredDeadline(savedJob.deadline_at),
   );
   const pastJobs = (jobsRes.data ?? []) as PastJobLite[];
   const resumes = (resumesRes.data ?? []) as ResumeLite[];
+
+  const recentPickedIds = new Set<string>();
+  for (const row of recentRunsRes.data ?? []) {
+    const out = (row as { output: HuntResult | null }).output;
+    if (!out?.picks) continue;
+    for (const p of out.picks) recentPickedIds.add(p.saved_job_id);
+  }
+  const freshSaved = savedAll.filter((s) => !recentPickedIds.has(s.id));
+  // Fall back to full set only if we'd otherwise have nothing
+  const saved = freshSaved.length > 0 ? freshSaved : savedAll;
 
   if (saved.length === 0) {
     const result: HuntResult = {
