@@ -452,8 +452,8 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
                 kind: "daily_morning",
                 ref_id: userId,
                 ref_stamp: todayKey,
-                title: "Start today’s job hunt",
-                body: "Apply to a few roles and send outreach before the day gets busy.",
+                title: "☀️ New day. New shot.",
+                body: "Fire off 3 applications before the world wakes up. Let's go.",
                 url: "/jobs/new",
               });
             }
@@ -492,8 +492,8 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
                   kind: "daily_evening_apply_more",
                   ref_id: userId,
                   ref_stamp: todayKey,
-                  title: `Only ${applied} applied today — push for ${remaining} more`,
-                  body: `Momentum matters. Aim for ${DAILY_APPLY_TARGET}+ applications before midnight.`,
+                  title: `🎯 ${applied} down. ${remaining} to go.`,
+                  body: `Close the day at ${DAILY_APPLY_TARGET}. Momentum > motivation.`,
                   url: "/jobs/new",
                 });
               } else if (saved > 0) {
@@ -502,8 +502,8 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
                   kind: "daily_evening_apply_saved",
                   ref_id: userId,
                   ref_stamp: todayKey,
-                  title: `You saved ${saved} job${saved === 1 ? "" : "s"} today`,
-                  body: "Don't let them sit — apply to at least one before the day ends.",
+                  title: `📌 ${saved} saved. 0 applied.`,
+                  body: "Saving isn't shipping. Hit apply on at least one before bed.",
                   url: "/saved",
                 });
               } else {
@@ -512,14 +512,15 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
                   kind: "daily_evening_zero",
                   ref_id: userId,
                   ref_stamp: todayKey,
-                  title: "⚠️ Day slipping away — apply now",
-                  body: "0 applied, 0 saved today. Send at least one application before midnight.",
+                  title: "🚨 Zero today. Fix it.",
+                  body: "0 applied. 0 saved. One application in the next hour. That's the deal.",
                   url: "/jobs/new",
                 });
               }
             }
           }
         }
+
 
         if (notices.length === 0) {
           return Response.json({ ok: true, sent: 0, skipped: 0, ghosted: ghostRows.length });
