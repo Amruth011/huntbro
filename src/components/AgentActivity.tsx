@@ -7,13 +7,14 @@ import {
   listHuntActivity,
   markSavedApplied,
   markSavedExpired,
+  markSavedIgnored,
   type HuntPick,
   type HuntResult,
 } from "@/lib/agents/hunt.functions";
 import { uniqueActiveHuntPicks } from "@/lib/agents/hunt-shared";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock, X, Ban } from "lucide-react";
+import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock, X, Ban, EyeOff } from "lucide-react";
 
 function formatDeadline(iso: string | null): string | null {
   if (!iso) return null;
