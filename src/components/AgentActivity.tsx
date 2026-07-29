@@ -294,6 +294,7 @@ export function AgentActivity() {
                 pick={p}
                 onApplied={(id) => applyMut.mutate(id)}
                 onExpired={(id) => expireMut.mutate(id)}
+                onIgnored={(id) => ignoreMut.mutate(id)}
               />
             ))
           )}
