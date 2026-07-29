@@ -312,8 +312,8 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             kind: "user_reminder",
             ref_id: r.id,
             ref_stamp: r.reminder_at ?? "",
-            title: "Follow-up reminder",
-            body: r.company ? `${r.title} · ${r.company}` : r.title,
+            title: "⏰ Your move.",
+            body: r.company ? `${r.title} · ${r.company} — you set this reminder. Go.` : `${r.title} — you set this reminder. Go.`,
             url: "/saved",
           });
         }
@@ -323,10 +323,10 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             kind: "saved_15d",
             ref_id: r.id,
             ref_stamp: "15d",
-            title: "Saved job waiting 15 days",
+            title: "🪦 15 days saved. Still nothing.",
             body: r.company
-              ? `${r.title} @ ${r.company} has been saved for 15 days.`
-              : `${r.title} has been saved for 15 days.`,
+              ? `${r.title} @ ${r.company} — apply now or bury it.`
+              : `${r.title} — apply now or bury it.`,
             url: "/saved",
           });
         }
@@ -336,10 +336,10 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             kind: "saved_3d",
             ref_id: r.id,
             ref_stamp: "3d",
-            title: "It's been 3 days — apply before it expires",
+            title: "⚡ 3 days in. Ship it.",
             body: r.company
-              ? `${r.title} @ ${r.company} is still sitting in Saved.`
-              : `${r.title} is still sitting in Saved.`,
+              ? `${r.title} @ ${r.company} won't apply itself.`
+              : `${r.title} won't apply itself.`,
             url: "/saved",
           });
         }
@@ -351,11 +351,11 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             ref_id: r.id,
             ref_stamp: "15d",
             title: inInterview
-              ? `How's the ${r.status} going?`
-              : "Nudge the recruiter?",
+              ? `🔥 ${r.status} — how's it going?`
+              : "👋 Recruiter ghosting you?",
             body: inInterview
-              ? `${r.role} @ ${r.company} — you're mid-process. Log an update or send a polite check-in.`
-              : `${r.role} @ ${r.company} was applied 15 days ago with no reply. Send a follow-up or move on.`,
+              ? `${r.role} @ ${r.company} — log an update or send a warm check-in today.`
+              : `${r.role} @ ${r.company} — 15 days silent. One follow-up can flip it.`,
             url: `/jobs/${r.id}`,
           });
         }
@@ -365,8 +365,8 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             kind: "auto_ghost_30d",
             ref_id: r.id,
             ref_stamp: "30d",
-            title: "Moved to Ghosted",
-            body: `${r.role} @ ${r.company} reached 30 days after applying, so it was moved to Ghosted.`,
+            title: "👻 Ghosted. Moving on.",
+            body: `${r.role} @ ${r.company} — 30 days silent. Filed under Ghosted. Next.`,
             url: `/jobs/${r.id}`,
           });
         }
@@ -384,8 +384,8 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             kind: "outreach_target_3d",
             ref_id: r.id,
             ref_stamp: "3d",
-            title: "It's been 3 days — reach out",
-            body: `${describeTarget(r)} is still sitting in Outreach with no message sent.`,
+            title: "✉️ 3 days. Zero words sent.",
+            body: `${describeTarget(r)} is waiting. Send that first line.`,
             url: "/outreach",
           });
         }
@@ -396,8 +396,8 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             kind: "outreach_target_15d",
             ref_id: r.id,
             ref_stamp: "15d",
-            title: "Contact waiting 15 days",
-            body: `${describeTarget(r)} has been in Outreach for 15 days — send a message or archive.`,
+            title: "🧊 15 days on ice.",
+            body: `${describeTarget(r)} — message them today or archive it.`,
             url: "/outreach",
           });
         }
@@ -415,8 +415,8 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             kind: "outreach_sent_3d",
             ref_id: r.id,
             ref_stamp: "3d",
-            title: "3 days, no reply — follow up?",
-            body: `${describeSent(r)} hasn't replied yet. A gentle bump often works.`,
+            title: "📬 Bump it.",
+            body: `${describeSent(r)} — 3 days silent. One line, one reply.`,
             url: "/cold",
           });
         }
@@ -426,11 +426,12 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
             kind: "outreach_sent_15d",
             ref_id: r.id,
             ref_stamp: "15d",
-            title: "15 days, still no reply",
-            body: `${describeSent(r)} went cold. Try a new angle or move on.`,
+            title: "❄️ Gone cold.",
+            body: `${describeSent(r)} — 15 days out. New angle or next lead.`,
             url: "/cold",
           });
         }
+
 
 
 
