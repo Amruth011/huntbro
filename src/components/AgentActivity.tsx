@@ -139,6 +139,7 @@ export function AgentActivity() {
   const runFn = useServerFn(runHuntAgent);
   const applyFn = useServerFn(markSavedApplied);
   const expireFn = useServerFn(markSavedExpired);
+  const ignoreFn = useServerFn(markSavedIgnored);
   const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
 
   const { data: runs, isLoading } = useQuery({
