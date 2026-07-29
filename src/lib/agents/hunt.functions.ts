@@ -53,3 +53,18 @@ export const markSavedExpired = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+export const markSavedIgnored = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { savedJobId: string }) => {
+    if (!d?.savedJobId || typeof d.savedJobId !== "string") throw new Error("savedJobId required");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("saved_jobs")
+      .update({ status: "Ignored" })
+      .eq("id", data.savedJobId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
