@@ -18,6 +18,7 @@ export const listHuntActivity = createServerFn({ method: "GET" })
       .from("agent_runs")
       .select("id,agent,action,status,created_at,output,error")
       .eq("agent", "hunt")
+      .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(5);
     if (error) throw new Error(error.message);
@@ -31,12 +32,8 @@ export const markSavedApplied = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
-      .from("saved_jobs")
-      .update({ status: "Applied" })
-      .eq("id", data.savedJobId);
-    if (error) throw new Error(error.message);
-    return { ok: true };
+    const { updateOwnSavedJobStatus } = await import("@/lib/agents/hunt.server");
+    return updateOwnSavedJobStatus(context, data.savedJobId, "Applied");
   });
 
 export const markSavedExpired = createServerFn({ method: "POST" })
@@ -46,12 +43,8 @@ export const markSavedExpired = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
-      .from("saved_jobs")
-      .update({ status: "Expired" })
-      .eq("id", data.savedJobId);
-    if (error) throw new Error(error.message);
-    return { ok: true };
+    const { updateOwnSavedJobStatus } = await import("@/lib/agents/hunt.server");
+    return updateOwnSavedJobStatus(context, data.savedJobId, "Expired");
   });
 
 export const markSavedIgnored = createServerFn({ method: "POST" })
@@ -61,10 +54,6 @@ export const markSavedIgnored = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
-      .from("saved_jobs")
-      .update({ status: "Ignored" })
-      .eq("id", data.savedJobId);
-    if (error) throw new Error(error.message);
-    return { ok: true };
+    const { updateOwnSavedJobStatus } = await import("@/lib/agents/hunt.server");
+    return updateOwnSavedJobStatus(context, data.savedJobId, "Ignored");
   });
