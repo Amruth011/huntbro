@@ -364,11 +364,14 @@ function Landing() {
             <span className="font-medium text-foreground">Huntbro</span>
             <span>· © {new Date().getFullYear()}</span>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-5">
             <a href="#how-it-works" className="hover:text-foreground">How it works</a>
             <a href="#features" className="hover:text-foreground">Features</a>
             <a href="#faq" className="hover:text-foreground">FAQ</a>
+            <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link to="/terms" className="hover:text-foreground">Terms</Link>
           </div>
+
         </div>
       </footer>
 

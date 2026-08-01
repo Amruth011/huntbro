@@ -211,6 +211,11 @@ function UserFooter({
       >
         <LogOut className="mr-2 h-4 w-4" /> Sign out
       </Button>
+      <div className="mt-1 flex items-center gap-3 px-3 text-[10px] text-muted-foreground">
+        <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+        <Link to="/terms" className="hover:text-foreground">Terms</Link>
+      </div>
+
     </div>
   );
 }
