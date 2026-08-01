@@ -135,10 +135,26 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        // Lightweight auth: require Supabase anon key in the apikey header (matches pg_cron pattern).
-        const apiKey = request.headers.get("apikey");
-        const expected = process.env.SUPABASE_PUBLISHABLE_KEY;
-        if (!expected || apiKey !== expected) {
+        // Auth: require a server-only shared secret. The publishable/anon key is
+        // NOT acceptable here — it ships in every browser bundle, so anyone could
+        // spam pushes and force jobs into Ghosted.
+        const expected = process.env.CRON_SECRET;
+        if (!expected) {
+          console.error("[send-reminders] CRON_SECRET is not configured");
+          return new Response("Unauthorized", { status: 401 });
+        }
+        const authHeader = request.headers.get("authorization") ?? "";
+        const provided =
+          request.headers.get("x-cron-secret") ??
+          (authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "");
+        // Constant-time-ish compare
+        const a = new TextEncoder().encode(provided);
+        const b = new TextEncoder().encode(expected);
+        let diff = a.length ^ b.length;
+        for (let i = 0; i < Math.max(a.length, b.length); i++) {
+          diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+        }
+        if (diff !== 0) {
           return new Response("Unauthorized", { status: 401 });
         }
 
