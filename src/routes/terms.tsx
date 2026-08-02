@@ -1,6 +1,9 @@
+import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/terms")({
+  errorComponent: ({ error }) => <RouteError error={error} />,
+  notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
       { title: "Terms of Service — Huntbro" },

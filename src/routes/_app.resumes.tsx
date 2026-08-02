@@ -1,3 +1,4 @@
+import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,6 +14,8 @@ import { toast } from "sonner";
 import { Trash2, FileText, Upload, Link as LinkIcon, ClipboardPaste, Download, ExternalLink } from "lucide-react";
 
 export const Route = createFileRoute("/_app/resumes")({
+  errorComponent: ({ error }) => <RouteError error={error} title="Resumes failed to load" />,
+  notFoundComponent: () => <RouteNotFound />,
   head: () => ({ meta: [{ title: "Resumes — Huntbro" }, { name: "description", content: "Manage your resume and cover letter versions." }] }),
   component: Resumes,
 });
