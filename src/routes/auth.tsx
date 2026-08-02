@@ -1,3 +1,4 @@
+import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +13,8 @@ import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
 export const Route = createFileRoute("/auth")({
+  errorComponent: ({ error }) => <RouteError error={error} />,
+  notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
       { title: "Sign in — Huntbro" },

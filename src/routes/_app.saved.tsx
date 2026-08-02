@@ -1,3 +1,4 @@
+import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { ErrorState } from "@/components/ErrorState";
 import { createFileRoute } from "@tanstack/react-router";
 import { CardListSkeleton } from "@/components/Skeletons";
@@ -19,6 +20,8 @@ import { toast } from "sonner";
 
 
 export const Route = createFileRoute("/_app/saved")({
+  errorComponent: ({ error }) => <RouteError error={error} title="Saved jobs failed to load" />,
+  notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
       { title: "Saved jobs — Huntbro" },

@@ -1,3 +1,4 @@
+import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { createFileRoute, Outlet, Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
@@ -28,6 +29,8 @@ import { useReminderNotifications } from "@/hooks/use-reminder-notifications";
 import { NotificationBell } from "@/components/NotificationBell";
 
 export const Route = createFileRoute("/_app")({
+  errorComponent: ({ error }) => <RouteError error={error} />,
+  notFoundComponent: () => <RouteNotFound />,
   component: AppLayout,
 });
 

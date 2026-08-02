@@ -1,3 +1,4 @@
+import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { JobDetailSkeleton } from "@/components/Skeletons";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -22,6 +23,8 @@ import { Mail, Phone, Users, Trophy, XCircle, StickyNote, Trash2, Plus } from "l
 import { format } from "date-fns";
 
 export const Route = createFileRoute("/_app/jobs/$id")({
+  errorComponent: ({ error }) => <RouteError error={error} title="Job failed to load" />,
+  notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
       { title: "Job timeline — Huntbro" },

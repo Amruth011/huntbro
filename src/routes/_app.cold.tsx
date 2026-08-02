@@ -1,3 +1,4 @@
+import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { createFileRoute } from "@tanstack/react-router";
 import { CardListSkeleton } from "@/components/Skeletons";
 import { ErrorState } from "@/components/ErrorState";
@@ -29,6 +30,8 @@ import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 
 export const Route = createFileRoute("/_app/cold")({
+  errorComponent: ({ error }) => <RouteError error={error} title="Cold outreach failed to load" />,
+  notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
       { title: "Cold Outreach — Huntbro" },

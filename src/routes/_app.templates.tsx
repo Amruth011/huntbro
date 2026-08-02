@@ -1,3 +1,4 @@
+import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { createFileRoute } from "@tanstack/react-router";
 import { CardListSkeleton } from "@/components/Skeletons";
 import { OutreachTabs } from "@/components/OutreachTabs";
@@ -27,6 +28,8 @@ const channelIcon = (c: string) => {
 };
 
 export const Route = createFileRoute("/_app/templates")({
+  errorComponent: ({ error }) => <RouteError error={error} title="Templates failed to load" />,
+  notFoundComponent: () => <RouteNotFound />,
   head: () => ({ meta: [{ title: "Message Templates — Huntbro" }, { name: "description", content: "Reusable cold email, LinkedIn, Instagram and Twitter/X templates." }] }),
   component: TemplatesPage,
 });

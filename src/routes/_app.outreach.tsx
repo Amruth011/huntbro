@@ -1,3 +1,4 @@
+import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { ErrorState } from "@/components/ErrorState";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CardListSkeleton } from "@/components/Skeletons";
@@ -44,6 +45,8 @@ import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 
 export const Route = createFileRoute("/_app/outreach")({
+  errorComponent: ({ error }) => <RouteError error={error} title="Outreach failed to load" />,
+  notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
       { title: "Outreach — Huntbro" },

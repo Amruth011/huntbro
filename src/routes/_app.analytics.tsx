@@ -1,3 +1,4 @@
+import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,6 +8,8 @@ import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, PieCha
 import { useMemo } from "react";
 
 export const Route = createFileRoute("/_app/analytics")({
+  errorComponent: ({ error }) => <RouteError error={error} title="Analytics failed to load" />,
+  notFoundComponent: () => <RouteNotFound />,
   head: () => ({ meta: [
     { title: "Analytics & Salary Benchmarking — Huntbro" },
     { name: "description", content: "Application funnel, response rate, time-to-reply, best resume versions, top sources, and salary benchmarking across roles." },

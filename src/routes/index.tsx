@@ -1,3 +1,4 @@
+import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
@@ -82,6 +83,8 @@ const STATS = [
 ];
 
 export const Route = createFileRoute("/")({
+  errorComponent: ({ error }) => <RouteError error={error} />,
+  notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
       { title: "Huntbro — Job application tracker with timeline, funnel & salary benchmarking" },
@@ -94,6 +97,13 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "Track every job application. Log every interaction. See your funnel, response rate, and offered vs expected CTC." },
       { property: "og:url", content: SITE_URL + "/" },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: SITE_URL + "/og-image.jpg" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Huntbro — Job application tracker with timeline, funnel & salary benchmarking" },
+      { name: "twitter:description", content: "Track every job application. Log every interaction. See your funnel, response rate, and offered vs expected CTC." },
+      { name: "twitter:image", content: SITE_URL + "/og-image.jpg" },
     ],
     links: [{ rel: "canonical", href: SITE_URL + "/" }],
     scripts: [
