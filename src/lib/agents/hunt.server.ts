@@ -254,9 +254,8 @@ export async function runHuntAgentCore(context: AgentContext): Promise<HuntResul
 }
 /**
  * Defense-in-depth for saved-job status writes: never rely on RLS alone.
- * Scopes the update to rows the caller actually owns (user_id, or the legacy
- * email-owned rows the saved_jobs policy still honours) and verifies a row
- * was really matched before reporting success.
+ * Scopes the update to rows owned by the caller's account id and verifies a
+ * row was really matched before reporting success.
  */
 export async function updateOwnSavedJobStatus(
   context: {
@@ -267,17 +266,11 @@ export async function updateOwnSavedJobStatus(
   savedJobId: string,
   status: string,
 ): Promise<{ ok: true }> {
-  const rawEmail = context.claims?.email;
-  const email = typeof rawEmail === "string" ? rawEmail.toLowerCase() : null;
-  const ownerFilter = email
-    ? `user_id.eq.${context.userId},legacy_owner_email.eq.${email}`
-    : `user_id.eq.${context.userId}`;
-
   const { data, error } = await context.supabase
     .from("saved_jobs")
     .update({ status })
     .eq("id", savedJobId)
-    .or(ownerFilter)
+    .eq("user_id", context.userId)
     .select("id");
 
   if (error) throw new Error(error.message);
