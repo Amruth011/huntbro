@@ -457,7 +457,7 @@ function FunnelWidget({ opportunities }: { opportunities: Opportunity[] }) {
               </div>
               <div className="h-6 overflow-hidden rounded-md bg-muted/40">
                 <div
-                  className="flex h-full items-center justify-end px-2 text-[10px] font-medium text-white/90"
+                  className="flex h-full items-center justify-end px-2 text-[10px] font-medium text-primary-foreground/90"
                   style={{
                     width: `${Math.max(width, s.value > 0 ? 4 : 0)}%`,
                     background: `linear-gradient(90deg, color-mix(in oklch, ${s.color} 55%, transparent), ${s.color})`,
