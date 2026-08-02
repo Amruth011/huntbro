@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_app")({
   component: AppLayout,
 });
 
-type CountKey = "jobs" | "saved" | "outreach" | "cold" | "templates" | "resumes";
+type CountKey = "jobs" | "saved" | "outreach" | "resumes";
 
 type NavItem = {
   to: string;
@@ -85,8 +85,6 @@ function useNavCounts(enabled: boolean) {
         jobs: "jobs",
         saved: "saved_jobs",
         outreach: "outreach_targets",
-        cold: "outreach_log",
-        templates: "message_templates",
         resumes: "resumes",
       };
       const entries = await Promise.all(

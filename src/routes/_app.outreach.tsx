@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/ErrorState";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CardListSkeleton } from "@/components/Skeletons";
 import { OutreachTabs } from "@/components/OutreachTabs";
@@ -172,7 +173,7 @@ function OutreachPage() {
     null,
   );
 
-  const { data: targets = [], isLoading } = useQuery({
+  const { data: targets = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ["outreach_targets", user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -443,6 +444,8 @@ function OutreachPage() {
 
       {isLoading ? (
         <CardListSkeleton count={4} columns={2} />
+      ) : isError ? (
+        <ErrorState message={(error as Error)?.message} onRetry={() => refetch()} />
       ) : filtered.length === 0 ? (
         <Empty text="No targets yet. Add a company or person to reach." />
       ) : (
