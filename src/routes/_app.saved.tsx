@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/ErrorState";
 import { createFileRoute } from "@tanstack/react-router";
 import { CardListSkeleton } from "@/components/Skeletons";
 import { useState } from "react";
@@ -154,7 +155,7 @@ function SavedJobs() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const { data: items = [], isLoading } = useQuery({
+  const { data: items = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ["saved_jobs", user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -425,7 +426,10 @@ function SavedJobs() {
 
       <div className="space-y-3">
         {isLoading && <CardListSkeleton count={4} />}
-        {!isLoading && items.length === 0 && (
+        {!isLoading && isError && (
+          <ErrorState message={(error as Error)?.message} onRetry={() => refetch()} />
+        )}
+        {!isLoading && !isError && items.length === 0 && (
           <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             No saved jobs yet. Add one above to keep track.
           </div>

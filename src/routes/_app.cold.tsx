@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { CardListSkeleton } from "@/components/Skeletons";
+import { ErrorState } from "@/components/ErrorState";
 import { OutreachTabs } from "@/components/OutreachTabs";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -105,7 +106,7 @@ function ColdPage() {
   const [channelFilter, setChannelFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
-  const { data: logs = [], isLoading } = useQuery({
+  const { data: logs = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ["outreach_log", user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -326,6 +327,8 @@ function ColdPage() {
 
       {isLoading ? (
         <CardListSkeleton count={4} />
+      ) : isError ? (
+        <ErrorState message={(error as Error)?.message} onRetry={() => refetch()} />
       ) : filtered.length === 0 ? (
         <Empty text="No cold messages logged yet." />
       ) : (
