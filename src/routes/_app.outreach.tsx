@@ -39,6 +39,9 @@ import {
   MessageSquare,
   ChevronDown,
   ChevronUp,
+  CalendarDays,
+  CheckCircle2,
+  CircleDashed,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -73,6 +76,7 @@ type Target = {
   priority: string;
   status: string;
   notes: string | null;
+  contacted_at: string | null;
   created_at: string;
 };
 
@@ -126,6 +130,11 @@ const COMPANY_TYPES = [
 const PRIORITIES = ["High", "Medium", "Low"];
 const STATUSES = ["To Contact", "Contacted", "Replied", "Interviewing", "Closed", "No Response"];
 const MAIL_STATUSES = ["Sent", "Replied", "Interview", "No reply", "Bounced"];
+// Statuses that mean "I already reached out to them"
+const CONTACTED_STATUSES = ["Contacted", "Replied", "Interviewing", "Closed", "No Response"];
+// Outcome after contact
+const RESULT_STATUSES = ["Awaiting reply", "Replied", "Interviewing", "No Response", "Closed"];
+const today = () => new Date().toISOString().slice(0, 10);
 
 
 
@@ -143,6 +152,7 @@ const empty = (): Partial<Target> => ({
   target_role: "",
   priority: "Medium",
   status: "To Contact",
+  contacted_at: null,
   notes: "",
 });
 
@@ -248,6 +258,7 @@ function OutreachPage() {
         target_role: t.target_role ?? null,
         priority: t.priority ?? "Medium",
         status: t.status ?? "To Contact",
+        contacted_at: t.contacted_at || null,
         notes: t.notes ?? null,
         user_id: user.id,
       };
@@ -280,12 +291,36 @@ function OutreachPage() {
   });
 
   const updateStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { error } = await supabase.from("outreach_targets").update({ status }).eq("id", id);
+    mutationFn: async ({
+      id,
+      status,
+      contactedAt,
+    }: {
+      id: string;
+      status: string;
+      contactedAt?: string | null;
+    }) => {
+      const patch: { status: string; contacted_at?: string | null } = { status };
+      if (contactedAt !== undefined) patch.contacted_at = contactedAt;
+      const { error } = await supabase.from("outreach_targets").update(patch).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["outreach_targets"] }),
+    onError: (e: Error) => toast.error(e.message),
   });
+
+  const setContactedDate = useMutation({
+    mutationFn: async ({ id, date }: { id: string; date: string | null }) => {
+      const { error } = await supabase
+        .from("outreach_targets")
+        .update({ contacted_at: date })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["outreach_targets"] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   const saveMail = useMutation({
     mutationFn: async (m: Partial<Mail>) => {
@@ -312,9 +347,23 @@ function OutreachPage() {
         const { error } = await supabase.from("outreach_log").insert(payload);
         if (error) throw error;
       }
+      // Logging a mail means the target has been contacted — stamp the date.
+      if (payload.target_id) {
+        await supabase
+          .from("outreach_targets")
+          .update({ contacted_at: payload.sent_at, status: "Contacted" })
+          .eq("id", payload.target_id)
+          .eq("status", "To Contact");
+        await supabase
+          .from("outreach_targets")
+          .update({ contacted_at: payload.sent_at })
+          .eq("id", payload.target_id)
+          .is("contacted_at", null);
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["outreach_log"] });
+      qc.invalidateQueries({ queryKey: ["outreach_targets"] });
       setMailEditing(null);
       toast.success("Saved");
     },
@@ -456,6 +505,10 @@ function OutreachPage() {
           {filtered.map((t) => {
             const tMails = mailsByTarget.get(t.id) ?? [];
             const isOpen = expanded[t.id] ?? false;
+            const lastMailDate = tMails[0]?.sent_at ?? null;
+            const contactedOn = t.contacted_at ?? lastMailDate;
+            const hasContacted = CONTACTED_STATUSES.includes(t.status) || !!contactedOn;
+            const result = t.status === "Contacted" ? "Awaiting reply" : t.status;
             return (
               <div key={t.id} className="rounded-xl border border-border bg-card p-4">
                 <div className="flex items-start justify-between gap-2">
@@ -492,6 +545,91 @@ function OutreachPage() {
                     {t.priority}
                   </span>
                 </div>
+
+                {/* Contact tracking */}
+                <div className="mt-3 rounded-lg border border-border/60 bg-background/40 p-2.5">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarDays className="h-3 w-3" /> Saved{" "}
+                      {format(parseISO(t.created_at), "MMM d, yyyy")}
+                    </span>
+                    {hasContacted && contactedOn ? (
+                      <span className="inline-flex items-center gap-1 text-foreground">
+                        <CheckCircle2 className="h-3 w-3 text-primary" /> Contacted{" "}
+                        {format(parseISO(contactedOn), "MMM d, yyyy")}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1">
+                        <CircleDashed className="h-3 w-3" /> Not contacted yet
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={hasContacted ? "default" : "outline"}
+                      className="h-7 px-2 text-[11px]"
+                      onClick={() =>
+                        updateStatus.mutate({
+                          id: t.id,
+                          status: CONTACTED_STATUSES.includes(t.status) ? t.status : "Contacted",
+                          contactedAt: contactedOn ?? today(),
+                        })
+                      }
+                    >
+                      <CheckCircle2 className="mr-1 h-3 w-3" /> Contacted
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={hasContacted ? "outline" : "default"}
+                      className="h-7 px-2 text-[11px]"
+                      onClick={() =>
+                        updateStatus.mutate({ id: t.id, status: "To Contact", contactedAt: null })
+                      }
+                    >
+                      <CircleDashed className="mr-1 h-3 w-3" /> Not yet
+                    </Button>
+                    {hasContacted && (
+                      <>
+                        <Input
+                          type="date"
+                          value={contactedOn ?? ""}
+                          onChange={(e) =>
+                            setContactedDate.mutate({ id: t.id, date: e.target.value || null })
+                          }
+                          className="h-7 w-[130px] text-[11px]"
+                          aria-label="Date contacted"
+                        />
+                        <Select
+                          value={RESULT_STATUSES.includes(result) ? result : "Awaiting reply"}
+                          onValueChange={(v) =>
+                            updateStatus.mutate({
+                              id: t.id,
+                              status: v === "Awaiting reply" ? "Contacted" : v,
+                              contactedAt: contactedOn ?? today(),
+                            })
+                          }
+                        >
+                          <SelectTrigger className="h-7 w-[140px] text-[11px]">
+                            <SelectValue placeholder="Result" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {RESULT_STATUSES.map((s) => (
+                              <SelectItem key={s} value={s}>
+                                {s}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   {t.email && (
@@ -838,6 +976,15 @@ function OutreachPage() {
                       ))}
                     </SelectContent>
                   </Select>
+                </F>
+                <F label="Date contacted">
+                  <Input
+                    type="date"
+                    value={editing.contacted_at ?? ""}
+                    onChange={(e) =>
+                      setEditing({ ...editing, contacted_at: e.target.value || null })
+                    }
+                  />
                 </F>
               </div>
               <F label="Notes">
