@@ -532,6 +532,91 @@ function OutreachPage() {
                   </span>
                 </div>
 
+                {/* Contact tracking */}
+                <div className="mt-3 rounded-lg border border-border/60 bg-background/40 p-2.5">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <CalendarDays className="h-3 w-3" /> Saved{" "}
+                      {format(parseISO(t.created_at), "MMM d, yyyy")}
+                    </span>
+                    {hasContacted && contactedOn ? (
+                      <span className="inline-flex items-center gap-1 text-foreground">
+                        <CheckCircle2 className="h-3 w-3 text-primary" /> Contacted{" "}
+                        {format(parseISO(contactedOn), "MMM d, yyyy")}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1">
+                        <CircleDashed className="h-3 w-3" /> Not contacted yet
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={hasContacted ? "default" : "outline"}
+                      className="h-7 px-2 text-[11px]"
+                      onClick={() =>
+                        updateStatus.mutate({
+                          id: t.id,
+                          status: CONTACTED_STATUSES.includes(t.status) ? t.status : "Contacted",
+                          contactedAt: contactedOn ?? today(),
+                        })
+                      }
+                    >
+                      <CheckCircle2 className="mr-1 h-3 w-3" /> Contacted
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={hasContacted ? "outline" : "default"}
+                      className="h-7 px-2 text-[11px]"
+                      onClick={() =>
+                        updateStatus.mutate({ id: t.id, status: "To Contact", contactedAt: null })
+                      }
+                    >
+                      <CircleDashed className="mr-1 h-3 w-3" /> Not yet
+                    </Button>
+                    {hasContacted && (
+                      <>
+                        <Input
+                          type="date"
+                          value={contactedOn ?? ""}
+                          onChange={(e) =>
+                            setContactedDate.mutate({ id: t.id, date: e.target.value || null })
+                          }
+                          className="h-7 w-[130px] text-[11px]"
+                          aria-label="Date contacted"
+                        />
+                        <Select
+                          value={RESULT_STATUSES.includes(result) ? result : "Awaiting reply"}
+                          onValueChange={(v) =>
+                            updateStatus.mutate({
+                              id: t.id,
+                              status: v === "Awaiting reply" ? "Contacted" : v,
+                              contactedAt: contactedOn ?? today(),
+                            })
+                          }
+                        >
+                          <SelectTrigger className="h-7 w-[140px] text-[11px]">
+                            <SelectValue placeholder="Result" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {RESULT_STATUSES.map((s) => (
+                              <SelectItem key={s} value={s}>
+                                {s}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+
+
                 <div className="mt-3 flex flex-wrap gap-2">
                   {t.email && (
                     <a
