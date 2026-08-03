@@ -258,6 +258,7 @@ function OutreachPage() {
         target_role: t.target_role ?? null,
         priority: t.priority ?? "Medium",
         status: t.status ?? "To Contact",
+        contacted_at: t.contacted_at || null,
         notes: t.notes ?? null,
         user_id: user.id,
       };
