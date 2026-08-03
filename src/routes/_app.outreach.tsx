@@ -291,12 +291,36 @@ function OutreachPage() {
   });
 
   const updateStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { error } = await supabase.from("outreach_targets").update({ status }).eq("id", id);
+    mutationFn: async ({
+      id,
+      status,
+      contactedAt,
+    }: {
+      id: string;
+      status: string;
+      contactedAt?: string | null;
+    }) => {
+      const patch: { status: string; contacted_at?: string | null } = { status };
+      if (contactedAt !== undefined) patch.contacted_at = contactedAt;
+      const { error } = await supabase.from("outreach_targets").update(patch).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["outreach_targets"] }),
+    onError: (e: Error) => toast.error(e.message),
   });
+
+  const setContactedDate = useMutation({
+    mutationFn: async ({ id, date }: { id: string; date: string | null }) => {
+      const { error } = await supabase
+        .from("outreach_targets")
+        .update({ contacted_at: date })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["outreach_targets"] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   const saveMail = useMutation({
     mutationFn: async (m: Partial<Mail>) => {
