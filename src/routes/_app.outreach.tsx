@@ -179,6 +179,11 @@ function OutreachPage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [contactedFilter, setContactedFilter] = useState("all");
+  const [resultFilter, setResultFilter] = useState("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [sortBy, setSortBy] = useState("created_desc");
   const [editing, setEditing] = useState<Partial<Target> | null>(null);
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -392,9 +397,16 @@ function OutreachPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["outreach_log"] }),
   });
 
+  const isContacted = (t: Target) => !!t.contacted_at || CONTACTED_STATUSES.includes(t.status);
+
   const filtered = useMemo(() => {
-    return targets.filter((t) => {
+    const list = targets.filter((t) => {
       if (statusFilter !== "all" && t.status !== statusFilter) return false;
+      if (contactedFilter === "contacted" && !isContacted(t)) return false;
+      if (contactedFilter === "not" && isContacted(t)) return false;
+      if (resultFilter !== "all" && t.status !== resultFilter) return false;
+      if (dateFrom && (!t.contacted_at || t.contacted_at < dateFrom)) return false;
+      if (dateTo && (!t.contacted_at || t.contacted_at > dateTo)) return false;
       if (search) {
         const s = search.toLowerCase();
         return [t.company, t.contact_name, t.target_role, t.location, t.company_type].some(
@@ -403,7 +415,53 @@ function OutreachPage() {
       }
       return true;
     });
-  }, [targets, search, statusFilter]);
+
+    const cmpDate = (a: string | null, b: string | null, dir: number) => {
+      if (!a && !b) return 0;
+      if (!a) return 1;
+      if (!b) return -1;
+      return a < b ? dir : a > b ? -dir : 0;
+    };
+
+    const sorted = [...list];
+    switch (sortBy) {
+      case "contacted_desc":
+        sorted.sort((a, b) => cmpDate(a.contacted_at, b.contacted_at, 1));
+        break;
+      case "contacted_asc":
+        sorted.sort((a, b) => cmpDate(a.contacted_at, b.contacted_at, -1));
+        break;
+      case "company":
+        sorted.sort((a, b) => a.company.localeCompare(b.company));
+        break;
+      case "status":
+        sorted.sort((a, b) => a.status.localeCompare(b.status));
+        break;
+      case "created_asc":
+        sorted.sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+        break;
+      default:
+        sorted.sort((a, b) => (a.created_at > b.created_at ? -1 : 1));
+    }
+    return sorted;
+  }, [targets, search, statusFilter, contactedFilter, resultFilter, dateFrom, dateTo, sortBy]);
+
+  const filtersActive =
+    statusFilter !== "all" ||
+    contactedFilter !== "all" ||
+    resultFilter !== "all" ||
+    !!dateFrom ||
+    !!dateTo ||
+    sortBy !== "created_desc";
+
+  const clearFilters = () => {
+    setStatusFilter("all");
+    setContactedFilter("all");
+    setResultFilter("all");
+    setDateFrom("");
+    setDateTo("");
+    setSortBy("created_desc");
+  };
 
   const openNew = () => {
     setEditing(empty());
@@ -492,7 +550,75 @@ function OutreachPage() {
             ))}
           </SelectContent>
         </Select>
+
+        <Select value={contactedFilter} onValueChange={setContactedFilter}>
+          <SelectTrigger className="w-[160px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Contacted: any</SelectItem>
+            <SelectItem value="contacted">Contacted</SelectItem>
+            <SelectItem value="not">Not contacted</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select value={resultFilter} onValueChange={setResultFilter}>
+          <SelectTrigger className="w-[170px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All results</SelectItem>
+            {RESULT_STATUSES.map((s) => (
+              <SelectItem key={s} value={s}>
+                {s}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Contacted</span>
+          <Input
+            type="date"
+            aria-label="Contacted from"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className="w-[150px]"
+          />
+          <span className="text-xs text-muted-foreground">to</span>
+          <Input
+            type="date"
+            aria-label="Contacted to"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            className="w-[150px]"
+          />
+        </div>
+
+        <Select value={sortBy} onValueChange={setSortBy}>
+          <SelectTrigger className="w-[190px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="created_desc">Newest saved</SelectItem>
+            <SelectItem value="created_asc">Oldest saved</SelectItem>
+            <SelectItem value="contacted_desc">Contacted (recent first)</SelectItem>
+            <SelectItem value="contacted_asc">Contacted (oldest first)</SelectItem>
+            <SelectItem value="company">Company A–Z</SelectItem>
+            <SelectItem value="status">Status</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <span className="text-xs text-muted-foreground">
+          {filtered.length} of {targets.length}
+        </span>
+        {filtersActive && (
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            Clear
+          </Button>
+        )}
       </div>
+
 
       {isLoading ? (
         <CardListSkeleton count={4} columns={2} />
