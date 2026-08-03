@@ -491,6 +491,10 @@ function OutreachPage() {
           {filtered.map((t) => {
             const tMails = mailsByTarget.get(t.id) ?? [];
             const isOpen = expanded[t.id] ?? false;
+            const lastMailDate = tMails[0]?.sent_at ?? null;
+            const contactedOn = t.contacted_at ?? lastMailDate;
+            const hasContacted = CONTACTED_STATUSES.includes(t.status) || !!contactedOn;
+            const result = t.status === "Contacted" ? "Awaiting reply" : t.status;
             return (
               <div key={t.id} className="rounded-xl border border-border bg-card p-4">
                 <div className="flex items-start justify-between gap-2">
