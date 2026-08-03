@@ -550,7 +550,75 @@ function OutreachPage() {
             ))}
           </SelectContent>
         </Select>
+
+        <Select value={contactedFilter} onValueChange={setContactedFilter}>
+          <SelectTrigger className="w-[160px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Contacted: any</SelectItem>
+            <SelectItem value="contacted">Contacted</SelectItem>
+            <SelectItem value="not">Not contacted</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select value={resultFilter} onValueChange={setResultFilter}>
+          <SelectTrigger className="w-[170px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All results</SelectItem>
+            {RESULT_STATUSES.map((s) => (
+              <SelectItem key={s} value={s}>
+                {s}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Contacted</span>
+          <Input
+            type="date"
+            aria-label="Contacted from"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className="w-[150px]"
+          />
+          <span className="text-xs text-muted-foreground">to</span>
+          <Input
+            type="date"
+            aria-label="Contacted to"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            className="w-[150px]"
+          />
+        </div>
+
+        <Select value={sortBy} onValueChange={setSortBy}>
+          <SelectTrigger className="w-[190px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="created_desc">Newest saved</SelectItem>
+            <SelectItem value="created_asc">Oldest saved</SelectItem>
+            <SelectItem value="contacted_desc">Contacted (recent first)</SelectItem>
+            <SelectItem value="contacted_asc">Contacted (oldest first)</SelectItem>
+            <SelectItem value="company">Company A–Z</SelectItem>
+            <SelectItem value="status">Status</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <span className="text-xs text-muted-foreground">
+          {filtered.length} of {targets.length}
+        </span>
+        {filtersActive && (
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            Clear
+          </Button>
+        )}
       </div>
+
 
       {isLoading ? (
         <CardListSkeleton count={4} columns={2} />
