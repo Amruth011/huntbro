@@ -179,6 +179,11 @@ function OutreachPage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [contactedFilter, setContactedFilter] = useState("all");
+  const [resultFilter, setResultFilter] = useState("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [sortBy, setSortBy] = useState("created_desc");
   const [editing, setEditing] = useState<Partial<Target> | null>(null);
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
