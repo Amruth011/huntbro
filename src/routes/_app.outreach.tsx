@@ -39,6 +39,9 @@ import {
   MessageSquare,
   ChevronDown,
   ChevronUp,
+  CalendarDays,
+  CheckCircle2,
+  CircleDashed,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
