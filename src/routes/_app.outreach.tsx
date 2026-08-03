@@ -977,6 +977,15 @@ function OutreachPage() {
                     </SelectContent>
                   </Select>
                 </F>
+                <F label="Date contacted">
+                  <Input
+                    type="date"
+                    value={editing.contacted_at ?? ""}
+                    onChange={(e) =>
+                      setEditing({ ...editing, contacted_at: e.target.value || null })
+                    }
+                  />
+                </F>
               </div>
               <F label="Notes">
                 <Textarea
