@@ -392,9 +392,16 @@ function OutreachPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["outreach_log"] }),
   });
 
+  const isContacted = (t: Target) => !!t.contacted_at || CONTACTED_STATUSES.includes(t.status);
+
   const filtered = useMemo(() => {
-    return targets.filter((t) => {
+    const list = targets.filter((t) => {
       if (statusFilter !== "all" && t.status !== statusFilter) return false;
+      if (contactedFilter === "contacted" && !isContacted(t)) return false;
+      if (contactedFilter === "not" && isContacted(t)) return false;
+      if (resultFilter !== "all" && t.status !== resultFilter) return false;
+      if (dateFrom && (!t.contacted_at || t.contacted_at < dateFrom)) return false;
+      if (dateTo && (!t.contacted_at || t.contacted_at > dateTo)) return false;
       if (search) {
         const s = search.toLowerCase();
         return [t.company, t.contact_name, t.target_role, t.location, t.company_type].some(
@@ -403,7 +410,53 @@ function OutreachPage() {
       }
       return true;
     });
-  }, [targets, search, statusFilter]);
+
+    const cmpDate = (a: string | null, b: string | null, dir: number) => {
+      if (!a && !b) return 0;
+      if (!a) return 1;
+      if (!b) return -1;
+      return a < b ? dir : a > b ? -dir : 0;
+    };
+
+    const sorted = [...list];
+    switch (sortBy) {
+      case "contacted_desc":
+        sorted.sort((a, b) => cmpDate(a.contacted_at, b.contacted_at, 1));
+        break;
+      case "contacted_asc":
+        sorted.sort((a, b) => cmpDate(a.contacted_at, b.contacted_at, -1));
+        break;
+      case "company":
+        sorted.sort((a, b) => a.company.localeCompare(b.company));
+        break;
+      case "status":
+        sorted.sort((a, b) => a.status.localeCompare(b.status));
+        break;
+      case "created_asc":
+        sorted.sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+        break;
+      default:
+        sorted.sort((a, b) => (a.created_at > b.created_at ? -1 : 1));
+    }
+    return sorted;
+  }, [targets, search, statusFilter, contactedFilter, resultFilter, dateFrom, dateTo, sortBy]);
+
+  const filtersActive =
+    statusFilter !== "all" ||
+    contactedFilter !== "all" ||
+    resultFilter !== "all" ||
+    !!dateFrom ||
+    !!dateTo ||
+    sortBy !== "created_desc";
+
+  const clearFilters = () => {
+    setStatusFilter("all");
+    setContactedFilter("all");
+    setResultFilter("all");
+    setDateFrom("");
+    setDateTo("");
+    setSortBy("created_desc");
+  };
 
   const openNew = () => {
     setEditing(empty());
