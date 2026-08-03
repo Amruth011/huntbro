@@ -358,6 +358,7 @@ export type Database = {
           contact_name: string | null
           contact_role: string | null
           contact_title: string | null
+          contacted_at: string | null
           created_at: string
           email: string | null
           id: string
@@ -378,6 +379,7 @@ export type Database = {
           contact_name?: string | null
           contact_role?: string | null
           contact_title?: string | null
+          contacted_at?: string | null
           created_at?: string
           email?: string | null
           id?: string
@@ -398,6 +400,7 @@ export type Database = {
           contact_name?: string | null
           contact_role?: string | null
           contact_title?: string | null
+          contacted_at?: string | null
           created_at?: string
           email?: string | null
           id?: string
