@@ -347,9 +347,23 @@ function OutreachPage() {
         const { error } = await supabase.from("outreach_log").insert(payload);
         if (error) throw error;
       }
+      // Logging a mail means the target has been contacted — stamp the date.
+      if (payload.target_id) {
+        await supabase
+          .from("outreach_targets")
+          .update({ contacted_at: payload.sent_at, status: "Contacted" })
+          .eq("id", payload.target_id)
+          .eq("status", "To Contact");
+        await supabase
+          .from("outreach_targets")
+          .update({ contacted_at: payload.sent_at })
+          .eq("id", payload.target_id)
+          .is("contacted_at", null);
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["outreach_log"] });
+      qc.invalidateQueries({ queryKey: ["outreach_targets"] });
       setMailEditing(null);
       toast.success("Saved");
     },
