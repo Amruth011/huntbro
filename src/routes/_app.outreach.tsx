@@ -130,6 +130,11 @@ const COMPANY_TYPES = [
 const PRIORITIES = ["High", "Medium", "Low"];
 const STATUSES = ["To Contact", "Contacted", "Replied", "Interviewing", "Closed", "No Response"];
 const MAIL_STATUSES = ["Sent", "Replied", "Interview", "No reply", "Bounced"];
+// Statuses that mean "I already reached out to them"
+const CONTACTED_STATUSES = ["Contacted", "Replied", "Interviewing", "Closed", "No Response"];
+// Outcome after contact
+const RESULT_STATUSES = ["Awaiting reply", "Replied", "Interviewing", "No Response", "Closed"];
+const today = () => new Date().toISOString().slice(0, 10);
 
 
 
@@ -147,6 +152,7 @@ const empty = (): Partial<Target> => ({
   target_role: "",
   priority: "Medium",
   status: "To Contact",
+  contacted_at: null,
   notes: "",
 });
 
