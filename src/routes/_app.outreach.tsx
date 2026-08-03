@@ -76,6 +76,7 @@ type Target = {
   priority: string;
   status: string;
   notes: string | null;
+  contacted_at: string | null;
   created_at: string;
 };
 
