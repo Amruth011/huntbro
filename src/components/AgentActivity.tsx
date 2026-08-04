@@ -279,13 +279,10 @@ export function AgentActivity() {
         to apply today with a next step for each.
       </p>
 
-      {isLoading ? (
-        <div className="text-xs text-muted-foreground">Loading activity…</div>
-      ) : !latest ? (
-        <div className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
-          No hunts yet. Save a few jobs, then click <span className="font-medium">Run now</span>.
-        </div>
-      ) : (
+      {runMut.isPending ? (
+        <div className="text-xs text-muted-foreground">Running hunt…</div>
+      ) : !hasRunThisSession || !latest ? null : (
+
         <div className="space-y-2">
           <div className="text-[11px] text-muted-foreground">
             Last run {new Date(latest.row.created_at).toLocaleString()}
