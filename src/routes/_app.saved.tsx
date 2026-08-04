@@ -232,7 +232,8 @@ function SavedJobs() {
         || company
         || (normalizedUrl ? new URL(normalizedUrl).hostname.replace(/^www\./, "") : "")
         || "Untitled";
-      const { error } = await supabase.from("saved_jobs").update({
+      const wantsApplied = values.status === "Applied";
+      const payload = {
         title: fallbackTitle,
         company: company || null,
         url: normalizedUrl,
@@ -240,17 +241,35 @@ function SavedJobs() {
         reminder_at: values.reminderAt ? new Date(values.reminderAt).toISOString() : null,
         deadline_at: values.deadlineAt ? new Date(values.deadlineAt).toISOString() : null,
         priority: values.priority,
-        status: values.status,
-      }).eq("id", id);
+        // "Applied" is only committed after the apply dialog collects resume/source
+        status: wantsApplied ? "Saved" : values.status,
+      };
+      const { error } = await supabase.from("saved_jobs").update(payload).eq("id", id);
       if (error) throw error;
+      return { id, wantsApplied, payload };
     },
-    onSuccess: () => {
-      toast.success("Updated");
+    onSuccess: (res) => {
       setEditingId(null);
       qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
+      if (res.wantsApplied) {
+        const current = items.find((i) => i.id === res.id);
+        openApplyDialog({
+          ...(current ?? ({} as SavedJob)),
+          id: res.id,
+          title: res.payload.title,
+          company: res.payload.company,
+          url: res.payload.url,
+          notes: res.payload.notes,
+          status: "Saved",
+        } as SavedJob);
+        toast.success("Saved — now pick a resume to apply");
+        return;
+      }
+      toast.success("Updated");
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
 
   const updateStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: SavedStatus }) => {
