@@ -141,17 +141,22 @@ export function AgentActivity() {
   const expireFn = useServerFn(markSavedExpired);
   const ignoreFn = useServerFn(markSavedIgnored);
   const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
+  const [hasRunThisSession, setHasRunThisSession] = useState(false);
 
-  const { data: runs, isLoading } = useQuery({
+  const { data: runs } = useQuery({
     queryKey: ["hunt-activity"],
     queryFn: async () => (await listFn()) as unknown as import("@/lib/agents/hunt.functions").AgentRunRow[],
+    enabled: hasRunThisSession,
   });
+
 
   const runMut = useMutation({
     mutationFn: () => runFn(),
     onSuccess: (res: HuntResult) => {
       const newId = `local-${Date.now()}`;
       setDismissedRunId(null);
+      setHasRunThisSession(true);
+
       qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => {
         const synthetic: import("@/lib/agents/hunt.functions").AgentRunRow = {
           id: newId,
@@ -274,13 +279,10 @@ export function AgentActivity() {
         to apply today with a next step for each.
       </p>
 
-      {isLoading ? (
-        <div className="text-xs text-muted-foreground">Loading activity…</div>
-      ) : !latest ? (
-        <div className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
-          No hunts yet. Save a few jobs, then click <span className="font-medium">Run now</span>.
-        </div>
-      ) : (
+      {runMut.isPending ? (
+        <div className="text-xs text-muted-foreground">Running hunt…</div>
+      ) : !hasRunThisSession || !latest ? null : (
+
         <div className="space-y-2">
           <div className="text-[11px] text-muted-foreground">
             Last run {new Date(latest.row.created_at).toLocaleString()}
