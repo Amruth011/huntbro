@@ -186,7 +186,8 @@ function SavedJobs() {
         || company
         || (normalizedUrl ? new URL(normalizedUrl).hostname.replace(/^www\./, "") : "")
         || "Untitled";
-      const { error } = await supabase.from("saved_jobs").insert({
+      const wantsApplied = form.status === "Applied";
+      const { data, error } = await supabase.from("saved_jobs").insert({
         user_id: user.id,
         title: fallbackTitle,
         company: company || null,
@@ -195,17 +196,24 @@ function SavedJobs() {
         reminder_at: form.reminderAt ? new Date(form.reminderAt).toISOString() : null,
         deadline_at: form.deadlineAt ? new Date(form.deadlineAt).toISOString() : null,
         priority: form.priority,
-        status: form.status,
-      });
+        status: wantsApplied ? "Saved" : form.status,
+      }).select("*").single();
       if (error) throw error;
+      return { row: data as SavedJob, wantsApplied };
     },
-    onSuccess: () => {
-      toast.success("Saved");
+    onSuccess: (res) => {
       setForm(emptySavedForm());
       qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
+      if (res.wantsApplied) {
+        openApplyDialog(res.row);
+        toast.success("Saved — now pick a resume to apply");
+        return;
+      }
+      toast.success("Saved");
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
 
   const delItem = useMutation({
     mutationFn: async (id: string) => {
