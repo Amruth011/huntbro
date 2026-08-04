@@ -38,7 +38,7 @@ export function TodayStrip() {
         supabase
           .from("jobs")
           .select("id,role,company,status,updated_at")
-          .in("status", ["Screening", "Interview R1", "Interview R2", "Final Round"])
+          .in("status", ["Interview R1", "Interview R2", "Final Round", "Interview"])
           .order("updated_at", { ascending: false })
           .limit(10),
         supabase
