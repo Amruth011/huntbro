@@ -141,17 +141,22 @@ export function AgentActivity() {
   const expireFn = useServerFn(markSavedExpired);
   const ignoreFn = useServerFn(markSavedIgnored);
   const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
+  const [hasRunThisSession, setHasRunThisSession] = useState(false);
 
-  const { data: runs, isLoading } = useQuery({
+  const { data: runs } = useQuery({
     queryKey: ["hunt-activity"],
     queryFn: async () => (await listFn()) as unknown as import("@/lib/agents/hunt.functions").AgentRunRow[],
+    enabled: hasRunThisSession,
   });
+
 
   const runMut = useMutation({
     mutationFn: () => runFn(),
     onSuccess: (res: HuntResult) => {
       const newId = `local-${Date.now()}`;
       setDismissedRunId(null);
+      setHasRunThisSession(true);
+
       qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => {
         const synthetic: import("@/lib/agents/hunt.functions").AgentRunRow = {
           id: newId,
