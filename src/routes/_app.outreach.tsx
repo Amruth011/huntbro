@@ -315,16 +315,31 @@ function OutreachPage() {
   });
 
   const setContactedDate = useMutation({
-    mutationFn: async ({ id, date }: { id: string; date: string | null }) => {
-      const { error } = await supabase
-        .from("outreach_targets")
-        .update({ contacted_at: date })
-        .eq("id", id);
+    mutationFn: async ({ id, date, status }: { id: string; date: string | null; status?: string }) => {
+      const patch: { contacted_at: string | null; status?: string } = { contacted_at: date };
+      if (status) patch.status = status;
+      const { error } = await supabase.from("outreach_targets").update(patch).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["outreach_targets"] }),
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const setSavedDate = useMutation({
+    mutationFn: async ({ id, date }: { id: string; date: string }) => {
+      const { error } = await supabase
+        .from("outreach_targets")
+        .update({ created_at: new Date(`${date}T00:00:00`).toISOString() })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["outreach_targets"] });
+      toast.success("Saved date updated");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
 
   const saveMail = useMutation({
