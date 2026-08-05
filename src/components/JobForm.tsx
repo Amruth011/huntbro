@@ -17,6 +17,8 @@ import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import { Upload, Loader2, Paperclip, Sparkles } from "lucide-react";
 import { suggestResumes } from "@/lib/resume-suggest";
+import { getCompleteness } from "@/lib/job-completeness";
+
 
 export type JobFormData = {
   role: string;
