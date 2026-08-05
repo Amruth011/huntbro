@@ -691,8 +691,16 @@ function OutreachPage() {
                 <div className="mt-3 rounded-lg border border-border/60 bg-background/40 p-2.5">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
-                      <CalendarDays className="h-3 w-3" /> Saved{" "}
-                      {format(parseISO(t.created_at), "MMM d, yyyy")}
+                      <CalendarDays className="h-3 w-3" /> Saved
+                      <Input
+                        type="date"
+                        value={format(parseISO(t.created_at), "yyyy-MM-dd")}
+                        onChange={(e) =>
+                          e.target.value && setSavedDate.mutate({ id: t.id, date: e.target.value })
+                        }
+                        className="h-6 w-[124px] border-none bg-transparent px-1 text-[11px] shadow-none"
+                        aria-label="Date saved"
+                      />
                     </span>
                     {hasContacted && contactedOn ? (
                       <span className="inline-flex items-center gap-1 text-foreground">
@@ -733,42 +741,47 @@ function OutreachPage() {
                     >
                       <CircleDashed className="mr-1 h-3 w-3" /> Not yet
                     </Button>
-                    {hasContacted && (
-                      <>
-                        <Input
-                          type="date"
-                          value={contactedOn ?? ""}
-                          onChange={(e) =>
-                            setContactedDate.mutate({ id: t.id, date: e.target.value || null })
-                          }
-                          className="h-7 w-[130px] text-[11px]"
-                          aria-label="Date contacted"
-                        />
-                        <Select
-                          value={RESULT_STATUSES.includes(result) ? result : "Awaiting reply"}
-                          onValueChange={(v) =>
-                            updateStatus.mutate({
-                              id: t.id,
-                              status: v === "Awaiting reply" ? "Contacted" : v,
-                              contactedAt: contactedOn ?? today(),
-                            })
-                          }
-                        >
-                          <SelectTrigger className="h-7 w-[140px] text-[11px]">
-                            <SelectValue placeholder="Result" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {RESULT_STATUSES.map((s) => (
-                              <SelectItem key={s} value={s}>
-                                {s}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </>
-                    )}
+                    <Input
+                      type="date"
+                      value={contactedOn ?? ""}
+                      onChange={(e) =>
+                        setContactedDate.mutate({
+                          id: t.id,
+                          date: e.target.value || null,
+                          status: e.target.value
+                            ? CONTACTED_STATUSES.includes(t.status)
+                              ? undefined
+                              : "Contacted"
+                            : "To Contact",
+                        })
+                      }
+                      className="h-7 w-[130px] text-[11px]"
+                      aria-label="Date contacted"
+                    />
+                    <Select
+                      value={RESULT_STATUSES.includes(result) ? result : "Awaiting reply"}
+                      onValueChange={(v) =>
+                        updateStatus.mutate({
+                          id: t.id,
+                          status: v === "Awaiting reply" ? "Contacted" : v,
+                          contactedAt: contactedOn ?? today(),
+                        })
+                      }
+                    >
+                      <SelectTrigger className="h-7 w-[140px] text-[11px]">
+                        <SelectValue placeholder="Result" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {RESULT_STATUSES.map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {s}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
+
 
 
 
