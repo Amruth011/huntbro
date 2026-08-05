@@ -144,6 +144,9 @@ export function JobForm({
   const { user } = useAuth();
   const qc = useQueryClient();
   const [f, setF] = useState<JobFormData>(initial);
+  const [confirmedIncomplete, setConfirmedIncomplete] = useState(false);
+  const completeness = useMemo(() => getCompleteness(f), [f]);
+
   const [fixedSalary, setFixedSalary] = useState<boolean>(
     !initial.expected_ctc_max && !initial.offered_ctc_max,
   );
