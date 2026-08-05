@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { ExternalLink, Search, Pencil, Trash2 } from "lucide-react";
+import { ExternalLink, Search, Pencil, Trash2, Plus } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   LineChart, Line, CartesianGrid,
@@ -43,6 +43,20 @@ type Props = {
   viewSwitcher?: React.ReactNode;
 };
 
+
+function Missing({ label, onClick }: { label: string; onClick?: () => void }) {
+  if (!onClick) return <span className="text-muted-foreground">—</span>;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={`Add ${label}`}
+      className="inline-flex items-center gap-1 rounded-md border border-dashed border-border/70 px-1.5 py-0.5 text-[11px] text-muted-foreground/80 transition-colors hover:border-primary/60 hover:text-primary"
+    >
+      <Plus className="h-3 w-3" /> Add
+    </button>
+  );
+}
 
 type SortKey = "role" | "company" | "category" | "status" | "source" | "created_at";
 
@@ -285,7 +299,7 @@ export function OpportunityDashboard({
                   <td className="px-3 py-2 text-muted-foreground">{o.company}</td>
                   <td className="px-3 py-2 text-muted-foreground">
                     <div className="flex items-center gap-1.5 whitespace-nowrap">
-                      <span className="truncate max-w-[140px]">{o.location || "—"}</span>
+                      <span className="truncate max-w-[140px]">{o.location || <Missing label="location" onClick={onEdit && !readOnly ? () => onEdit(o.id) : undefined} />}</span>
                       {o.work_mode && (
                         <span className="inline-flex items-center rounded-md border border-border/60 bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-foreground/80">
                           {o.work_mode}
@@ -293,7 +307,7 @@ export function OpportunityDashboard({
                       )}
                     </div>
                   </td>
-                  <td className="px-3 py-2 text-muted-foreground">{o.category ?? "—"}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{o.category || <Missing label="category" onClick={onEdit && !readOnly ? () => onEdit(o.id) : undefined} />}</td>
                   <td className="px-3 py-2">
                     {(() => {
                       const color = statusVar[o.status] ?? "var(--muted-foreground)";
@@ -323,7 +337,7 @@ export function OpportunityDashboard({
                       );
                     })()}
                   </td>
-                  <td className="px-3 py-2 text-muted-foreground">{o.source ?? "—"}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{o.source || <Missing label="source" onClick={onEdit && !readOnly ? () => onEdit(o.id) : undefined} />}</td>
                   <td className="px-3 py-2">
                     {o.resume_id && o.resume_name ? (
                       onOpenResume ? (
@@ -339,7 +353,7 @@ export function OpportunityDashboard({
                         <span className="truncate text-muted-foreground" title={o.resume_name}>{o.resume_name}</span>
                       )
                     ) : (
-                      <span className="text-muted-foreground">—</span>
+                      <Missing label="resume" onClick={onEdit && !readOnly ? () => onEdit(o.id) : undefined} />
                     )}
                   </td>
                   <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{format(new Date(o.applied_date ?? o.created_at), "MMM d, yyyy")}</td>
@@ -348,7 +362,7 @@ export function OpportunityDashboard({
                       <a href={o.url} target="_blank" rel="noreferrer noopener" className="inline-flex text-primary hover:underline">
                         <ExternalLink className="h-4 w-4" />
                       </a>
-                    ) : <span className="text-muted-foreground">—</span>}
+                    ) : <Missing label="link" onClick={onEdit && !readOnly ? () => onEdit(o.id) : undefined} />}
                   </td>
                   {!readOnly && (
                     <td className="px-3 py-2 text-right">
