@@ -159,6 +159,7 @@ function NavList({
               <Link
                 key={item.to}
                 to={item.to}
+                preload="render"
                 onClick={onNavigate}
                 className={cn(
                   "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all",
@@ -350,6 +351,7 @@ function AppLayout() {
               <Link
                 key={item.to}
                 to={item.to}
+                preload="render"
                 className={cn(
                   "flex flex-col items-center justify-center gap-1 px-2 py-2 text-[10px] font-medium transition-colors",
                   active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
