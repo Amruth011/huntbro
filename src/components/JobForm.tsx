@@ -293,16 +293,51 @@ export function JobForm({
       onSubmit={(e) => {
         e.preventDefault();
         if (completeness.missing.length > 0 && !confirmedIncomplete) {
-          setConfirmedIncomplete(true);
-          toast.message(
-            `${completeness.missing.length} optional detail${completeness.missing.length === 1 ? "" : "s"} still empty`,
-            { description: "Add them now, or press save again to continue without them." },
-          );
+          setNudgeOpen(true);
           return;
         }
         onSubmit(f);
       }}
     >
+      <AlertDialog open={nudgeOpen} onOpenChange={setNudgeOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {completeness.missing.length} optional detail
+              {completeness.missing.length === 1 ? "" : "s"} still empty
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              These aren’t required — but filling them keeps your tracker clean and
+              powers better resume suggestions.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex flex-wrap gap-1.5">
+            {completeness.missing.map((m) => (
+              <span
+                key={m.key}
+                className="inline-flex items-center rounded-md border border-dashed border-border px-1.5 py-0.5 text-[11px] text-muted-foreground"
+              >
+                {m.label}
+              </span>
+            ))}
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setNudgeOpen(false)}>
+              Fill them in
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConfirmedIncomplete(true);
+                setNudgeOpen(false);
+                onSubmit(f);
+              }}
+            >
+              Ignore &amp; save
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <div className="rounded-lg border border-border/70 bg-muted/30 p-3 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-medium">
@@ -332,12 +367,8 @@ export function JobForm({
             ))}
           </div>
         )}
-        {confirmedIncomplete && completeness.missing.length > 0 && (
-          <p className="text-[11px] text-muted-foreground">
-            Press “{submitLabel}” again to save without these.
-          </p>
-        )}
       </div>
+
 
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Job role / title" required>
