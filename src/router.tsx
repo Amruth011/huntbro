@@ -22,7 +22,12 @@ export const getRouter = () => {
     scrollRestoration: true,
     // Preload route code + data as soon as the user hovers/focuses a link.
     defaultPreload: "intent",
+    defaultPreloadDelay: 0,
     defaultPreloadStaleTime: 30_000,
+    // Show feedback almost immediately so taps never feel dead.
+    defaultPendingMs: 120,
+    defaultPendingMinMs: 200,
+    defaultPendingComponent: PageLoading,
   });
 
   return router;
