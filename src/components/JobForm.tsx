@@ -157,6 +157,7 @@ export function JobForm({
   const qc = useQueryClient();
   const [f, setF] = useState<JobFormData>(initial);
   const [confirmedIncomplete, setConfirmedIncomplete] = useState(false);
+  const [nudgeOpen, setNudgeOpen] = useState(false);
   const completeness = useMemo(() => getCompleteness(f), [f]);
 
   const [fixedSalary, setFixedSalary] = useState<boolean>(
