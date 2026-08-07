@@ -17,6 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X, Sparkles, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { undoableDelete } from "@/lib/undo";
+import { EmptyState } from "@/components/EmptyState";
 
 
 export const Route = createFileRoute("/_app/saved")({
@@ -215,16 +217,18 @@ function SavedJobs() {
   });
 
 
-  const delItem = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("saved_jobs").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Removed");
-      qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
-    },
-  });
+  const removeItem = (it: { id: string; title?: string | null; company?: string | null }) =>
+    undoableDelete({
+      qc,
+      queryKeys: [["saved_jobs", user?.id]],
+      id: it.id,
+      label: "Saved job",
+      description: [it.title, it.company].filter(Boolean).join(" · ") || undefined,
+      commit: async () => {
+        const { error } = await supabase.from("saved_jobs").delete().eq("id", it.id);
+        if (error) throw error;
+      },
+    });
 
   const updateItem = useMutation({
     mutationFn: async ({ id, values }: { id: string; values: SavedForm }) => {
