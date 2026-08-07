@@ -645,7 +645,22 @@ function OutreachPage() {
       ) : isError ? (
         <ErrorState message={(error as Error)?.message} onRetry={() => refetch()} />
       ) : filtered.length === 0 ? (
-        <Empty text="No targets yet. Add a company or person to reach." />
+        targets.length === 0 ? (
+          <EmptyState
+            icon={Building2}
+            title="No outreach targets yet"
+            description="Add a company or a person you want to reach, then log every cold mail and DM against them so nothing gets forgotten."
+            actionLabel="Add a target"
+            onAction={openNew}
+          />
+        ) : (
+          <EmptyState
+            title="No targets match your filters"
+            description="Try widening the contacted status, result or date range."
+            actionLabel="Clear filters"
+            onAction={resetFilters}
+          />
+        )
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {filtered.map((t) => {
