@@ -339,17 +339,20 @@ function DashboardRoute() {
     addMutation.mutate(result.data);
   };
 
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("jobs").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Deleted");
-      qc.invalidateQueries({ queryKey: ["jobs"] });
-    },
-    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "Failed to delete"),
-  });
+  const removeJob = (id: string) => {
+    const job = jobs.find((j) => j.id === id);
+    undoableDelete({
+      qc,
+      queryKeys: [["jobs", user?.id]],
+      id,
+      label: "Application",
+      description: job ? [job.role, job.company].filter(Boolean).join(" @ ") : undefined,
+      commit: async () => {
+        const { error } = await supabase.from("jobs").delete().eq("id", id);
+        if (error) throw error;
+      },
+    });
+  };
 
   const statusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
@@ -456,9 +459,7 @@ function DashboardRoute() {
                   isLoading={isLoading}
                   error={error}
                   onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
-                  onDelete={(id) => {
-                    if (confirm("Delete this opportunity?")) deleteMutation.mutate(id);
-                  }}
+                  onDelete={removeJob}
                   onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
                   onOpenResume={openResume}
                   viewSwitcher={switcher}
@@ -492,9 +493,7 @@ function DashboardRoute() {
                     isLoading={isLoading}
                     error={error}
                     onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
-                    onDelete={(id) => {
-                      if (confirm("Delete this opportunity?")) deleteMutation.mutate(id);
-                    }}
+                    onDelete={removeJob}
                     onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
                     onOpenResume={openResume}
                   />
