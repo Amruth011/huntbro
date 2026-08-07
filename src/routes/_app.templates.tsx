@@ -206,7 +206,17 @@ function TemplatesPage() {
           {isLoading ? (
             <CardListSkeleton count={4} columns={2} />
           ) : filteredUser.length === 0 ? (
-            <Empty text={templates.length === 0 ? "No templates yet. Grab one from the Library tab to start." : "No templates match your filters."} />
+            templates.length === 0 ? (
+              <EmptyState
+                icon={MessageSquareText}
+                title="You haven't saved any templates"
+                description="Templates let you fire off a cold mail or LinkedIn DM in seconds. Start from the Library or write your own."
+                actionLabel="New template"
+                onAction={openNew}
+              />
+            ) : (
+              <Empty text="No templates match your filters." />
+            )
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {filteredUser.map((t) => (
@@ -216,10 +226,11 @@ function TemplatesPage() {
                   variant="user"
                   onCopy={() => copy(t)}
                   onEdit={() => openEdit(t)}
-                  onDelete={() => { if (confirm("Delete template?")) del.mutate(t.id); }}
+                  onDelete={() => removeTemplate(t)}
                 />
               ))}
             </div>
+
           )}
         </TabsContent>
       </Tabs>
