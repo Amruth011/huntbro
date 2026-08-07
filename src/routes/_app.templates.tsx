@@ -92,10 +92,18 @@ function TemplatesPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const del = useMutation({
-    mutationFn: async (id: string) => { const { error } = await supabase.from("message_templates").delete().eq("id", id); if (error) throw error; },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["message_templates"] }); toast.success("Deleted"); },
-  });
+  const removeTemplate = (t: { id: string; name?: string | null }) =>
+    undoableDelete({
+      qc,
+      queryKeys: [["message_templates"]],
+      id: t.id,
+      label: "Template",
+      description: t.name ?? undefined,
+      commit: async () => {
+        const { error } = await supabase.from("message_templates").delete().eq("id", t.id);
+        if (error) throw error;
+      },
+    });
 
   const openNew = () => { setEditing(empty()); setOpen(true); };
   const openEdit = (t: Template) => { setEditing(t); setOpen(true); };

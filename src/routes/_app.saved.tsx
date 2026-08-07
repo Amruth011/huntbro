@@ -381,7 +381,7 @@ function SavedJobs() {
         </div>
       )}
 
-      <div className="rounded-xl border border-border bg-card p-5">
+      <div id="saved-quick-add" className="rounded-xl border border-border bg-card p-5">
         <h2 className="mb-4 text-lg font-medium">Add a saved job</h2>
         <div className="mb-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
           <Label className="flex items-center gap-1.5 text-xs font-medium text-primary">
