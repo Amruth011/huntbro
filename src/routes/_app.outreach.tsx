@@ -46,6 +46,8 @@ import {
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
+import { undoableDelete } from "@/lib/undo";
+import { EmptyState } from "@/components/EmptyState";
 
 export const Route = createFileRoute("/_app/outreach")({
   errorComponent: ({ error }) => <RouteError error={error} title="Outreach failed to load" />,
@@ -392,16 +394,17 @@ function OutreachPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const delMail = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("outreach_log").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["outreach_log"] });
-      toast.success("Deleted");
-    },
-  });
+  const removeMail = (id: string) =>
+    undoableDelete({
+      qc,
+      queryKeys: [["outreach_log", user?.id]],
+      id,
+      label: "Message",
+      commit: async () => {
+        const { error } = await supabase.from("outreach_log").delete().eq("id", id);
+        if (error) throw error;
+      },
+    });
 
   const updateMailStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
