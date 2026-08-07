@@ -375,6 +375,19 @@ function DashboardRoute() {
     onSettled: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
   });
 
+  const changeStatus = (id: string, status: string) => {
+    const prevStatus = jobs.find((j) => j.id === id)?.status;
+    statusMutation.mutate({ id, status });
+    if (prevStatus && prevStatus !== status) {
+      toast.success(`Moved to ${status}`, {
+        action: {
+          label: "Undo",
+          onClick: () => statusMutation.mutate({ id, status: prevStatus }),
+        },
+      });
+    }
+  };
+
   const patchJobMutation = useMutation({
     mutationFn: async ({ id, patch }: { id: string; patch: Partial<Pick<Job, "role" | "company" | "status">> }) => {
       const { error } = await supabase.from("jobs").update(patch).eq("id", id);
@@ -461,7 +474,7 @@ function DashboardRoute() {
                   error={error}
                   onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
                   onDelete={removeJob}
-                  onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                  onStatusChange={changeStatus}
                   onOpenResume={openResume}
                   viewSwitcher={switcher}
                 />
@@ -472,7 +485,7 @@ function DashboardRoute() {
                 <p className="text-xs text-muted-foreground">Drag a card across columns, or double-click a card to edit inline.</p>
                 <KanbanBoard
                   jobs={jobs}
-                  onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                  onStatusChange={changeStatus}
                   onEditJob={(id, patch) => patchJobMutation.mutate({ id, patch })}
                 />
               </TabsContent>
@@ -483,7 +496,7 @@ function DashboardRoute() {
                   <h2 className="text-lg font-semibold">Kanban board</h2>
                   <KanbanBoard
                     jobs={jobs}
-                    onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                    onStatusChange={changeStatus}
                     onEditJob={(id, patch) => patchJobMutation.mutate({ id, patch })}
                   />
                 </section>
@@ -495,7 +508,7 @@ function DashboardRoute() {
                     error={error}
                     onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
                     onDelete={removeJob}
-                    onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                    onStatusChange={changeStatus}
                     onOpenResume={openResume}
                   />
                 </section>
