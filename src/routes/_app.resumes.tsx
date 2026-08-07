@@ -12,6 +12,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Trash2, FileText, Upload, Link as LinkIcon, ClipboardPaste, Download, ExternalLink } from "lucide-react";
+import { undoableDelete } from "@/lib/undo";
+import { EmptyState } from "@/components/EmptyState";
 
 export const Route = createFileRoute("/_app/resumes")({
   errorComponent: ({ error }) => <RouteError error={error} title="Resumes failed to load" />,
@@ -111,19 +113,22 @@ function Resumes() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const del = useMutation({
-    mutationFn: async (doc: Doc) => {
-      if (doc.file_path) {
-        await supabase.storage.from("resumes").remove([doc.file_path]);
-      }
-      const { error } = await supabase.from("resumes").delete().eq("id", doc.id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["resumes-full"] });
-      qc.invalidateQueries({ queryKey: ["resumes"] });
-    },
-  });
+  const removeDoc = (doc: Doc) =>
+    undoableDelete({
+      qc,
+      queryKeys: [["resumes-full", user?.id]],
+      id: doc.id,
+      label: doc.kind === "cover_letter" ? "Cover letter" : "Resume",
+      description: doc.name ?? undefined,
+      commit: async () => {
+        if (doc.file_path) {
+          await supabase.storage.from("resumes").remove([doc.file_path]);
+        }
+        const { error } = await supabase.from("resumes").delete().eq("id", doc.id);
+        if (error) throw error;
+        qc.invalidateQueries({ queryKey: ["resumes"] });
+      },
+    });
 
   const openFile = async (doc: Doc) => {
     if (!doc.file_path) return;
@@ -221,18 +226,18 @@ function Resumes() {
         </div>
       </form>
 
-      <Section title="Resumes" docs={resumes} onDelete={(d) => del.mutate(d)} onOpen={openFile} />
-      <Section title="Cover letters" docs={covers} onDelete={(d) => del.mutate(d)} onOpen={openFile} />
+      <Section title="Resumes" docs={resumes} emptyText="No resume versions yet. Upload a file, paste the text, or drop a link above — you can then attach it to any application." onDelete={removeDoc} onOpen={openFile} />
+      <Section title="Cover letters" docs={covers} emptyText="No cover letters yet. Save reusable versions here so you never rewrite one from scratch." onDelete={removeDoc} onOpen={openFile} />
     </div>
   );
 }
 
-function Section({ title, docs, onDelete, onOpen }: { title: string; docs: Doc[]; onDelete: (d: Doc) => void; onOpen: (d: Doc) => void }) {
+function Section({ title, docs, emptyText, onDelete, onOpen }: { title: string; docs: Doc[]; emptyText: string; onDelete: (d: Doc) => void; onOpen: (d: Doc) => void }) {
   return (
     <div className="space-y-2">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2>
       {docs.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">None yet.</div>
+        <EmptyState icon={FileText} title={`No ${title.toLowerCase()} yet`} description={emptyText} />
       ) : docs.map((r) => (
         <div key={r.id} className="flex items-start justify-between gap-3 rounded-xl border border-border bg-card p-4">
           <div className="flex min-w-0 gap-3">
@@ -265,7 +270,7 @@ function Section({ title, docs, onDelete, onOpen }: { title: string; docs: Doc[]
                 <a href={r.link_url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /></a>
               </Button>
             )}
-            <Button variant="ghost" size="icon" onClick={() => onDelete(r)}>
+            <Button variant="ghost" size="icon" aria-label={`Delete ${r.name}`} onClick={() => onDelete(r)}>
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
