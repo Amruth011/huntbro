@@ -658,7 +658,7 @@ function OutreachPage() {
             title="No targets match your filters"
             description="Try widening the contacted status, result or date range."
             actionLabel="Clear filters"
-            onAction={resetFilters}
+            onAction={clearFilters}
           />
         )
       ) : (
