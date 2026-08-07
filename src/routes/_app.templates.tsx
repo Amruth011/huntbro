@@ -17,6 +17,8 @@ import { MessageSquareText, PlusCircle, Pencil, Trash2, Copy, Sparkles, Search, 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BUILT_IN_TEMPLATES, CHANNELS, PURPOSES } from "@/lib/built-in-templates";
+import { undoableDelete } from "@/lib/undo";
+import { EmptyState } from "@/components/EmptyState";
 
 const channelIcon = (c: string) => {
   if (c.includes("LinkedIn")) return Linkedin;
@@ -95,7 +97,7 @@ function TemplatesPage() {
   const removeTemplate = (t: { id: string; name?: string | null }) =>
     undoableDelete({
       qc,
-      queryKeys: [["message_templates"]],
+      queryKeys: [["message_templates", user?.id]],
       id: t.id,
       label: "Template",
       description: t.name ?? undefined,
