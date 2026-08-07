@@ -17,6 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X, Sparkles, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { undoableDelete } from "@/lib/undo";
+import { EmptyState } from "@/components/EmptyState";
 
 
 export const Route = createFileRoute("/_app/saved")({
@@ -215,16 +217,18 @@ function SavedJobs() {
   });
 
 
-  const delItem = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("saved_jobs").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Removed");
-      qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
-    },
-  });
+  const removeItem = (it: { id: string; title?: string | null; company?: string | null }) =>
+    undoableDelete({
+      qc,
+      queryKeys: [["saved_jobs", user?.id]],
+      id: it.id,
+      label: "Saved job",
+      description: [it.title, it.company].filter(Boolean).join(" · ") || undefined,
+      commit: async () => {
+        const { error } = await supabase.from("saved_jobs").delete().eq("id", it.id);
+        if (error) throw error;
+      },
+    });
 
   const updateItem = useMutation({
     mutationFn: async ({ id, values }: { id: string; values: SavedForm }) => {
@@ -377,7 +381,7 @@ function SavedJobs() {
         </div>
       )}
 
-      <div className="rounded-xl border border-border bg-card p-5">
+      <div id="saved-quick-add" className="rounded-xl border border-border bg-card p-5">
         <h2 className="mb-4 text-lg font-medium">Add a saved job</h2>
         <div className="mb-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
           <Label className="flex items-center gap-1.5 text-xs font-medium text-primary">
@@ -460,9 +464,13 @@ function SavedJobs() {
           <ErrorState message={(error as Error)?.message} onRetry={() => refetch()} />
         )}
         {!isLoading && !isError && items.length === 0 && (
-          <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            No saved jobs yet. Add one above to keep track.
-          </div>
+          <EmptyState
+            icon={Bookmark}
+            title="No saved jobs yet"
+            description="Park interesting roles here with just a link — add the details later when you actually apply."
+            actionLabel="Save a job"
+            onAction={() => document.getElementById("saved-quick-add")?.scrollIntoView({ behavior: "smooth", block: "center" })}
+          />
         )}
         {items.map((it) => {
           const isEditing = editingId === it.id;
@@ -567,7 +575,7 @@ function SavedJobs() {
                     <Button variant="outline" size="sm" onClick={() => startEdit(it)}>
                       <Pencil className="h-4 w-4" /> Edit
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => delItem.mutate(it.id)}>
+                    <Button variant="ghost" size="sm" aria-label="Delete saved job" onClick={() => removeItem(it)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>

@@ -17,6 +17,8 @@ import { MessageSquareText, PlusCircle, Pencil, Trash2, Copy, Sparkles, Search, 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BUILT_IN_TEMPLATES, CHANNELS, PURPOSES } from "@/lib/built-in-templates";
+import { undoableDelete } from "@/lib/undo";
+import { EmptyState } from "@/components/EmptyState";
 
 const channelIcon = (c: string) => {
   if (c.includes("LinkedIn")) return Linkedin;
@@ -92,10 +94,18 @@ function TemplatesPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const del = useMutation({
-    mutationFn: async (id: string) => { const { error } = await supabase.from("message_templates").delete().eq("id", id); if (error) throw error; },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["message_templates"] }); toast.success("Deleted"); },
-  });
+  const removeTemplate = (t: { id: string; name?: string | null }) =>
+    undoableDelete({
+      qc,
+      queryKeys: [["message_templates", user?.id]],
+      id: t.id,
+      label: "Template",
+      description: t.name ?? undefined,
+      commit: async () => {
+        const { error } = await supabase.from("message_templates").delete().eq("id", t.id);
+        if (error) throw error;
+      },
+    });
 
   const openNew = () => { setEditing(empty()); setOpen(true); };
   const openEdit = (t: Template) => { setEditing(t); setOpen(true); };
@@ -196,7 +206,17 @@ function TemplatesPage() {
           {isLoading ? (
             <CardListSkeleton count={4} columns={2} />
           ) : filteredUser.length === 0 ? (
-            <Empty text={templates.length === 0 ? "No templates yet. Grab one from the Library tab to start." : "No templates match your filters."} />
+            templates.length === 0 ? (
+              <EmptyState
+                icon={MessageSquareText}
+                title="You haven't saved any templates"
+                description="Templates let you fire off a cold mail or LinkedIn DM in seconds. Start from the Library or write your own."
+                actionLabel="New template"
+                onAction={openNew}
+              />
+            ) : (
+              <Empty text="No templates match your filters." />
+            )
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {filteredUser.map((t) => (
@@ -206,10 +226,11 @@ function TemplatesPage() {
                   variant="user"
                   onCopy={() => copy(t)}
                   onEdit={() => openEdit(t)}
-                  onDelete={() => { if (confirm("Delete template?")) del.mutate(t.id); }}
+                  onDelete={() => removeTemplate(t)}
                 />
               ))}
             </div>
+
           )}
         </TabsContent>
       </Tabs>

@@ -25,6 +25,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { TodayStrip } from "@/components/TodayStrip";
 import { OnboardingChecklist } from "@/components/OnboardingChecklist";
 import { AgentActivity } from "@/components/AgentActivity";
+import { undoableDelete } from "@/lib/undo";
 
 
 
@@ -339,17 +340,20 @@ function DashboardRoute() {
     addMutation.mutate(result.data);
   };
 
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("jobs").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast.success("Deleted");
-      qc.invalidateQueries({ queryKey: ["jobs"] });
-    },
-    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : "Failed to delete"),
-  });
+  const removeJob = (id: string) => {
+    const job = jobs.find((j) => j.id === id);
+    undoableDelete({
+      qc,
+      queryKeys: [["jobs", user?.id]],
+      id,
+      label: "Application",
+      description: job ? [job.role, job.company].filter(Boolean).join(" @ ") : undefined,
+      commit: async () => {
+        const { error } = await supabase.from("jobs").delete().eq("id", id);
+        if (error) throw error;
+      },
+    });
+  };
 
   const statusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
@@ -370,6 +374,19 @@ function DashboardRoute() {
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ["jobs"] }),
   });
+
+  const changeStatus = (id: string, status: string) => {
+    const prevStatus = jobs.find((j) => j.id === id)?.status;
+    statusMutation.mutate({ id, status });
+    if (prevStatus && prevStatus !== status) {
+      toast.success(`Moved to ${status}`, {
+        action: {
+          label: "Undo",
+          onClick: () => statusMutation.mutate({ id, status: prevStatus }),
+        },
+      });
+    }
+  };
 
   const patchJobMutation = useMutation({
     mutationFn: async ({ id, patch }: { id: string; patch: Partial<Pick<Job, "role" | "company" | "status">> }) => {
@@ -456,10 +473,8 @@ function DashboardRoute() {
                   isLoading={isLoading}
                   error={error}
                   onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
-                  onDelete={(id) => {
-                    if (confirm("Delete this opportunity?")) deleteMutation.mutate(id);
-                  }}
-                  onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                  onDelete={removeJob}
+                  onStatusChange={changeStatus}
                   onOpenResume={openResume}
                   viewSwitcher={switcher}
                 />
@@ -470,7 +485,7 @@ function DashboardRoute() {
                 <p className="text-xs text-muted-foreground">Drag a card across columns, or double-click a card to edit inline.</p>
                 <KanbanBoard
                   jobs={jobs}
-                  onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                  onStatusChange={changeStatus}
                   onEditJob={(id, patch) => patchJobMutation.mutate({ id, patch })}
                 />
               </TabsContent>
@@ -481,7 +496,7 @@ function DashboardRoute() {
                   <h2 className="text-lg font-semibold">Kanban board</h2>
                   <KanbanBoard
                     jobs={jobs}
-                    onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                    onStatusChange={changeStatus}
                     onEditJob={(id, patch) => patchJobMutation.mutate({ id, patch })}
                   />
                 </section>
@@ -492,10 +507,8 @@ function DashboardRoute() {
                     isLoading={isLoading}
                     error={error}
                     onEdit={(id) => navigate({ to: "/jobs/$id", params: { id } })}
-                    onDelete={(id) => {
-                      if (confirm("Delete this opportunity?")) deleteMutation.mutate(id);
-                    }}
-                    onStatusChange={(id, status) => statusMutation.mutate({ id, status })}
+                    onDelete={removeJob}
+                    onStatusChange={changeStatus}
                     onOpenResume={openResume}
                   />
                 </section>

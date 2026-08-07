@@ -46,6 +46,8 @@ import {
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
+import { undoableDelete } from "@/lib/undo";
+import { EmptyState } from "@/components/EmptyState";
 
 export const Route = createFileRoute("/_app/outreach")({
   errorComponent: ({ error }) => <RouteError error={error} title="Outreach failed to load" />,
@@ -284,16 +286,18 @@ function OutreachPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const del = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("outreach_targets").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["outreach_targets"] });
-      toast.success("Deleted");
-    },
-  });
+  const removeTarget = (t: { id: string; company?: string | null }) =>
+    undoableDelete({
+      qc,
+      queryKeys: [["outreach_targets", user?.id]],
+      id: t.id,
+      label: "Target",
+      description: t.company ?? undefined,
+      commit: async () => {
+        const { error } = await supabase.from("outreach_targets").delete().eq("id", t.id);
+        if (error) throw error;
+      },
+    });
 
   const updateStatus = useMutation({
     mutationFn: async ({
@@ -390,16 +394,17 @@ function OutreachPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const delMail = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("outreach_log").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["outreach_log"] });
-      toast.success("Deleted");
-    },
-  });
+  const removeMail = (id: string) =>
+    undoableDelete({
+      qc,
+      queryKeys: [["outreach_log", user?.id]],
+      id,
+      label: "Message",
+      commit: async () => {
+        const { error } = await supabase.from("outreach_log").delete().eq("id", id);
+        if (error) throw error;
+      },
+    });
 
   const updateMailStatus = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
@@ -640,7 +645,22 @@ function OutreachPage() {
       ) : isError ? (
         <ErrorState message={(error as Error)?.message} onRetry={() => refetch()} />
       ) : filtered.length === 0 ? (
-        <Empty text="No targets yet. Add a company or person to reach." />
+        targets.length === 0 ? (
+          <EmptyState
+            icon={Building2}
+            title="No outreach targets yet"
+            description="Add a company or a person you want to reach, then log every cold mail and DM against them so nothing gets forgotten."
+            actionLabel="Add a target"
+            onAction={openNew}
+          />
+        ) : (
+          <EmptyState
+            title="No targets match your filters"
+            description="Try widening the contacted status, result or date range."
+            actionLabel="Clear filters"
+            onAction={clearFilters}
+          />
+        )
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {filtered.map((t) => {
@@ -911,9 +931,8 @@ function OutreachPage() {
                                 variant="ghost"
                                 size="icon"
                                 className="h-6 w-6"
-                                onClick={() => {
-                                  if (confirm("Delete this mail?")) delMail.mutate(m.id);
-                                }}
+                                aria-label="Delete message"
+                                onClick={() => removeMail(m.id)}
                               >
                                 <Trash2 className="h-3 w-3" />
                               </Button>
@@ -958,9 +977,8 @@ function OutreachPage() {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8"
-                      onClick={() => {
-                        if (confirm("Delete this target?")) del.mutate(t.id);
-                      }}
+                      aria-label="Delete target"
+                      onClick={() => removeTarget(t)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>

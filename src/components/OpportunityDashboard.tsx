@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { EmptyState } from "@/components/EmptyState";
 
 import { ExternalLink, Search, Pencil, Trash2, Plus } from "lucide-react";
 import {
@@ -71,6 +72,14 @@ export function OpportunityDashboard({
   const [workModeFilter, setWorkModeFilter] = useState("all");
   const [sortKey, setSortKey] = useState<SortKey>("created_at");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("all");
+    setCategoryFilter("all");
+    setSourceFilter("all");
+    setWorkModeFilter("all");
+  };
 
   const statuses = useMemo(
     () => Array.from(new Set(opportunities.map((o) => o.status))).sort(),
@@ -292,7 +301,23 @@ export function OpportunityDashboard({
               {isLoading ? (
                 <TableRowsSkeleton rows={6} cols={readOnly ? 9 : 10} />
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={readOnly ? 9 : 10} className="px-3 py-8 text-center text-muted-foreground">No opportunities match your filters.</td></tr>
+                <tr><td colSpan={readOnly ? 9 : 10} className="p-3">
+                  {opportunities.length === 0 ? (
+                    <EmptyState
+                      title="No applications tracked yet"
+                      description="Every job you apply to lands here — role, company, resume used and where it stands."
+                      className="border-0 bg-transparent py-8"
+                    />
+                  ) : (
+                    <EmptyState
+                      title="Nothing matches these filters"
+                      description="Try clearing the search or widening status, category and source."
+                      actionLabel="Clear filters"
+                      onAction={clearFilters}
+                      className="border-0 bg-transparent py-8"
+                    />
+                  )}
+                </td></tr>
               ) : filtered.map((o) => (
                 <tr key={o.id} className="border-t hover:bg-muted/20">
                   <td className="px-3 py-2 font-medium">{o.role}</td>
