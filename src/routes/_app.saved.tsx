@@ -464,9 +464,13 @@ function SavedJobs() {
           <ErrorState message={(error as Error)?.message} onRetry={() => refetch()} />
         )}
         {!isLoading && !isError && items.length === 0 && (
-          <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            No saved jobs yet. Add one above to keep track.
-          </div>
+          <EmptyState
+            icon={Bookmark}
+            title="No saved jobs yet"
+            description="Park interesting roles here with just a link — add the details later when you actually apply."
+            actionLabel="Save a job"
+            onAction={() => document.getElementById("saved-quick-add")?.scrollIntoView({ behavior: "smooth", block: "center" })}
+          />
         )}
         {items.map((it) => {
           const isEditing = editingId === it.id;
@@ -571,7 +575,7 @@ function SavedJobs() {
                     <Button variant="outline" size="sm" onClick={() => startEdit(it)}>
                       <Pencil className="h-4 w-4" /> Edit
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={() => delItem.mutate(it.id)}>
+                    <Button variant="ghost" size="sm" aria-label="Delete saved job" onClick={() => removeItem(it)}>
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
