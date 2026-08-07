@@ -284,16 +284,18 @@ function OutreachPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const del = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("outreach_targets").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["outreach_targets"] });
-      toast.success("Deleted");
-    },
-  });
+  const removeTarget = (t: { id: string; company?: string | null }) =>
+    undoableDelete({
+      qc,
+      queryKeys: [["outreach_targets", user?.id]],
+      id: t.id,
+      label: "Target",
+      description: t.company ?? undefined,
+      commit: async () => {
+        const { error } = await supabase.from("outreach_targets").delete().eq("id", t.id);
+        if (error) throw error;
+      },
+    });
 
   const updateStatus = useMutation({
     mutationFn: async ({
