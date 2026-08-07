@@ -916,9 +916,8 @@ function OutreachPage() {
                                 variant="ghost"
                                 size="icon"
                                 className="h-6 w-6"
-                                onClick={() => {
-                                  if (confirm("Delete this mail?")) delMail.mutate(m.id);
-                                }}
+                                aria-label="Delete message"
+                                onClick={() => removeMail(m.id)}
                               >
                                 <Trash2 className="h-3 w-3" />
                               </Button>
@@ -963,9 +962,8 @@ function OutreachPage() {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8"
-                      onClick={() => {
-                        if (confirm("Delete this target?")) del.mutate(t.id);
-                      }}
+                      aria-label="Delete target"
+                      onClick={() => removeTarget(t)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
