@@ -635,14 +635,14 @@ function SavedJobs() {
       </div>
 
       <Dialog open={!!applyingItem} onOpenChange={(open) => !open && setApplyingItem(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-primary" /> Mark as Applied
             </DialogTitle>
             <DialogDescription>
               {applyingItem ? `${applyingItem.title}${applyingItem.company ? " @ " + applyingItem.company : ""}` : ""}
-              <br />This will move it from Saved into your applied jobs list.
+              <br />Everything below is optional — fill what you know, skip the rest.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
@@ -655,29 +655,76 @@ function SavedJobs() {
                   {resumesList.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
                 </SelectContent>
               </Select>
-              {resumesList.length === 0 && (
-                <p className="mt-1 text-xs text-muted-foreground">No resumes saved yet — add one from the Resumes page.</p>
-              )}
+              <div className="mt-2 rounded-lg border border-dashed border-border p-3">
+                <Label className="text-xs text-muted-foreground">Or upload a new resume</Label>
+                <Input
+                  type="file"
+                  accept=".pdf,.doc,.docx,.txt,.md,.rtf"
+                  className="mt-1"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setApplyResumeFile(f);
+                    if (f) setApplyForm((p) => ({ ...p, resumeId: "__none__" }));
+                  }}
+                />
+                {applyResumeFile ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {applyResumeFile.name} — will be saved to your resumes and attached.
+                  </p>
+                ) : resumesList.length === 0 ? (
+                  <p className="mt-1 text-xs text-muted-foreground">No resumes saved yet — upload one here or skip.</p>
+                ) : null}
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label>Source</Label>
+                <Select value={applyForm.source} onValueChange={(v) => setApplyForm((p) => ({ ...p, source: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Where did you apply?" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">Not specified</SelectItem>
+                    {SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Applied date</Label>
+                <Input type="date" value={applyForm.appliedDate} onChange={(e) => setApplyForm((p) => ({ ...p, appliedDate: e.target.value }))} />
+              </div>
+              <div>
+                <Label>Location</Label>
+                <Input placeholder="e.g. Bengaluru" value={applyForm.location} onChange={(e) => setApplyForm((p) => ({ ...p, location: e.target.value }))} />
+              </div>
+              <div>
+                <Label>Work mode</Label>
+                <Select value={applyForm.workMode} onValueChange={(v) => setApplyForm((p) => ({ ...p, workMode: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Not specified" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">Not specified</SelectItem>
+                    {WORK_MODES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="sm:col-span-2">
+                <Label>Category</Label>
+                <Select value={applyForm.jobType} onValueChange={(v) => setApplyForm((p) => ({ ...p, jobType: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Not specified" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">Not specified</SelectItem>
+                    {JOB_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div>
-              <Label>Source</Label>
-              <Select value={applyForm.source} onValueChange={(v) => setApplyForm((p) => ({ ...p, source: v }))}>
-                <SelectTrigger><SelectValue placeholder="Where did you apply?" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">Not specified</SelectItem>
-                  {SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Applied date</Label>
-              <Input type="date" value={applyForm.appliedDate} onChange={(e) => setApplyForm((p) => ({ ...p, appliedDate: e.target.value }))} />
+              <Label>Notes</Label>
+              <Textarea rows={2} value={applyForm.notes} onChange={(e) => setApplyForm((p) => ({ ...p, notes: e.target.value }))} placeholder="Anything worth remembering…" />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setApplyingItem(null)}>Cancel</Button>
-            <Button onClick={() => moveToApplied.mutate()} disabled={moveToApplied.isPending}>
-              <CheckCircle2 className="h-4 w-4" /> {moveToApplied.isPending ? "Moving…" : "Move to Applied"}
+            <Button onClick={() => moveToApplied.mutate()} disabled={moveToApplied.isPending || uploadingResume}>
+              <CheckCircle2 className="h-4 w-4" /> {uploadingResume ? "Uploading…" : moveToApplied.isPending ? "Moving…" : "Move to Applied"}
             </Button>
           </DialogFooter>
         </DialogContent>
