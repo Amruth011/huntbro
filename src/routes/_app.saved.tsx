@@ -8,7 +8,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
-import { SOURCES } from "@/lib/jobs-shared";
+import { SOURCES, JOB_TYPES, WORK_MODES } from "@/lib/jobs-shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
