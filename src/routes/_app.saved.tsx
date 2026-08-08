@@ -300,10 +300,15 @@ function SavedJobs() {
 
   const openApplyDialog = (item: SavedJob) => {
     setApplyingItem(item);
+    setApplyResumeFile(null);
     setApplyForm({
       resumeId: "__none__",
       source: "__none__",
       appliedDate: new Date().toISOString().slice(0, 10),
+      location: "",
+      workMode: "__none__",
+      jobType: "__none__",
+      notes: item.notes ?? "",
     });
   };
 
@@ -311,16 +316,50 @@ function SavedJobs() {
     mutationFn: async () => {
       if (!user || !applyingItem) throw new Error("Missing data");
       const it = applyingItem;
+
+      // Optional inline resume upload
+      let resumeId = applyForm.resumeId !== "__none__" ? applyForm.resumeId : null;
+      if (applyResumeFile) {
+        setUploadingResume(true);
+        try {
+          const ext = applyResumeFile.name.split(".").pop() || "bin";
+          const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+          const { error: upErr } = await supabase.storage
+            .from("resumes")
+            .upload(path, applyResumeFile, { contentType: applyResumeFile.type || undefined });
+          if (upErr) throw upErr;
+          const { data: inserted, error: resErr } = await supabase
+            .from("resumes")
+            .insert({
+              user_id: user.id,
+              name: applyResumeFile.name.replace(/\.[^.]+$/, ""),
+              kind: "resume",
+              source_type: "file",
+              file_path: path,
+              file_name: applyResumeFile.name,
+            })
+            .select("id")
+            .single();
+          if (resErr) throw resErr;
+          resumeId = inserted.id;
+        } finally {
+          setUploadingResume(false);
+        }
+      }
+
       const { error: insertErr } = await supabase.from("jobs").insert({
         user_id: user.id,
         role: it.title || "Untitled",
         company: it.company || "Unknown",
         url: it.url,
-        notes: it.notes,
+        notes: applyForm.notes || it.notes,
         status: "Applied",
         applied_date: applyForm.appliedDate,
-        resume_id: applyForm.resumeId !== "__none__" ? applyForm.resumeId : null,
+        resume_id: resumeId,
         source: applyForm.source !== "__none__" ? applyForm.source : null,
+        location: applyForm.location || null,
+        work_mode: applyForm.workMode !== "__none__" ? applyForm.workMode : null,
+        job_type: applyForm.jobType !== "__none__" ? applyForm.jobType : null,
       });
       if (insertErr) throw insertErr;
       const { error: delErr } = await supabase.from("saved_jobs").delete().eq("id", it.id);
@@ -329,7 +368,10 @@ function SavedJobs() {
     onSuccess: () => {
       toast.success("Moved to Applied");
       setApplyingItem(null);
+      setApplyResumeFile(null);
       qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
+      qc.invalidateQueries({ queryKey: ["resumes-min", user?.id] });
+      qc.invalidateQueries({ queryKey: ["resumes"] });
       qc.invalidateQueries({ queryKey: ["jobs"] });
     },
     onError: (e: Error) => toast.error(e.message),
