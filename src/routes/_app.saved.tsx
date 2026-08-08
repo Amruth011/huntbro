@@ -117,7 +117,13 @@ function SavedJobs() {
     resumeId: "__none__",
     source: "__none__",
     appliedDate: new Date().toISOString().slice(0, 10),
+    location: "",
+    workMode: "__none__",
+    jobType: "__none__",
+    notes: "",
   });
+  const [applyResumeFile, setApplyResumeFile] = useState<File | null>(null);
+  const [uploadingResume, setUploadingResume] = useState(false);
 
   const { data: resumesList = [] } = useQuery({
     queryKey: ["resumes-min", user?.id],
