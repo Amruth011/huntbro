@@ -8,7 +8,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
-import { SOURCES } from "@/lib/jobs-shared";
+import { SOURCES, JOB_TYPES, WORK_MODES } from "@/lib/jobs-shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -117,7 +117,13 @@ function SavedJobs() {
     resumeId: "__none__",
     source: "__none__",
     appliedDate: new Date().toISOString().slice(0, 10),
+    location: "",
+    workMode: "__none__",
+    jobType: "__none__",
+    notes: "",
   });
+  const [applyResumeFile, setApplyResumeFile] = useState<File | null>(null);
+  const [uploadingResume, setUploadingResume] = useState(false);
 
   const { data: resumesList = [] } = useQuery({
     queryKey: ["resumes-min", user?.id],
@@ -294,10 +300,15 @@ function SavedJobs() {
 
   const openApplyDialog = (item: SavedJob) => {
     setApplyingItem(item);
+    setApplyResumeFile(null);
     setApplyForm({
       resumeId: "__none__",
       source: "__none__",
       appliedDate: new Date().toISOString().slice(0, 10),
+      location: "",
+      workMode: "__none__",
+      jobType: "__none__",
+      notes: item.notes ?? "",
     });
   };
 
@@ -305,16 +316,50 @@ function SavedJobs() {
     mutationFn: async () => {
       if (!user || !applyingItem) throw new Error("Missing data");
       const it = applyingItem;
+
+      // Optional inline resume upload
+      let resumeId = applyForm.resumeId !== "__none__" ? applyForm.resumeId : null;
+      if (applyResumeFile) {
+        setUploadingResume(true);
+        try {
+          const ext = applyResumeFile.name.split(".").pop() || "bin";
+          const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+          const { error: upErr } = await supabase.storage
+            .from("resumes")
+            .upload(path, applyResumeFile, { contentType: applyResumeFile.type || undefined });
+          if (upErr) throw upErr;
+          const { data: inserted, error: resErr } = await supabase
+            .from("resumes")
+            .insert({
+              user_id: user.id,
+              name: applyResumeFile.name.replace(/\.[^.]+$/, ""),
+              kind: "resume",
+              source_type: "file",
+              file_path: path,
+              file_name: applyResumeFile.name,
+            })
+            .select("id")
+            .single();
+          if (resErr) throw resErr;
+          resumeId = inserted.id;
+        } finally {
+          setUploadingResume(false);
+        }
+      }
+
       const { error: insertErr } = await supabase.from("jobs").insert({
         user_id: user.id,
         role: it.title || "Untitled",
         company: it.company || "Unknown",
         url: it.url,
-        notes: it.notes,
+        notes: applyForm.notes || it.notes,
         status: "Applied",
         applied_date: applyForm.appliedDate,
-        resume_id: applyForm.resumeId !== "__none__" ? applyForm.resumeId : null,
+        resume_id: resumeId,
         source: applyForm.source !== "__none__" ? applyForm.source : null,
+        location: applyForm.location || null,
+        work_mode: applyForm.workMode !== "__none__" ? applyForm.workMode : null,
+        job_type: applyForm.jobType !== "__none__" ? applyForm.jobType : null,
       });
       if (insertErr) throw insertErr;
       const { error: delErr } = await supabase.from("saved_jobs").delete().eq("id", it.id);
@@ -323,7 +368,10 @@ function SavedJobs() {
     onSuccess: () => {
       toast.success("Moved to Applied");
       setApplyingItem(null);
+      setApplyResumeFile(null);
       qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
+      qc.invalidateQueries({ queryKey: ["resumes-min", user?.id] });
+      qc.invalidateQueries({ queryKey: ["resumes"] });
       qc.invalidateQueries({ queryKey: ["jobs"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -587,14 +635,14 @@ function SavedJobs() {
       </div>
 
       <Dialog open={!!applyingItem} onOpenChange={(open) => !open && setApplyingItem(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-primary" /> Mark as Applied
             </DialogTitle>
             <DialogDescription>
               {applyingItem ? `${applyingItem.title}${applyingItem.company ? " @ " + applyingItem.company : ""}` : ""}
-              <br />This will move it from Saved into your applied jobs list.
+              <br />Everything below is optional — fill what you know, skip the rest.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-3">
@@ -607,29 +655,76 @@ function SavedJobs() {
                   {resumesList.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
                 </SelectContent>
               </Select>
-              {resumesList.length === 0 && (
-                <p className="mt-1 text-xs text-muted-foreground">No resumes saved yet — add one from the Resumes page.</p>
-              )}
+              <div className="mt-2 rounded-lg border border-dashed border-border p-3">
+                <Label className="text-xs text-muted-foreground">Or upload a new resume</Label>
+                <Input
+                  type="file"
+                  accept=".pdf,.doc,.docx,.txt,.md,.rtf"
+                  className="mt-1"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    setApplyResumeFile(f);
+                    if (f) setApplyForm((p) => ({ ...p, resumeId: "__none__" }));
+                  }}
+                />
+                {applyResumeFile ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {applyResumeFile.name} — will be saved to your resumes and attached.
+                  </p>
+                ) : resumesList.length === 0 ? (
+                  <p className="mt-1 text-xs text-muted-foreground">No resumes saved yet — upload one here or skip.</p>
+                ) : null}
+              </div>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Label>Source</Label>
+                <Select value={applyForm.source} onValueChange={(v) => setApplyForm((p) => ({ ...p, source: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Where did you apply?" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">Not specified</SelectItem>
+                    {SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label>Applied date</Label>
+                <Input type="date" value={applyForm.appliedDate} onChange={(e) => setApplyForm((p) => ({ ...p, appliedDate: e.target.value }))} />
+              </div>
+              <div>
+                <Label>Location</Label>
+                <Input placeholder="e.g. Bengaluru" value={applyForm.location} onChange={(e) => setApplyForm((p) => ({ ...p, location: e.target.value }))} />
+              </div>
+              <div>
+                <Label>Work mode</Label>
+                <Select value={applyForm.workMode} onValueChange={(v) => setApplyForm((p) => ({ ...p, workMode: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Not specified" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">Not specified</SelectItem>
+                    {WORK_MODES.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="sm:col-span-2">
+                <Label>Category</Label>
+                <Select value={applyForm.jobType} onValueChange={(v) => setApplyForm((p) => ({ ...p, jobType: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Not specified" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">Not specified</SelectItem>
+                    {JOB_TYPES.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             <div>
-              <Label>Source</Label>
-              <Select value={applyForm.source} onValueChange={(v) => setApplyForm((p) => ({ ...p, source: v }))}>
-                <SelectTrigger><SelectValue placeholder="Where did you apply?" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">Not specified</SelectItem>
-                  {SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Applied date</Label>
-              <Input type="date" value={applyForm.appliedDate} onChange={(e) => setApplyForm((p) => ({ ...p, appliedDate: e.target.value }))} />
+              <Label>Notes</Label>
+              <Textarea rows={2} value={applyForm.notes} onChange={(e) => setApplyForm((p) => ({ ...p, notes: e.target.value }))} placeholder="Anything worth remembering…" />
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setApplyingItem(null)}>Cancel</Button>
-            <Button onClick={() => moveToApplied.mutate()} disabled={moveToApplied.isPending}>
-              <CheckCircle2 className="h-4 w-4" /> {moveToApplied.isPending ? "Moving…" : "Move to Applied"}
+            <Button onClick={() => moveToApplied.mutate()} disabled={moveToApplied.isPending || uploadingResume}>
+              <CheckCircle2 className="h-4 w-4" /> {uploadingResume ? "Uploading…" : moveToApplied.isPending ? "Moving…" : "Move to Applied"}
             </Button>
           </DialogFooter>
         </DialogContent>
