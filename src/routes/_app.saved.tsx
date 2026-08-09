@@ -673,6 +673,11 @@ function SavedJobs() {
                     file={applyResumeFile}
                     uploaded={resumeUploaded}
                     disabled={uploadingResume}
+                    onRemoveUploaded={() => {
+                      setApplyResumeFile(null);
+                      setResumeUploaded(false);
+                      setApplyForm((p) => ({ ...p, resumeId: "__none__" }));
+                    }}
                     onFile={(f) => {
                       setApplyResumeFile(f);
                       setResumeUploaded(false);
