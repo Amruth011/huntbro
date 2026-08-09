@@ -305,6 +305,8 @@ function SavedJobs() {
   const openApplyDialog = (item: SavedJob) => {
     setApplyingItem(item);
     setApplyResumeFile(null);
+    setResumeUploaded(false);
+
     setApplyForm({
       resumeId: "__none__",
       source: "__none__",
