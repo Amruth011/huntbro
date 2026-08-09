@@ -378,6 +378,8 @@ function SavedJobs() {
       toast.success("Moved to Applied");
       setApplyingItem(null);
       setApplyResumeFile(null);
+      setResumeUploaded(false);
+
       qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
       qc.invalidateQueries({ queryKey: ["resumes-min", user?.id] });
       qc.invalidateQueries({ queryKey: ["resumes"] });
