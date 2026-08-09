@@ -124,6 +124,8 @@ function SavedJobs() {
   });
   const [applyResumeFile, setApplyResumeFile] = useState<File | null>(null);
   const [uploadingResume, setUploadingResume] = useState(false);
+  const [resumeUploaded, setResumeUploaded] = useState(false);
+
 
   const { data: resumesList = [] } = useQuery({
     queryKey: ["resumes-min", user?.id],
