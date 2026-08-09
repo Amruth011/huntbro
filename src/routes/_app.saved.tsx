@@ -348,6 +348,9 @@ function SavedJobs() {
             .single();
           if (resErr) throw resErr;
           resumeId = inserted.id;
+          setResumeUploaded(true);
+          toast.success(`Resume uploaded — ${applyResumeFile.name}`);
+
         } finally {
           setUploadingResume(false);
         }
