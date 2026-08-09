@@ -19,6 +19,8 @@ import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X, Sparkles, 
 import { toast } from "sonner";
 import { undoableDelete } from "@/lib/undo";
 import { EmptyState } from "@/components/EmptyState";
+import { ResumeDropzone } from "@/components/ResumeDropzone";
+
 
 
 export const Route = createFileRoute("/_app/saved")({
@@ -124,6 +126,8 @@ function SavedJobs() {
   });
   const [applyResumeFile, setApplyResumeFile] = useState<File | null>(null);
   const [uploadingResume, setUploadingResume] = useState(false);
+  const [resumeUploaded, setResumeUploaded] = useState(false);
+
 
   const { data: resumesList = [] } = useQuery({
     queryKey: ["resumes-min", user?.id],
@@ -301,6 +305,8 @@ function SavedJobs() {
   const openApplyDialog = (item: SavedJob) => {
     setApplyingItem(item);
     setApplyResumeFile(null);
+    setResumeUploaded(false);
+
     setApplyForm({
       resumeId: "__none__",
       source: "__none__",
@@ -342,6 +348,9 @@ function SavedJobs() {
             .single();
           if (resErr) throw resErr;
           resumeId = inserted.id;
+          setResumeUploaded(true);
+          toast.success(`Resume uploaded — ${applyResumeFile.name}`);
+
         } finally {
           setUploadingResume(false);
         }
@@ -369,6 +378,8 @@ function SavedJobs() {
       toast.success("Moved to Applied");
       setApplyingItem(null);
       setApplyResumeFile(null);
+      setResumeUploaded(false);
+
       qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
       qc.invalidateQueries({ queryKey: ["resumes-min", user?.id] });
       qc.invalidateQueries({ queryKey: ["resumes"] });
@@ -655,26 +666,29 @@ function SavedJobs() {
                   {resumesList.map((r) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <div className="mt-2 rounded-lg border border-dashed border-border p-3">
+              <div className="mt-2">
                 <Label className="text-xs text-muted-foreground">Or upload a new resume</Label>
-                <Input
-                  type="file"
-                  accept=".pdf,.doc,.docx,.txt,.md,.rtf"
-                  className="mt-1"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0] ?? null;
-                    setApplyResumeFile(f);
-                    if (f) setApplyForm((p) => ({ ...p, resumeId: "__none__" }));
-                  }}
-                />
-                {applyResumeFile ? (
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {applyResumeFile.name} — will be saved to your resumes and attached.
-                  </p>
-                ) : resumesList.length === 0 ? (
-                  <p className="mt-1 text-xs text-muted-foreground">No resumes saved yet — upload one here or skip.</p>
-                ) : null}
+                <div className="mt-1">
+                  <ResumeDropzone
+                    file={applyResumeFile}
+                    uploaded={resumeUploaded}
+                    disabled={uploadingResume}
+                    onFile={(f) => {
+                      setApplyResumeFile(f);
+                      setResumeUploaded(false);
+                      if (f) setApplyForm((p) => ({ ...p, resumeId: "__none__" }));
+                    }}
+                    hint={
+                      applyResumeFile
+                        ? "It will be saved to your Resumes and attached to this application."
+                        : resumesList.length === 0
+                          ? "No resumes saved yet — drop one here or skip."
+                          : undefined
+                    }
+                  />
+                </div>
               </div>
+
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
