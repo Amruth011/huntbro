@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { UploadCloud, FileText, X, CheckCircle2, AlertCircle } from "lucide-react";
+import { UploadCloud, FileText, X, CheckCircle2, AlertCircle, RefreshCw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ALLOWED_EXT = ["pdf", "doc", "docx", "txt", "md", "rtf"];
@@ -31,9 +31,11 @@ type Props = {
   uploaded?: boolean;
   disabled?: boolean;
   hint?: string;
+  /** Called when the user removes an already-uploaded resume. Falls back to onFile(null). */
+  onRemoveUploaded?: () => void;
 };
 
-export function ResumeDropzone({ file, onFile, uploaded, disabled, hint }: Props) {
+export function ResumeDropzone({ file, onFile, uploaded, disabled, hint, onRemoveUploaded }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,19 +52,53 @@ export function ResumeDropzone({ file, onFile, uploaded, disabled, hint }: Props
     onFile(f);
   };
 
+  const clear = () => {
+    setError(null);
+    if (inputRef.current) inputRef.current.value = "";
+    if (onRemoveUploaded) onRemoveUploaded();
+    else onFile(null);
+  };
+
   if (uploaded && file) {
     return (
       <div className="flex items-start gap-3 rounded-lg border border-primary/40 bg-primary/10 p-3">
         <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">Resume uploaded & attached</p>
           <p className="truncate text-xs text-muted-foreground">
             {file.name} · {formatBytes(file.size)} — also saved to your Resumes.
           </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={disabled}
+              onClick={() => inputRef.current?.click()}
+            >
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" /> Replace
+            </Button>
+            <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={clear}>
+              <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Remove
+            </Button>
+          </div>
+          {error && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-destructive">
+              <AlertCircle className="h-3.5 w-3.5" /> {error}
+            </p>
+          )}
         </div>
+        <input
+          ref={inputRef}
+          type="file"
+          className="hidden"
+          accept=".pdf,.doc,.docx,.txt,.md,.rtf"
+          onChange={(e) => accept(e.target.files?.[0])}
+        />
       </div>
     );
   }
+
 
   return (
     <div>
