@@ -19,6 +19,8 @@ import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X, Sparkles, 
 import { toast } from "sonner";
 import { undoableDelete } from "@/lib/undo";
 import { EmptyState } from "@/components/EmptyState";
+import { ResumeDropzone } from "@/components/ResumeDropzone";
+
 
 
 export const Route = createFileRoute("/_app/saved")({
