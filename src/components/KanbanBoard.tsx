@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { STATUSES, statusVar, type Job } from "@/lib/jobs-shared";
 import { GripVertical, Pencil, Check, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type JobPatch = Partial<Pick<Job, "role" | "company" | "status">>;
 
@@ -19,6 +20,7 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editRole, setEditRole] = useState("");
   const [editCompany, setEditCompany] = useState("");
+  const [activeStatus, setActiveStatus] = useState<string>("__all__");
   const scrollRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -76,8 +78,100 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
     }
   };
 
+  const mobileList = activeStatus === "__all__" ? jobs : (grouped[activeStatus] ?? []);
+
   return (
     <div className="space-y-2">
+      {/* Mobile: status chips + single-column list, no drag needed */}
+      <div className="md:hidden space-y-3">
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+          <button
+            type="button"
+            onClick={() => setActiveStatus("__all__")}
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+              activeStatus === "__all__" ? "bg-foreground text-background" : "bg-card/60 text-muted-foreground"
+            }`}
+          >
+            All ({jobs.length})
+          </button>
+          {STATUSES.map((s) => {
+            const c = statusVar[s] ?? "var(--muted-foreground)";
+            const active = activeStatus === s;
+            return (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setActiveStatus(s)}
+                className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition"
+                style={{
+                  background: active
+                    ? `color-mix(in oklch, ${c} 22%, transparent)`
+                    : "color-mix(in oklch, var(--card) 60%, transparent)",
+                  borderColor: active ? `color-mix(in oklch, ${c} 55%, transparent)` : undefined,
+                  color: active ? `color-mix(in oklch, ${c} 85%, var(--foreground))` : undefined,
+                }}
+              >
+                {s} ({(grouped[s] ?? []).length})
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="space-y-2">
+          {mobileList.length === 0 && (
+            <p className="rounded-lg border border-dashed py-8 text-center text-xs text-muted-foreground">
+              Nothing in this stage yet.
+            </p>
+          )}
+          {mobileList.map((job) => {
+            const c = statusVar[job.status] ?? "var(--muted-foreground)";
+            return (
+              <div
+                key={job.id}
+                className="rounded-lg border bg-card/70 p-3 backdrop-blur-sm"
+                style={{ borderLeft: `3px solid ${c}` }}
+              >
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate({ to: "/jobs/$id", params: { id: job.id } })}
+                    className="min-w-0 text-left"
+                  >
+                    <p className="truncate text-sm font-medium leading-tight">{job.role}</p>
+                    <p className="truncate text-xs text-muted-foreground">{job.company}</p>
+                  </button>
+                  {(job.location || job.work_mode) && (
+                    <span className="shrink-0 text-[10px] text-muted-foreground">
+                      {job.work_mode || job.location}
+                    </span>
+                  )}
+                </div>
+                <Select value={job.status} onValueChange={(v) => onStatusChange(job.id, v)}>
+                  <SelectTrigger
+                    className="mt-2 h-9 w-full text-xs font-medium"
+                    style={{
+                      background: `color-mix(in oklch, ${c} 14%, transparent)`,
+                      borderColor: `color-mix(in oklch, ${c} 45%, transparent)`,
+                      color: `color-mix(in oklch, ${c} 85%, var(--foreground))`,
+                    }}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    {!STATUSES.includes(job.status as (typeof STATUSES)[number]) && (
+                      <SelectItem value={job.status}>{job.status}</SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Desktop board */}
+      <div className="hidden md:block space-y-2">
       <p className="text-[11px] text-muted-foreground/80">
         Tip: focus a card and use <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">←</kbd>/<kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">→</kbd> to change status, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">1–9</kbd> to jump, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">↵</kbd> to open, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">E</kbd> or double-click to edit.
       </p>
@@ -253,6 +347,7 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
           </div>
         );
       })}
+      </div>
       </div>
     </div>
   );

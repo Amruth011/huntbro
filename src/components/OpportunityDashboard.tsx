@@ -279,10 +279,132 @@ export function OpportunityDashboard({
       {/* View switcher slot (Table / Kanban / Combine) */}
       {viewSwitcher && <div>{viewSwitcher}</div>}
 
-      {/* Table */}
-      <Card className="overflow-hidden">
+      {/* Mobile card list (below sm) */}
+      <div className="space-y-2 sm:hidden">
+        {isLoading ? (
+          <>
+            {[0, 1, 2, 3].map((i) => (
+              <Card key={i} className="h-28 animate-pulse bg-muted/40 p-4" />
+            ))}
+          </>
+        ) : filtered.length === 0 ? (
+          opportunities.length === 0 ? (
+            <EmptyState
+              title="No applications tracked yet"
+              description="Every job you apply to lands here — role, company, resume used and where it stands."
+            />
+          ) : (
+            <EmptyState
+              title="Nothing matches these filters"
+              description="Try clearing the search or widening status, category and source."
+              actionLabel="Clear filters"
+              onAction={clearFilters}
+            />
+          )
+        ) : (
+          filtered.map((o) => {
+            const color = statusVar[o.status] ?? "var(--muted-foreground)";
+            const chip = {
+              background: `color-mix(in oklch, ${color} 14%, transparent)`,
+              borderColor: `color-mix(in oklch, ${color} 45%, transparent)`,
+              color: `color-mix(in oklch, ${color} 85%, var(--foreground))`,
+            } as React.CSSProperties;
+            return (
+              <Card key={o.id} className="p-3" style={{ borderLeft: `3px solid ${color}` }}>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{o.role}</p>
+                    <p className="truncate text-xs text-muted-foreground">{o.company}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    {o.url && (
+                      <a
+                        href={o.url}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        aria-label="Open job link"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-md text-primary"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+                    {!readOnly && onEdit && (
+                      <Button variant="ghost" size="icon" onClick={() => onEdit(o.id)} aria-label="Edit">
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {!readOnly && onDelete && (
+                      <Button variant="ghost" size="icon" onClick={() => onDelete(o.id)} aria-label="Delete">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span className="whitespace-nowrap">
+                    {format(new Date(o.applied_date ?? o.created_at), "MMM d, yyyy")}
+                  </span>
+                  {o.location && <span className="truncate">· {o.location}</span>}
+                  {o.work_mode && (
+                    <span className="inline-flex items-center rounded border border-border/60 bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-foreground/80">
+                      {o.work_mode}
+                    </span>
+                  )}
+                  {o.source && (
+                    <span className="inline-flex items-center rounded border border-border/60 bg-muted/50 px-1.5 py-0.5 text-[10px] font-medium text-foreground/80">
+                      {o.source}
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-2 flex items-center gap-2">
+                  {!readOnly && onStatusChange ? (
+                    <Select value={o.status} onValueChange={(v) => onStatusChange(o.id, v)}>
+                      <SelectTrigger className="h-9 flex-1 text-xs font-medium" style={chip}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                        {!STATUSES.includes(o.status as typeof STATUSES[number]) && (
+                          <SelectItem value={o.status}>{o.status}</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium" style={chip}>
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ background: color }} />
+                      {o.status}
+                    </span>
+                  )}
+                  {o.resume_id && o.resume_name ? (
+                    onOpenResume ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenResume(o.resume_id!)}
+                        className="min-w-0 truncate text-xs text-primary underline-offset-2 hover:underline"
+                        title={o.resume_name}
+                      >
+                        {o.resume_name}
+                      </button>
+                    ) : (
+                      <span className="min-w-0 truncate text-xs text-muted-foreground">{o.resume_name}</span>
+                    )
+                  ) : (
+                    <Missing label="resume" onClick={onEdit && !readOnly ? () => onEdit(o.id) : undefined} />
+                  )}
+                </div>
+              </Card>
+            );
+          })
+        )}
+      </div>
+
+      {/* Table (sm and up) */}
+      <Card className="hidden overflow-hidden sm:block">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
+
             <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
               <tr>
                 <Th onClick={() => toggleSort("role")} active={sortKey === "role"} dir={sortDir}>Role</Th>
