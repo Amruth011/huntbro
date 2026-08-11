@@ -1,11 +1,13 @@
 import { isNoResponse, isInterviewStage, isRejected, type Job } from "@/lib/jobs-shared";
 
+export type InsightRoute = "/dashboard" | "/outreach" | "/resumes" | "/saved" | "/jobs/new";
+
 export type Insight = {
   id: string;
   tone: "good" | "warn" | "bad" | "info";
   headline: string;
   detail: string;
-  action?: { label: string; to: string };
+  action?: { label: string; to: InsightRoute };
 };
 
 const MIN_SAMPLE = 3;
