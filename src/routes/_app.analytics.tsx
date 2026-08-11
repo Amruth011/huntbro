@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { STATUSES, statusVar, isNoResponse, isInterviewStage, type Job, type JobEvent } from "@/lib/jobs-shared";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, PieChart, Pie, Legend, FunnelChart, Funnel, LabelList } from "recharts";
 import { useMemo } from "react";
+import { InsightsPanel } from "@/components/InsightsPanel";
 
 export const Route = createFileRoute("/_app/analytics")({
   errorComponent: ({ error }) => <RouteError error={error} title="Analytics failed to load" />,
@@ -167,6 +168,8 @@ function Analytics() {
         <h1 className="text-2xl font-semibold">Analytics</h1>
         <p className="text-sm text-muted-foreground">Funnel, response insights and salary benchmarking from your application data.</p>
       </header>
+
+      <InsightsPanel jobs={jobs} limit={6} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KPI label="Total applications" value={total} />

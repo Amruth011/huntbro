@@ -24,6 +24,7 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { TodayStrip } from "@/components/TodayStrip";
 import { OnboardingChecklist } from "@/components/OnboardingChecklist";
+import { InsightsPanel } from "@/components/InsightsPanel";
 import { AgentActivity } from "@/components/AgentActivity";
 import { undoableDelete } from "@/lib/undo";
 
@@ -422,6 +423,8 @@ function DashboardRoute() {
       <OnboardingChecklist />
       <AgentActivity />
       <TodayStrip />
+
+      <InsightsPanel jobs={jobs} limit={2} />
 
 
 
