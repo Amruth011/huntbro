@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   runHuntAgent,
   listHuntActivity,
-  markSavedApplied,
   markSavedExpired,
   markSavedIgnored,
   type HuntPick,
@@ -137,7 +137,7 @@ export function AgentActivity() {
   const qc = useQueryClient();
   const listFn = useServerFn(listHuntActivity);
   const runFn = useServerFn(runHuntAgent);
-  const applyFn = useServerFn(markSavedApplied);
+  const navigate = useNavigate();
   const expireFn = useServerFn(markSavedExpired);
   const ignoreFn = useServerFn(markSavedIgnored);
   const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
@@ -179,17 +179,6 @@ export function AgentActivity() {
       qc.invalidateQueries({ queryKey: ["saved-jobs"] });
     },
     onError: (e: Error) => toast.error(e.message || "Hunt Agent failed"),
-  });
-
-  const applyMut = useMutation({
-    mutationFn: (id: string) => applyFn({ data: { savedJobId: id } }),
-    onSuccess: (_res, id) => {
-      toast.success("Moved to Applied");
-      qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => removePickFromRuns(prev, id));
-      qc.invalidateQueries({ queryKey: ["saved-jobs"] });
-      qc.invalidateQueries({ queryKey: ["hunt-activity"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
   });
 
   const expireMut = useMutation({
@@ -294,7 +283,7 @@ export function AgentActivity() {
               <PickRow
                 key={p.saved_job_id}
                 pick={p}
-                onApplied={(id) => applyMut.mutate(id)}
+                onApplied={(id) => navigate({ to: "/saved", search: { apply: id } })}
                 onExpired={(id) => expireMut.mutate(id)}
                 onIgnored={(id) => ignoreMut.mutate(id)}
               />
