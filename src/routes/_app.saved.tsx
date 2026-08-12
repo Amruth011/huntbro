@@ -2,7 +2,7 @@ import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { ErrorState } from "@/components/ErrorState";
 import { createFileRoute } from "@tanstack/react-router";
 import { CardListSkeleton } from "@/components/Skeletons";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,6 +27,8 @@ import { ResumeDropzone } from "@/components/ResumeDropzone";
 export const Route = createFileRoute("/_app/saved")({
   errorComponent: ({ error }) => <RouteError error={error} title="Saved jobs failed to load" />,
   notFoundComponent: () => <RouteNotFound />,
+  validateSearch: (search: Record<string, unknown>): { apply?: string } =>
+    typeof search.apply === "string" ? { apply: search.apply } : {},
   head: () => ({
     meta: [
       { title: "Saved jobs — Huntbro" },
@@ -319,6 +321,22 @@ function SavedJobs() {
       notes: item.notes ?? "",
     });
   };
+
+  // Deep link: /saved?apply=<id> opens the full "Mark as applied" flow
+  const { apply: applyParam } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const handledApplyParam = useRef<string | null>(null);
+  useEffect(() => {
+    if (!applyParam || handledApplyParam.current === applyParam) return;
+    const item = items.find((i) => i.id === applyParam);
+    if (!item) return;
+    handledApplyParam.current = applyParam;
+    openApplyDialog(item);
+    navigate({ search: {}, replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applyParam, items]);
+
+
 
   const moveToApplied = useMutation({
     mutationFn: async () => {
