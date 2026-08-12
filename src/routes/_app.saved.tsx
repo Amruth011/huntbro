@@ -322,6 +322,22 @@ function SavedJobs() {
     });
   };
 
+  // Deep link: /saved?apply=<id> opens the full "Mark as applied" flow
+  const { apply: applyParam } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const handledApplyParam = useRef<string | null>(null);
+  useEffect(() => {
+    if (!applyParam || handledApplyParam.current === applyParam) return;
+    const item = items.find((i) => i.id === applyParam);
+    if (!item) return;
+    handledApplyParam.current = applyParam;
+    openApplyDialog(item);
+    navigate({ search: {}, replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [applyParam, items]);
+
+
+
   const moveToApplied = useMutation({
     mutationFn: async () => {
       if (!user || !applyingItem) throw new Error("Missing data");
