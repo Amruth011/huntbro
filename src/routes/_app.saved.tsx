@@ -27,9 +27,8 @@ import { ResumeDropzone } from "@/components/ResumeDropzone";
 export const Route = createFileRoute("/_app/saved")({
   errorComponent: ({ error }) => <RouteError error={error} title="Saved jobs failed to load" />,
   notFoundComponent: () => <RouteNotFound />,
-  validateSearch: (search: Record<string, unknown>) => ({
-    apply: typeof search.apply === "string" ? search.apply : undefined,
-  }),
+  validateSearch: (search: Record<string, unknown>): { apply?: string } =>
+    typeof search.apply === "string" ? { apply: search.apply } : {},
   head: () => ({
     meta: [
       { title: "Saved jobs — Huntbro" },
