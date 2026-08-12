@@ -8,12 +8,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
-import { SOURCES, JOB_TYPES, WORK_MODES } from "@/lib/jobs-shared";
+import { JOB_TYPES, WORK_MODES } from "@/lib/jobs-shared";
+import { useSourceOptions } from "@/lib/use-source-options";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X, Sparkles, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
@@ -114,6 +115,7 @@ function SavedJobs() {
   const [aiInput, setAiInput] = useState("");
   const extract = useServerFn(extractJobFromInput);
 
+  const sourceOptions = useSourceOptions();
   const [applyingItem, setApplyingItem] = useState<SavedJob | null>(null);
   const [applyForm, setApplyForm] = useState({
     resumeId: "__none__",
@@ -365,7 +367,7 @@ function SavedJobs() {
         status: "Applied",
         applied_date: applyForm.appliedDate,
         resume_id: resumeId,
-        source: applyForm.source !== "__none__" ? applyForm.source : null,
+        source: applyForm.source !== "__none__" && applyForm.source !== "__other__" ? applyForm.source : null,
         location: applyForm.location || null,
         work_mode: applyForm.workMode !== "__none__" ? applyForm.workMode : null,
         job_type: applyForm.jobType !== "__none__" ? applyForm.jobType : null,
@@ -698,13 +700,37 @@ function SavedJobs() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label>Source</Label>
-                <Select value={applyForm.source} onValueChange={(v) => setApplyForm((p) => ({ ...p, source: v }))}>
+                <Select
+                  value={applyForm.source === "__other__" || (applyForm.source !== "__none__" && !sourceOptions.isKnown(applyForm.source)) ? "__other__" : applyForm.source}
+                  onValueChange={(v) => setApplyForm((p) => ({ ...p, source: v === "__other__" ? "__other__" : v }))}
+                >
                   <SelectTrigger><SelectValue placeholder="Where did you apply?" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__none__">Not specified</SelectItem>
-                    {SOURCES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                    {sourceOptions.frequent.length > 0 && (
+                      <SelectGroup>
+                        <SelectLabel>Most used</SelectLabel>
+                        {sourceOptions.frequent.map((s) => (
+                          <SelectItem key={`freq-${s.value}`} value={s.value}>{s.value}</SelectItem>
+                        ))}
+                      </SelectGroup>
+                    )}
+                    <SelectGroup>
+                      {sourceOptions.frequent.length > 0 && <SelectLabel>All sources</SelectLabel>}
+                      {sourceOptions.rest.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                      <SelectItem value="__other__">Other (type your own)</SelectItem>
+                    </SelectGroup>
                   </SelectContent>
                 </Select>
+                {(applyForm.source === "__other__" || (applyForm.source !== "__none__" && !sourceOptions.isKnown(applyForm.source))) && (
+                  <Input
+                    className="mt-1.5"
+                    placeholder="Instagram, WhatsApp group, referral…"
+                    maxLength={120}
+                    value={applyForm.source === "__other__" ? "" : applyForm.source}
+                    onChange={(e) => setApplyForm((p) => ({ ...p, source: e.target.value || "__other__" }))}
+                  />
+                )}
               </div>
               <div>
                 <Label>Applied date</Label>

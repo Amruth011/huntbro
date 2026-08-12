@@ -7,11 +7,14 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { STATUSES, JOB_TYPES, WORK_MODES, SOURCES, CTC_PERIODS } from "@/lib/jobs-shared";
+import { STATUSES, JOB_TYPES, WORK_MODES, CTC_PERIODS } from "@/lib/jobs-shared";
+import { useSourceOptions } from "@/lib/use-source-options";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
@@ -224,9 +227,10 @@ export function JobForm({
     ? resumeOptions.find((o) => o.id === topSuggestion.resumeId)
     : undefined;
   const suggestionAlreadyPicked = topSuggestion && topSuggestion.resumeId === f.resume_id;
+  const sourceOptions = useSourceOptions();
   const sourceSelectValue = !f.source
     ? "_none"
-    : SOURCES.includes(f.source as (typeof SOURCES)[number])
+    : sourceOptions.isKnown(f.source)
       ? f.source
       : "Other";
 
@@ -473,16 +477,30 @@ export function JobForm({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="_none">—</SelectItem>
-                {SOURCES.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {s}
-                  </SelectItem>
-                ))}
+                {sourceOptions.frequent.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>Most used</SelectLabel>
+                    {sourceOptions.frequent.map((s) => (
+                      <SelectItem key={`freq-${s.value}`} value={s.value}>
+                        {s.value}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )}
+                <SelectGroup>
+                  {sourceOptions.frequent.length > 0 && <SelectLabel>All sources</SelectLabel>}
+                  {sourceOptions.rest.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value="Other">Other (type your own)</SelectItem>
+                </SelectGroup>
               </SelectContent>
             </Select>
             {sourceSelectValue === "Other" && (
               <Input
-                value={SOURCES.includes(f.source as (typeof SOURCES)[number]) ? "" : f.source}
+                value={sourceOptions.isKnown(f.source) ? "" : f.source}
                 onChange={(e) => set("source", e.target.value)}
                 placeholder="Instagram, WhatsApp group, Telegram group…"
                 maxLength={120}
