@@ -224,9 +224,10 @@ export function JobForm({
     ? resumeOptions.find((o) => o.id === topSuggestion.resumeId)
     : undefined;
   const suggestionAlreadyPicked = topSuggestion && topSuggestion.resumeId === f.resume_id;
+  const sourceOptions = useSourceOptions();
   const sourceSelectValue = !f.source
     ? "_none"
-    : SOURCES.includes(f.source as (typeof SOURCES)[number])
+    : sourceOptions.isKnown(f.source)
       ? f.source
       : "Other";
 
