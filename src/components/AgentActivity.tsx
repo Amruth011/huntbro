@@ -196,8 +196,8 @@ export function AgentActivity() {
 
   const expireMut = useMutation({
     mutationFn: (id: string) => expireFn({ data: { savedJobId: id } }),
-    onSuccess: (_res, id) => {
-      toast.success("Marked expired");
+    onSuccess: (res: { missing?: boolean }, id) => {
+      toast.success(res?.missing ? "Already removed from Saved" : "Marked expired");
       qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => removePickFromRuns(prev, id));
       qc.invalidateQueries({ queryKey: ["saved-jobs"] });
       qc.invalidateQueries({ queryKey: ["hunt-activity"] });
@@ -207,8 +207,8 @@ export function AgentActivity() {
 
   const ignoreMut = useMutation({
     mutationFn: (id: string) => ignoreFn({ data: { savedJobId: id } }),
-    onSuccess: (_res, id) => {
-      toast.success("Ignored — won't suggest again");
+    onSuccess: (res: { missing?: boolean }, id) => {
+      toast.success(res?.missing ? "Already removed from Saved" : "Ignored — won't suggest again");
       qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => removePickFromRuns(prev, id));
       qc.invalidateQueries({ queryKey: ["saved-jobs"] });
       qc.invalidateQueries({ queryKey: ["hunt-activity"] });
@@ -219,8 +219,8 @@ export function AgentActivity() {
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => deleteFn({ data: { savedJobId: id } }),
-    onSuccess: (_res, id) => {
-      toast.success("Deleted from Saved jobs");
+    onSuccess: (res: { missing?: boolean }, id) => {
+      toast.success(res?.missing ? "Already removed from Saved" : "Deleted from Saved jobs");
       qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => removePickFromRuns(prev, id));
       qc.invalidateQueries({ queryKey: ["saved-jobs"] });
       qc.invalidateQueries({ queryKey: ["hunt-activity"] });
