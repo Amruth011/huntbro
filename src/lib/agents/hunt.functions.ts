@@ -47,6 +47,17 @@ export const markSavedExpired = createServerFn({ method: "POST" })
     return updateOwnSavedJobStatus(context, data.savedJobId, "Expired");
   });
 
+export const deleteSavedJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { savedJobId: string }) => {
+    if (!d?.savedJobId || typeof d.savedJobId !== "string") throw new Error("savedJobId required");
+    return d;
+  })
+  .handler(async ({ data, context }) => {
+    const { deleteOwnSavedJob } = await import("@/lib/agents/hunt.server");
+    return deleteOwnSavedJob(context, data.savedJobId);
+  });
+
 export const markSavedIgnored = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { savedJobId: string }) => {

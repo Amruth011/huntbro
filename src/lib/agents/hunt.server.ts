@@ -277,3 +277,20 @@ export async function updateOwnSavedJobStatus(
   if (!data || data.length === 0) throw new Error("Saved job not found");
   return { ok: true };
 }
+
+/** Permanently removes a saved job, scoped to the caller's own rows. */
+export async function deleteOwnSavedJob(
+  context: { supabase: SupabaseClient<Database>; userId: string },
+  savedJobId: string,
+): Promise<{ ok: true }> {
+  const { data, error } = await context.supabase
+    .from("saved_jobs")
+    .delete()
+    .eq("id", savedJobId)
+    .eq("user_id", context.userId)
+    .select("id");
+
+  if (error) throw new Error(error.message);
+  if (!data || data.length === 0) throw new Error("Saved job not found");
+  return { ok: true };
+}

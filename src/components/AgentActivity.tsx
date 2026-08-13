@@ -8,13 +8,14 @@ import {
   listHuntActivity,
   markSavedExpired,
   markSavedIgnored,
+  deleteSavedJob,
   type HuntPick,
   type HuntResult,
 } from "@/lib/agents/hunt.functions";
 import { uniqueActiveHuntPicks } from "@/lib/agents/hunt-shared";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock, X, Ban, EyeOff } from "lucide-react";
+import { Sparkles, ExternalLink, CheckCircle2, Loader2, Clock, X, Ban, EyeOff, Trash2 } from "lucide-react";
 
 function formatDeadline(iso: string | null): string | null {
   if (!iso) return null;
@@ -38,11 +39,13 @@ function PickRow({
   onApplied,
   onExpired,
   onIgnored,
+  onDeleted,
 }: {
   pick: HuntPick;
   onApplied: (id: string) => void;
   onExpired: (id: string) => void;
   onIgnored: (id: string) => void;
+  onDeleted: (id: string) => void;
 }) {
   const deadline = formatDeadline(pick.deadline_at);
   return (
@@ -111,6 +114,15 @@ function PickRow({
           <Ban className="h-3 w-3 mr-1" />
           Mark expired
         </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-7 text-xs text-destructive hover:text-destructive"
+          onClick={() => onDeleted(pick.saved_job_id)}
+        >
+          <Trash2 className="h-3 w-3 mr-1" />
+          Delete
+        </Button>
       </div>
     </div>
   );
@@ -140,6 +152,7 @@ export function AgentActivity() {
   const navigate = useNavigate();
   const expireFn = useServerFn(markSavedExpired);
   const ignoreFn = useServerFn(markSavedIgnored);
+  const deleteFn = useServerFn(deleteSavedJob);
   const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
   const [hasRunThisSession, setHasRunThisSession] = useState(false);
 
@@ -203,6 +216,17 @@ export function AgentActivity() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => deleteFn({ data: { savedJobId: id } }),
+    onSuccess: (_res, id) => {
+      toast.success("Deleted from Saved jobs");
+      qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => removePickFromRuns(prev, id));
+      qc.invalidateQueries({ queryKey: ["saved-jobs"] });
+      qc.invalidateQueries({ queryKey: ["hunt-activity"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const latest = useMemo(() => {
     const first = runs?.[0];
@@ -286,6 +310,7 @@ export function AgentActivity() {
                 onApplied={(id) => navigate({ to: "/saved", search: { apply: id } })}
                 onExpired={(id) => expireMut.mutate(id)}
                 onIgnored={(id) => ignoreMut.mutate(id)}
+                onDeleted={(id) => deleteMut.mutate(id)}
               />
             ))
           )}
