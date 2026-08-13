@@ -265,7 +265,7 @@ export async function updateOwnSavedJobStatus(
   },
   savedJobId: string,
   status: string,
-): Promise<{ ok: true }> {
+): Promise<{ ok: true; missing?: boolean }> {
   const { data, error } = await context.supabase
     .from("saved_jobs")
     .update({ status })
@@ -274,7 +274,9 @@ export async function updateOwnSavedJobStatus(
     .select("id");
 
   if (error) throw new Error(error.message);
-  if (!data || data.length === 0) throw new Error("Saved job not found");
+  // Stale agent picks can reference rows the user already deleted — treat that
+  // as a no-op success so the card just disappears instead of erroring.
+  if (!data || data.length === 0) return { ok: true, missing: true };
   return { ok: true };
 }
 
@@ -282,7 +284,7 @@ export async function updateOwnSavedJobStatus(
 export async function deleteOwnSavedJob(
   context: { supabase: SupabaseClient<Database>; userId: string },
   savedJobId: string,
-): Promise<{ ok: true }> {
+): Promise<{ ok: true; missing?: boolean }> {
   const { data, error } = await context.supabase
     .from("saved_jobs")
     .delete()
@@ -291,6 +293,7 @@ export async function deleteOwnSavedJob(
     .select("id");
 
   if (error) throw new Error(error.message);
-  if (!data || data.length === 0) throw new Error("Saved job not found");
+  if (!data || data.length === 0) return { ok: true, missing: true };
   return { ok: true };
 }
+
