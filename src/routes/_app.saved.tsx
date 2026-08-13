@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X, Sparkles, CheckCircle2 } from "lucide-react";
+import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X, Sparkles, CheckCircle2, Calendar } from "lucide-react";
 import { toast } from "sonner";
 import { undoableDelete } from "@/lib/undo";
 import { EmptyState } from "@/components/EmptyState";
@@ -621,6 +621,12 @@ function SavedJobs() {
                       })()}
                     </div>
                     {it.company && <div className="text-sm text-muted-foreground">{it.company}</div>}
+                    {it.created_at && (
+                      <div className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground/80">
+                        <Calendar className="h-3 w-3" />
+                        Saved {new Date(it.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+                      </div>
+                    )}
                     {it.notes && <div className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap">{it.notes}</div>}
                     {it.reminder_at && (() => {
                       const rMs = new Date(it.reminder_at).getTime() - Date.now();
