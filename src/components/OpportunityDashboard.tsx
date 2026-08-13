@@ -688,14 +688,63 @@ function HeatmapWidget({
 
   const totalInRange = Array.from(counts.values()).reduce((a, b) => a + b, 0);
 
+  const stats = useMemo(() => {
+    const at = (d: Date) => counts.get(format(d, "yyyy-MM-dd")) ?? 0;
+    let streak = 0;
+    for (let i = 0; i < WEEKS * 7; i++) {
+      const d = subDays(today, i);
+      const c = at(d);
+      if (c > 0) streak++;
+      else if (i > 0 || c === 0) break;
+    }
+    let daysSince: number | null = null;
+    for (let i = 0; i < WEEKS * 7; i++) {
+      if (at(subDays(today, i)) > 0) { daysSince = i; break; }
+    }
+    const weekStart = startOfWeek(today);
+    let thisWeek = 0, lastWeek = 0;
+    for (let i = 0; i < 7; i++) {
+      thisWeek += at(addDays(weekStart, i));
+      lastWeek += at(subDays(weekStart, 7 - i));
+    }
+    return { streak, daysSince, thisWeek, lastWeek };
+  }, [counts, today]);
+
+  const trend = stats.thisWeek - stats.lastWeek;
+
   return (
     <Card className="p-4">
       <div className="mb-3 flex items-baseline justify-between">
-        <h3 className="text-sm font-medium">Activity — last {WEEKS} weeks</h3>
+        <h3 className="text-sm font-medium">Applications per day</h3>
         <span className="text-[11px] text-muted-foreground">
-          <span className="font-semibold text-foreground tabular-nums">{totalInRange}</span> applications
+          <span className="font-semibold text-foreground tabular-nums">{totalInRange}</span> in last {WEEKS} weeks
         </span>
       </div>
+
+      <div className="mb-3 grid grid-cols-3 gap-2">
+        <div className="rounded-md border bg-background/50 p-2">
+          <div className="text-lg font-semibold tabular-nums">{stats.thisWeek}</div>
+          <div className="text-[10px] text-muted-foreground">
+            this week{" "}
+            <span className={cn(trend > 0 ? "text-emerald-600" : trend < 0 ? "text-destructive" : "")}>
+              {trend > 0 ? `+${trend}` : trend < 0 ? trend : "±0"} vs last
+            </span>
+          </div>
+        </div>
+        <div className="rounded-md border bg-background/50 p-2">
+          <div className="text-lg font-semibold tabular-nums">{stats.streak}</div>
+          <div className="text-[10px] text-muted-foreground">day streak</div>
+        </div>
+        <div className="rounded-md border bg-background/50 p-2">
+          <div className="text-lg font-semibold tabular-nums">
+            {stats.daysSince === null ? "—" : stats.daysSince}
+          </div>
+          <div className="text-[10px] text-muted-foreground">
+            {stats.daysSince === 0 ? "applied today" : "days since last apply"}
+          </div>
+        </div>
+      </div>
+
 
       <div className="flex gap-[3px] overflow-x-auto">
         {columns.map((col, i) => (
