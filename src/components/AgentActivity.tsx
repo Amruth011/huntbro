@@ -1,3 +1,4 @@
+import { undoableChange } from "@/lib/undo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
@@ -317,7 +318,7 @@ export function AgentActivity() {
                 onApplied={(id) => navigate({ to: "/saved", search: { apply: id } })}
                 onExpired={(id) => expireMut.mutate(id)}
                 onIgnored={(id) => ignoreMut.mutate(id)}
-                onDeleted={(id) => deleteMut.mutate(id)}
+                onDeleted={(id) => handleDelete(id, p.title)}
               />
             ))
           )}
