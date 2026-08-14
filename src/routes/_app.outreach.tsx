@@ -709,29 +709,28 @@ function OutreachPage() {
             const hasContacted = CONTACTED_STATUSES.includes(t.status) || !!contactedOn;
             const result = t.status === "Contacted" ? "Awaiting reply" : t.status;
             return (
-              <div key={t.id} className="rounded-xl border border-border bg-card p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-semibold">{t.company}</div>
-                    {t.contact_name && (
-                      <div className="text-sm text-muted-foreground">
-                        {t.contact_name}
-                        {t.contact_title ? ` · ${t.contact_title}` : ""}
-                        {t.contact_role ? ` (${t.contact_role})` : ""}
+              <div
+                key={t.id}
+                className="group rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/30"
+              >
+                {/* Header */}
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-muted text-sm font-semibold text-foreground">
+                      {(t.company || "?").trim().charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold leading-tight">{t.company}</div>
+                      <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {[
+                          t.contact_name &&
+                            `${t.contact_name}${t.contact_title ? ` · ${t.contact_title}` : ""}`,
+                          t.target_role,
+                          t.location,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || "No contact details yet"}
                       </div>
-                    )}
-                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                      {t.target_role && (
-                        <span className="inline-flex items-center gap-1">
-                          <BriefcaseBusiness className="h-3 w-3" /> {t.target_role}
-                        </span>
-                      )}
-                      {t.location && (
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3 w-3" /> {t.location}
-                        </span>
-                      )}
-                      {t.company_type && <span>{t.company_type}</span>}
                     </div>
                   </div>
                   <span
@@ -745,39 +744,11 @@ function OutreachPage() {
                   </span>
                 </div>
 
-                {/* Contact tracking */}
-                <div className="mt-3 rounded-lg border border-border/60 bg-background/40 p-2.5">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <CalendarDays className="h-3 w-3" /> Saved
-                      <Input
-                        type="date"
-                        value={format(parseISO(t.created_at), "yyyy-MM-dd")}
-                        onChange={(e) =>
-                          e.target.value && setSavedDate.mutate({ id: t.id, date: e.target.value })
-                        }
-                        className="h-6 w-[124px] border-none bg-transparent px-1 text-[11px] shadow-none"
-                        aria-label="Date saved"
-                      />
-                    </span>
-                    {hasContacted && contactedOn ? (
-                      <span className="inline-flex items-center gap-1 text-foreground">
-                        <CheckCircle2 className="h-3 w-3 text-primary" /> Contacted{" "}
-                        {format(parseISO(contactedOn), "MMM d, yyyy")}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1">
-                        <CircleDashed className="h-3 w-3" /> Not contacted yet
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <Button
+                {/* Status row */}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <div className="inline-flex overflow-hidden rounded-full border border-border">
+                    <button
                       type="button"
-                      size="sm"
-                      variant={hasContacted ? "default" : "outline"}
-                      className="h-7 px-2 text-[11px]"
                       onClick={() =>
                         updateStatus.mutate({
                           id: t.id,
@@ -785,37 +756,30 @@ function OutreachPage() {
                           contactedAt: contactedOn ?? today(),
                         })
                       }
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] transition-colors ${
+                        hasContacted
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:bg-muted"
+                      }`}
                     >
-                      <CheckCircle2 className="mr-1 h-3 w-3" /> Contacted
-                    </Button>
-                    <Button
+                      <CheckCircle2 className="h-3 w-3" /> Contacted
+                    </button>
+                    <button
                       type="button"
-                      size="sm"
-                      variant={hasContacted ? "outline" : "default"}
-                      className="h-7 px-2 text-[11px]"
                       onClick={() =>
                         updateStatus.mutate({ id: t.id, status: "To Contact", contactedAt: null })
                       }
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] transition-colors ${
+                        !hasContacted
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:bg-muted"
+                      }`}
                     >
-                      <CircleDashed className="mr-1 h-3 w-3" /> Not yet
-                    </Button>
-                    <Input
-                      type="date"
-                      value={contactedOn ?? ""}
-                      onChange={(e) =>
-                        setContactedDate.mutate({
-                          id: t.id,
-                          date: e.target.value || null,
-                          status: e.target.value
-                            ? CONTACTED_STATUSES.includes(t.status)
-                              ? undefined
-                              : "Contacted"
-                            : "To Contact",
-                        })
-                      }
-                      className="h-7 w-[130px] text-[11px]"
-                      aria-label="Date contacted"
-                    />
+                      <CircleDashed className="h-3 w-3" /> Not yet
+                    </button>
+                  </div>
+
+                  {hasContacted && (
                     <Select
                       value={RESULT_STATUSES.includes(result) ? result : "Awaiting reply"}
                       onValueChange={(v) =>
@@ -826,7 +790,7 @@ function OutreachPage() {
                         })
                       }
                     >
-                      <SelectTrigger className="h-7 w-[140px] text-[11px]">
+                      <SelectTrigger className="h-7 w-[140px] rounded-full text-[11px]">
                         <SelectValue placeholder="Result" />
                       </SelectTrigger>
                       <SelectContent>
@@ -837,184 +801,129 @@ function OutreachPage() {
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
+                  )}
+
+                  {tMails.length > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+                      <Send className="h-3 w-3" /> {tMails.length}
+                    </span>
+                  )}
                 </div>
 
-
-
-
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {t.email && (
-                    <a
-                      href={`mailto:${t.email}`}
-                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
-                    >
-                      <Mail className="h-3 w-3" /> Email
-                    </a>
-                  )}
-                  {t.linkedin_url && (
-                    <a
-                      href={t.linkedin_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
-                    >
-                      <Linkedin className="h-3 w-3" /> LinkedIn
-                    </a>
-                  )}
-                  {t.website && (
-                    <a
-                      href={t.website}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
-                    >
-                      <Globe className="h-3 w-3" /> Website
-                    </a>
-                  )}
-                  {t.job_portal_url && (
-                    <a
-                      href={t.job_portal_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs hover:border-primary/50"
-                    >
-                      <BriefcaseBusiness className="h-3 w-3" /> Job portal
-                    </a>
+                {/* Dates */}
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-1">
+                    <CalendarDays className="h-3 w-3" /> Saved{" "}
+                    {format(parseISO(t.created_at), "MMM d, yyyy")}
+                  </span>
+                  {hasContacted ? (
+                    <span className="inline-flex items-center gap-1">
+                      Contacted
+                      <Input
+                        type="date"
+                        value={contactedOn ?? ""}
+                        onChange={(e) =>
+                          setContactedDate.mutate({
+                            id: t.id,
+                            date: e.target.value || null,
+                            status: e.target.value
+                              ? CONTACTED_STATUSES.includes(t.status)
+                                ? undefined
+                                : "Contacted"
+                              : "To Contact",
+                          })
+                        }
+                        className="h-6 w-[122px] border-none bg-transparent px-1 text-[11px] shadow-none"
+                        aria-label="Date contacted"
+                      />
+                    </span>
+                  ) : (
+                    <span>Not contacted yet</span>
                   )}
                 </div>
 
                 {t.notes && (
-                  <p className="mt-3 line-clamp-2 text-xs text-muted-foreground">{t.notes}</p>
+                  <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{t.notes}</p>
                 )}
 
-                {/* Cold mails section */}
-                <div className="mt-3 rounded-lg border border-border/60 bg-background/40">
-                  <button
-                    type="button"
-                    onClick={() => setExpanded((p) => ({ ...p, [t.id]: !isOpen }))}
-                    className="flex w-full items-center justify-between px-3 py-2 text-xs font-medium"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <Send className="h-3.5 w-3.5 text-primary" />
-                      Cold mails ({tMails.length})
-                      {tMails[0] && (
-                        <span className="ml-1 text-muted-foreground font-normal">
-                          · last: {tMails[0].status}
-                        </span>
-                      )}
-                    </span>
-                    {isOpen ? (
-                      <ChevronUp className="h-3.5 w-3.5" />
-                    ) : (
-                      <ChevronDown className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                  {isOpen && (
-                    <div className="space-y-2 border-t border-border/60 p-3">
-                      {tMails.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
-                          No mails logged for this target yet.
-                        </p>
-                      ) : (
-                        tMails.map((m) => (
-                          <div
-                            key={m.id}
-                            className="rounded-md border border-border/50 bg-card/60 p-2 text-xs"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <div className="inline-flex items-center gap-1.5 text-muted-foreground">
-                                  {channelIcon(m.channel)}
-                                  {m.channel}
-                                  <span>·</span>
-                                  {format(parseISO(m.sent_at), "MMM d")}
-                                </div>
-                                <div className="truncate font-medium text-foreground">
-                                  {m.subject || (
-                                    <span className="italic text-muted-foreground">
-                                      No subject
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                              <Select
-                                value={m.status}
-                                onValueChange={(v) =>
-                                  updateMailStatus.mutate({ id: m.id, status: v })
-                                }
-                              >
-                                <SelectTrigger className="h-6 w-[110px] text-[11px]">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {MAIL_STATUSES.map((s) => (
-                                    <SelectItem key={s} value={s}>
-                                      {s}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                            <div className="mt-1.5 flex justify-end gap-1">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 px-2 text-[11px]"
-                                onClick={() => openEditMail(t, m)}
-                              >
-                                <Pencil className="mr-1 h-3 w-3" /> Edit
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6"
-                                aria-label="Delete message"
-                                onClick={() => removeMail(m.id)}
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="w-full"
-                        onClick={() => openCompose(t)}
+                {/* Footer: links + actions */}
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+                  <div className="flex items-center gap-1">
+                    {t.email && (
+                      <a
+                        href={`mailto:${t.email}`}
+                        aria-label="Email"
+                        title="Email"
+                        className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                       >
-                        <PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Compose cold mail
-                      </Button>
-                    </div>
-                  )}
-                </div>
+                        <Mail className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                    {t.linkedin_url && (
+                      <a
+                        href={t.linkedin_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label="LinkedIn"
+                        title="LinkedIn"
+                        className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        <Linkedin className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                    {t.website && (
+                      <a
+                        href={t.website}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label="Website"
+                        title="Website"
+                        className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        <Globe className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                    {t.job_portal_url && (
+                      <a
+                        href={t.job_portal_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label="Job portal"
+                        title="Job portal"
+                        className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                      >
+                        <BriefcaseBusiness className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                  </div>
 
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <Select
-                    value={t.status}
-                    onValueChange={(v) => updateStatus.mutate({ id: t.id, status: v })}
-                  >
-                    <SelectTrigger className="h-7 w-[160px] text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STATUSES.map((s) => (
-                        <SelectItem key={s} value={s}>
-                          {s}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <div className="flex gap-1">
-                    <Button variant="outline" size="sm" onClick={() => openEdit(t)}>
-                      <Pencil className="mr-1 h-3 w-3" /> Edit
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-[11px]"
+                      onClick={() => setExpanded((p) => ({ ...p, [t.id]: !isOpen }))}
+                    >
+                      Cold mails ({tMails.length})
+                      {isOpen ? (
+                        <ChevronUp className="ml-1 h-3 w-3" />
+                      ) : (
+                        <ChevronDown className="ml-1 h-3 w-3" />
+                      )}
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className="h-7 w-7"
+                      aria-label="Edit target"
+                      onClick={() => openEdit(t)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
                       aria-label="Delete target"
                       onClick={() => removeTarget(t)}
                     >
@@ -1022,7 +931,84 @@ function OutreachPage() {
                     </Button>
                   </div>
                 </div>
+
+                {isOpen && (
+                  <div className="mt-3 space-y-2 rounded-xl border border-border/60 bg-background/40 p-3">
+                    {tMails.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        No mails logged for this target yet.
+                      </p>
+                    ) : (
+                      tMails.map((m) => (
+                        <div
+                          key={m.id}
+                          className="rounded-lg border border-border/50 bg-card/60 p-2 text-xs"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="inline-flex items-center gap-1.5 text-muted-foreground">
+                                {channelIcon(m.channel)}
+                                {m.channel}
+                                <span>·</span>
+                                {format(parseISO(m.sent_at), "MMM d")}
+                              </div>
+                              <div className="truncate font-medium text-foreground">
+                                {m.subject || (
+                                  <span className="italic text-muted-foreground">No subject</span>
+                                )}
+                              </div>
+                            </div>
+                            <Select
+                              value={m.status}
+                              onValueChange={(v) => updateMailStatus.mutate({ id: m.id, status: v })}
+                            >
+                              <SelectTrigger className="h-6 w-[110px] text-[11px]">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {MAIL_STATUSES.map((s) => (
+                                  <SelectItem key={s} value={s}>
+                                    {s}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="mt-1.5 flex justify-end gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 px-2 text-[11px]"
+                              onClick={() => openEditMail(t, m)}
+                            >
+                              <Pencil className="mr-1 h-3 w-3" /> Edit
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6"
+                              aria-label="Delete message"
+                              onClick={() => removeMail(m.id)}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => openCompose(t)}
+                    >
+                      <PlusCircle className="mr-1.5 h-3.5 w-3.5" /> Compose cold mail
+                    </Button>
+                  </div>
+                )}
               </div>
+
             );
           })}
         </div>
