@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Dialog,
   DialogContent,
@@ -42,6 +43,7 @@ import {
   CalendarDays,
   CheckCircle2,
   CircleDashed,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -473,6 +475,13 @@ function OutreachPage() {
     !!dateFrom ||
     !!dateTo ||
     sortBy !== "created_desc";
+
+  const activeFilterCount =
+    (statusFilter !== "all" ? 1 : 0) +
+    (contactedFilter !== "all" ? 1 : 0) +
+    (resultFilter !== "all" ? 1 : 0) +
+    (dateFrom ? 1 : 0) +
+    (dateTo ? 1 : 0);
 
   const clearFilters = () => {
     setStatusFilter("all");
