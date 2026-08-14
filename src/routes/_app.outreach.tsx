@@ -34,7 +34,6 @@ import {
   Globe,
   Pencil,
   Trash2,
-  MapPin,
   BriefcaseBusiness,
   Send,
   MessageSquare,
