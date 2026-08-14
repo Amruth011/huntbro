@@ -217,16 +217,23 @@ export function AgentActivity() {
   });
 
 
-  const deleteMut = useMutation({
-    mutationFn: (id: string) => deleteFn({ data: { savedJobId: id } }),
-    onSuccess: (res: { missing?: boolean }, id) => {
-      toast.success(res?.missing ? "Already removed from Saved" : "Deleted from Saved jobs");
-      qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => removePickFromRuns(prev, id));
-      qc.invalidateQueries({ queryKey: ["saved-jobs"] });
-      qc.invalidateQueries({ queryKey: ["hunt-activity"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
+  const handleDelete = (id: string, title: string) => {
+    const snapshot = qc.getQueryData(["hunt-activity"]);
+    qc.setQueryData(["hunt-activity"], (prev: import("@/lib/agents/hunt.functions").AgentRunRow[] | undefined) => removePickFromRuns(prev, id));
+    undoableChange({
+      message: "Saved job deleted",
+      description: title,
+      commit: async () => {
+        const res = (await deleteFn({ data: { savedJobId: id } })) as { missing?: boolean };
+        if (res?.missing) toast.message("Already removed from Saved");
+      },
+      revert: () => qc.setQueryData(["hunt-activity"], snapshot),
+      onSettled: () => {
+        qc.invalidateQueries({ queryKey: ["saved-jobs"] });
+      },
+    });
+  };
+
 
   const latest = useMemo(() => {
     const first = runs?.[0];
