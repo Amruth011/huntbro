@@ -10,7 +10,8 @@ import { JobForm, emptyJob, type JobFormData } from "@/components/JobForm";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Sparkles, Loader2, Bookmark } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Sparkles, Loader2, Bookmark, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 const searchSchema = z.object({
