@@ -834,16 +834,14 @@ function OutreachPage() {
                 )}
 
                 {/* Footer: links + actions */}
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-3">
-                  <div className="flex items-center gap-1">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {t.email && (
                       <a
                         href={`mailto:${t.email}`}
-                        aria-label="Email"
-                        title="Email"
-                        className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted"
                       >
-                        <Mail className="h-3.5 w-3.5" />
+                        <Mail className="h-3.5 w-3.5" /> Email
                       </a>
                     )}
                     {t.linkedin_url && (
@@ -851,11 +849,9 @@ function OutreachPage() {
                         href={t.linkedin_url}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label="LinkedIn"
-                        title="LinkedIn"
-                        className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted"
                       >
-                        <Linkedin className="h-3.5 w-3.5" />
+                        <Linkedin className="h-3.5 w-3.5" /> LinkedIn
                       </a>
                     )}
                     {t.website && (
@@ -863,11 +859,9 @@ function OutreachPage() {
                         href={t.website}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label="Website"
-                        title="Website"
-                        className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted"
                       >
-                        <Globe className="h-3.5 w-3.5" />
+                        <Globe className="h-3.5 w-3.5" /> Website
                       </a>
                     )}
                     {t.job_portal_url && (
@@ -875,18 +869,16 @@ function OutreachPage() {
                         href={t.job_portal_url}
                         target="_blank"
                         rel="noreferrer"
-                        aria-label="Job portal"
-                        title="Job portal"
-                        className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted"
                       >
-                        <BriefcaseBusiness className="h-3.5 w-3.5" />
+                        <BriefcaseBusiness className="h-3.5 w-3.5" /> Job post
                       </a>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5">
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
                       className="h-7 px-2 text-[11px]"
                       onClick={() => setExpanded((p) => ({ ...p, [t.id]: !isOpen }))}
@@ -899,25 +891,24 @@ function OutreachPage() {
                       )}
                     </Button>
                     <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      aria-label="Edit target"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2 text-[11px]"
                       onClick={() => openEdit(t)}
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil className="h-3.5 w-3.5" /> Edit
                     </Button>
                     <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                      aria-label="Delete target"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2 text-[11px] text-muted-foreground hover:text-destructive"
                       onClick={() => removeTarget(t)}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" /> Delete
                     </Button>
                   </div>
                 </div>
+
 
                 {isOpen && (
                   <div className="mt-3 space-y-2 rounded-xl border border-border/60 bg-background/40 p-3">
