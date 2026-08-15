@@ -554,7 +554,7 @@ function SavedJobs() {
         {items.map((it) => {
           const isEditing = editingId === it.id;
           return (
-            <div key={it.id} className="rounded-xl border border-border bg-card p-4">
+            <div key={it.id} className="rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/30">
               {isEditing ? (
                 <div className="space-y-3">
                   <div className="grid gap-3 md:grid-cols-2">
@@ -609,25 +609,49 @@ function SavedJobs() {
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="font-medium">{it.title}</div>
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusTone(it.status ?? "Saved")}`}>{it.status ?? "Saved"}</span>
-                      <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${priorityTone(it.priority ?? "Normal")}`}>{it.priority ?? "Normal"}</span>
-                      {(() => {
-                        const d = deadlineTone(it.deadline_at);
-                        return d ? <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${d.cls}`}>{d.label}</span> : null;
-                      })()}
+                <div>
+                  {/* Header */}
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-muted text-sm font-semibold text-foreground">
+                        {(it.company || it.title || "?").trim().charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold leading-tight">{it.title}</div>
+                        <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                          {it.company || "No company added yet"}
+                        </div>
+                      </div>
                     </div>
-                    {it.company && <div className="text-sm text-muted-foreground">{it.company}</div>}
+                    <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${priorityTone(it.priority ?? "Normal")}`}>
+                      {it.priority ?? "Normal"}
+                    </span>
+                  </div>
+
+                  {/* Status row */}
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] text-muted-foreground">Status</span>
+                    <Select value={it.status ?? "Saved"} onValueChange={(status) => handleStatusChange(it, status as SavedStatus)}>
+                      <SelectTrigger className="h-7 w-[130px] rounded-full text-[11px]"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {SAVED_STATUSES.map((status) => <SelectItem key={status} value={status}>{status}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${statusTone(it.status ?? "Saved")}`}>{it.status ?? "Saved"}</span>
+                    {(() => {
+                      const d = deadlineTone(it.deadline_at);
+                      return d ? <span className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${d.cls}`}>{d.label}</span> : null;
+                    })()}
+                  </div>
+
+                  {/* Dates */}
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                     {it.created_at && (
-                      <div className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground/80">
+                      <span className="inline-flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
                         Saved {new Date(it.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
-                      </div>
+                      </span>
                     )}
-                    {it.notes && <div className="mt-2 text-sm text-muted-foreground whitespace-pre-wrap">{it.notes}</div>}
                     {it.reminder_at && (() => {
                       const rMs = new Date(it.reminder_at).getTime() - Date.now();
                       const rCls = rMs <= 0
@@ -636,35 +660,41 @@ function SavedJobs() {
                           ? "text-amber-600 dark:text-amber-400"
                           : "text-muted-foreground";
                       return (
-                        <div className={`mt-2 inline-flex items-center gap-1 text-xs ${rCls}`}>
+                        <span className={`inline-flex items-center gap-1 ${rCls}`}>
                           <Bell className="h-3 w-3" />
-                          Reminder: {new Date(it.reminder_at).toLocaleString()}
-                        </div>
+                          Reminder {new Date(it.reminder_at).toLocaleString()}
+                        </span>
                       );
                     })()}
                   </div>
-                  <div className="flex shrink-0 flex-wrap justify-end gap-2">
-                    <Select value={it.status ?? "Saved"} onValueChange={(status) => handleStatusChange(it, status as SavedStatus)}>
-                      <SelectTrigger className="h-9 w-[116px]"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {SAVED_STATUSES.map((status) => <SelectItem key={status} value={status}>{status}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                    {it.url && (
-                      <Button asChild variant="outline" size="sm">
-                        <a href={it.url} target="_blank" rel="noopener noreferrer">
-                          <ExternalLink className="h-4 w-4" /> Open link
+
+                  {it.notes && <p className="mt-2 line-clamp-3 text-xs text-muted-foreground whitespace-pre-wrap">{it.notes}</p>}
+
+                  {/* Footer actions */}
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {it.url && (
+                        <a
+                          href={it.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" /> Open job post
                         </a>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Button variant="outline" size="sm" className="h-7 px-2 text-[11px]" onClick={() => startEdit(it)}>
+                        <Pencil className="h-3.5 w-3.5" /> Edit
                       </Button>
-                    )}
-                    <Button variant="outline" size="sm" onClick={() => startEdit(it)}>
-                      <Pencil className="h-4 w-4" /> Edit
-                    </Button>
-                    <Button variant="ghost" size="sm" aria-label="Delete saved job" onClick={() => removeItem(it)}>
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                      <Button variant="outline" size="sm" className="h-7 px-2 text-[11px] text-muted-foreground hover:text-destructive" onClick={() => removeItem(it)}>
+                        <Trash2 className="h-3.5 w-3.5" /> Delete
+                      </Button>
+                    </div>
                   </div>
                 </div>
+
               )}
             </div>
           );
