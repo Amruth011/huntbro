@@ -10,7 +10,8 @@ import { JobForm, emptyJob, type JobFormData } from "@/components/JobForm";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Sparkles, Loader2, Bookmark } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Sparkles, Loader2, Bookmark, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 const searchSchema = z.object({
@@ -197,7 +198,9 @@ function NewJob() {
     <div className="space-y-6 pb-20 md:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Add a job</h1>
+          <h1 className="text-2xl font-semibold flex items-center gap-2">
+            <Plus className="h-6 w-6 text-primary" /> Add a job
+          </h1>
           <p className="text-sm text-muted-foreground">
             Paste a job link or description and let AI fill in the basics — then pick your resume and status.
           </p>
@@ -217,34 +220,31 @@ function NewJob() {
         </Button>
       </div>
 
-      <div className="rounded-xl border border-dashed border-primary/40 bg-primary/5 p-4 space-y-3">
-        <div className="flex items-center gap-2 text-sm font-medium">
-          <Sparkles className="h-4 w-4 text-primary" />
-          Auto-fill with AI
-        </div>
-        <Textarea
-          value={aiInput}
-          onChange={(e) => setAiInput(e.target.value)}
-          placeholder="Paste a job URL or the full job description…"
-          rows={3}
-        />
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            onClick={() => autofill.mutate()}
-            disabled={autofill.isPending || !aiInput.trim()}
-            size="sm"
-          >
-            {autofill.isPending ? (
-              <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Reading…</>
-            ) : (
-              <><Sparkles className="h-4 w-4 mr-2" /> Fill from link or text</>
-            )}
-          </Button>
-        </div>
-      </div>
-
       <div className="rounded-xl border border-border bg-card p-5">
+        <div className="mb-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">
+          <Label className="flex items-center gap-1.5 text-xs font-medium text-primary">
+            <Sparkles className="h-3.5 w-3.5" /> Auto-fill with AI
+          </Label>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Paste a job link or the full job description — AI fills role, company and notes for you.
+          </p>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <Textarea
+              value={aiInput}
+              onChange={(e) => setAiInput(e.target.value)}
+              placeholder="https://company.com/careers/123  —  or paste job description text"
+              className="min-h-[44px] sm:min-h-0 sm:h-10 flex-1"
+            />
+            <Button
+              type="button"
+              onClick={() => autofill.mutate()}
+              disabled={autofill.isPending || !aiInput.trim()}
+              className="shrink-0"
+            >
+              <Sparkles className="h-4 w-4" /> {autofill.isPending ? "Reading…" : "Auto-fill"}
+            </Button>
+          </div>
+        </div>
         <JobForm
           key={formKey}
           initial={prefill}
