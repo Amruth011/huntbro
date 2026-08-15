@@ -731,7 +731,8 @@ function OutreachPage() {
 
                 {/* Status row */}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <div className="inline-flex overflow-hidden rounded-full border border-border">
+                  <span className="text-[11px] text-muted-foreground">Status</span>
+                  <div className="inline-flex overflow-hidden rounded-full border border-border bg-muted/40 p-0.5">
                     <button
                       type="button"
                       onClick={() =>
@@ -741,10 +742,10 @@ function OutreachPage() {
                           contactedAt: contactedOn ?? today(),
                         })
                       }
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] transition-colors ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                         hasContacted
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:bg-muted"
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "text-muted-foreground hover:bg-background"
                       }`}
                     >
                       <CheckCircle2 className="h-3 w-3" /> Contacted
@@ -754,15 +755,16 @@ function OutreachPage() {
                       onClick={() =>
                         updateStatus.mutate({ id: t.id, status: "To Contact", contactedAt: null })
                       }
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] transition-colors ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                         !hasContacted
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:bg-muted"
+                          ? "bg-background text-foreground shadow-sm"
+                          : "text-muted-foreground hover:bg-background"
                       }`}
                     >
                       <CircleDashed className="h-3 w-3" /> Not yet
                     </button>
                   </div>
+
 
                   {hasContacted && (
                     <Select
