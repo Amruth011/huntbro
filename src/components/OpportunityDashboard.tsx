@@ -123,9 +123,10 @@ export function OpportunityDashboard({
   const interviewReachedStatuses = new Set([
     "Interview R1", "Interview R2", "Final Round", "Interview",
     "Rejected — R1", "Rejected — R2", "Rejected — Final",
-    "Offer",
+    "Offer", "Joined", "Offer Declined", "Fired / Laid Off",
   ]);
-  const offerCount = opportunities.filter((o) => o.status === "Offer").length;
+  const offerCount = opportunities.filter((o) =>
+    ["Offer", "Joined", "Offer Declined", "Fired / Laid Off"].includes(o.status)).length;
   const appliedCount = opportunities.filter((o) => appliedStatuses.has(o.status)).length;
   const interviewCount = opportunities.filter((o) => interviewReachedStatuses.has(o.status)).length;
 
