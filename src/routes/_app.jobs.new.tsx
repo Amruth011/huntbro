@@ -193,14 +193,14 @@ function NewJob() {
     if (roleKey && companyKey) {
       const { data: existing, error } = await supabase
         .from("jobs")
-        .select("role,company,status")
+        .select("id,role,company,status")
         .eq("user_id", user.id);
       if (!error && existing) {
         const match = existing.find(
           (j) => normalizeRoleKey(j.role) === roleKey && normalizeCompanyKey(j.company) === companyKey
         );
         if (match) {
-          setDupeMatch({ role: match.role, company: match.company, status: match.status });
+          setDupeMatch({ id: match.id, role: match.role, company: match.company, status: match.status });
           setPendingSave(f);
           return;
         }
