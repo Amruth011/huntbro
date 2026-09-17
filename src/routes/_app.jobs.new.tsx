@@ -8,9 +8,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { JobForm, emptyJob, type JobFormData } from "@/components/JobForm";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
+import { normalizeRoleKey, normalizeCompanyKey } from "@/lib/agents/hunt-shared";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Sparkles, Loader2, Bookmark, Plus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -82,6 +93,8 @@ function NewJob() {
   });
   const [formKey, setFormKey] = useState(0);
   const [aiInput, setAiInput] = useState(search.url || "");
+  const [pendingSave, setPendingSave] = useState<JobFormData | null>(null);
+  const [dupeMatch, setDupeMatch] = useState<{ role: string; company: string; status: string } | null>(null);
 
   const autofill = useMutation({
     mutationFn: async () => {
@@ -134,7 +147,7 @@ function NewJob() {
   const resumes = docs.filter((d) => d.kind === "resume");
   const coverLetters = docs.filter((d) => d.kind === "cover_letter");
 
-  const save = async (f: JobFormData) => {
+  const doInsert = async (f: JobFormData) => {
     if (!user) return;
     const payload = {
       user_id: user.id,
@@ -170,6 +183,30 @@ function NewJob() {
     }
     toast.success("Job added");
     navigate({ to: "/dashboard" });
+  };
+
+  const save = async (f: JobFormData) => {
+    if (!user) return;
+    // Duplicate check: same role + company already tracked
+    const roleKey = normalizeRoleKey(f.role);
+    const companyKey = normalizeCompanyKey(f.company);
+    if (roleKey && companyKey) {
+      const { data: existing, error } = await supabase
+        .from("jobs")
+        .select("role,company,status")
+        .eq("user_id", user.id);
+      if (!error && existing) {
+        const match = existing.find(
+          (j) => normalizeRoleKey(j.role) === roleKey && normalizeCompanyKey(j.company) === companyKey
+        );
+        if (match) {
+          setDupeMatch({ role: match.role, company: match.company, status: match.status });
+          setPendingSave(f);
+          return;
+        }
+      }
+    }
+    await doInsert(f);
   };
 
   const saveForLater = useMutation({
@@ -254,6 +291,34 @@ function NewJob() {
           coverLetters={coverLetters}
         />
       </div>
+
+      <AlertDialog open={!!pendingSave} onOpenChange={(open) => { if (!open) { setPendingSave(null); setDupeMatch(null); } }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Possible duplicate</AlertDialogTitle>
+            <AlertDialogDescription>
+              You already track{" "}
+              <span className="font-medium text-foreground">
+                {dupeMatch?.role} at {dupeMatch?.company}
+              </span>{" "}
+              (status: {dupeMatch?.status}). Save this as a separate application anyway?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                const f = pendingSave;
+                setPendingSave(null);
+                setDupeMatch(null);
+                if (f) await doInsert(f);
+              }}
+            >
+              Save anyway
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
