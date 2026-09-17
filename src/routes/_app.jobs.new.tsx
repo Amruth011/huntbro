@@ -291,6 +291,34 @@ function NewJob() {
           coverLetters={coverLetters}
         />
       </div>
+
+      <AlertDialog open={!!pendingSave} onOpenChange={(open) => { if (!open) { setPendingSave(null); setDupeMatch(null); } }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Possible duplicate</AlertDialogTitle>
+            <AlertDialogDescription>
+              You already track{" "}
+              <span className="font-medium text-foreground">
+                {dupeMatch?.role} at {dupeMatch?.company}
+              </span>{" "}
+              (status: {dupeMatch?.status}). Save this as a separate application anyway?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                const f = pendingSave;
+                setPendingSave(null);
+                setDupeMatch(null);
+                if (f) await doInsert(f);
+              }}
+            >
+              Save anyway
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
