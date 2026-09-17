@@ -307,7 +307,7 @@ function NewJob() {
           <AlertDialogFooter>
             <AlertDialogCancel autoFocus>Cancel (recommended)</AlertDialogCancel>
             <AlertDialogAction
-              variant="destructive"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
                 const f = pendingSave;
                 setPendingSave(null);
