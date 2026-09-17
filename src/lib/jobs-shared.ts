@@ -44,6 +44,9 @@ export const statusVar: Record<string, string> = {
   "Final Round": "var(--status-interview)",
   Interview: "var(--status-interview)", // legacy rows
   Offer: "var(--status-offer)",
+  Joined: "var(--status-offer)",
+  "Offer Declined": "var(--status-irejected)",
+  "Fired / Laid Off": "var(--status-rejected)",
   "Rejected — Direct": "var(--status-rejected)",
   "Rejected — Screening": "var(--status-rejected)",
   "Rejected — R1": "var(--status-rejected)",
