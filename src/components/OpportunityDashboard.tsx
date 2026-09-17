@@ -117,14 +117,16 @@ export function OpportunityDashboard({
   const [pickedDate, setPickedDate] = useState<Date | undefined>(undefined);
 
   const appliedStatuses = new Set(["Applied", "Screening", "Interview R1", "Interview R2", "Final Round", "Offer",
+    "Joined", "Offer Declined", "Fired / Laid Off",
     "Rejected — Screening", "Rejected — R1", "Rejected — R2", "Rejected — Final", "Withdrew", "Ghosted"]);
   // "Interviews reached" = anyone who reached any interview round (ongoing, offered, or rejected at that round)
   const interviewReachedStatuses = new Set([
     "Interview R1", "Interview R2", "Final Round", "Interview",
     "Rejected — R1", "Rejected — R2", "Rejected — Final",
-    "Offer",
+    "Offer", "Joined", "Offer Declined", "Fired / Laid Off",
   ]);
-  const offerCount = opportunities.filter((o) => o.status === "Offer").length;
+  const offerCount = opportunities.filter((o) =>
+    ["Offer", "Joined", "Offer Declined", "Fired / Laid Off"].includes(o.status)).length;
   const appliedCount = opportunities.filter((o) => appliedStatuses.has(o.status)).length;
   const interviewCount = opportunities.filter((o) => interviewReachedStatuses.has(o.status)).length;
 
