@@ -305,8 +305,9 @@ function NewJob() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel autoFocus>Cancel (recommended)</AlertDialogCancel>
             <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={async () => {
                 const f = pendingSave;
                 setPendingSave(null);
@@ -314,7 +315,7 @@ function NewJob() {
                 if (f) await doInsert(f);
               }}
             >
-              Save anyway
+              Save duplicate anyway
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
