@@ -147,7 +147,7 @@ function NewJob() {
   const resumes = docs.filter((d) => d.kind === "resume");
   const coverLetters = docs.filter((d) => d.kind === "cover_letter");
 
-  const save = async (f: JobFormData) => {
+  const doInsert = async (f: JobFormData) => {
     if (!user) return;
     const payload = {
       user_id: user.id,
@@ -183,6 +183,30 @@ function NewJob() {
     }
     toast.success("Job added");
     navigate({ to: "/dashboard" });
+  };
+
+  const save = async (f: JobFormData) => {
+    if (!user) return;
+    // Duplicate check: same role + company already tracked
+    const roleKey = normalizeRoleKey(f.role);
+    const companyKey = normalizeCompanyKey(f.company);
+    if (roleKey && companyKey) {
+      const { data: existing, error } = await supabase
+        .from("jobs")
+        .select("role,company,status")
+        .eq("user_id", user.id);
+      if (!error && existing) {
+        const match = existing.find(
+          (j) => normalizeRoleKey(j.role) === roleKey && normalizeCompanyKey(j.company) === companyKey
+        );
+        if (match) {
+          setDupeMatch({ role: match.role, company: match.company, status: match.status });
+          setPendingSave(f);
+          return;
+        }
+      }
+    }
+    await doInsert(f);
   };
 
   const saveForLater = useMutation({
