@@ -94,7 +94,7 @@ function NewJob() {
   const [formKey, setFormKey] = useState(0);
   const [aiInput, setAiInput] = useState(search.url || "");
   const [pendingSave, setPendingSave] = useState<JobFormData | null>(null);
-  const [dupeMatch, setDupeMatch] = useState<{ role: string; company: string; status: string } | null>(null);
+  const [dupeMatch, setDupeMatch] = useState<{ id: string; role: string; company: string; status: string } | null>(null);
 
   const autofill = useMutation({
     mutationFn: async () => {
@@ -193,14 +193,14 @@ function NewJob() {
     if (roleKey && companyKey) {
       const { data: existing, error } = await supabase
         .from("jobs")
-        .select("role,company,status")
+        .select("id,role,company,status")
         .eq("user_id", user.id);
       if (!error && existing) {
         const match = existing.find(
           (j) => normalizeRoleKey(j.role) === roleKey && normalizeCompanyKey(j.company) === companyKey
         );
         if (match) {
-          setDupeMatch({ role: match.role, company: match.company, status: match.status });
+          setDupeMatch({ id: match.id, role: match.role, company: match.company, status: match.status });
           setPendingSave(f);
           return;
         }
@@ -301,22 +301,35 @@ function NewJob() {
               <span className="font-medium text-foreground">
                 {dupeMatch?.role} at {dupeMatch?.company}
               </span>{" "}
-              (status: {dupeMatch?.status}). Save this as a separate application anyway?
+              (status: {dupeMatch?.status}). Update that existing entry, or save this as a separate application?
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel autoFocus>Cancel (recommended)</AlertDialogCancel>
+          <AlertDialogFooter className="sm:flex-col sm:items-stretch sm:space-x-0">
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={async () => {
-                const f = pendingSave;
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              onClick={() => {
+                const id = dupeMatch?.id;
                 setPendingSave(null);
                 setDupeMatch(null);
-                if (f) await doInsert(f);
+                if (id) navigate({ to: "/jobs/$id", params: { id } });
               }}
             >
-              Save duplicate anyway
+              Update existing job
             </AlertDialogAction>
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2">
+              <AlertDialogCancel autoFocus>Cancel (recommended)</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={async () => {
+                  const f = pendingSave;
+                  setPendingSave(null);
+                  setDupeMatch(null);
+                  if (f) await doInsert(f);
+                }}
+              >
+                Save duplicate anyway
+              </AlertDialogAction>
+            </div>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
