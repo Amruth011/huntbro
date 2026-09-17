@@ -94,7 +94,7 @@ function NewJob() {
   const [formKey, setFormKey] = useState(0);
   const [aiInput, setAiInput] = useState(search.url || "");
   const [pendingSave, setPendingSave] = useState<JobFormData | null>(null);
-  const [dupeMatch, setDupeMatch] = useState<{ role: string; company: string; status: string } | null>(null);
+  const [dupeMatch, setDupeMatch] = useState<{ id: string; role: string; company: string; status: string } | null>(null);
 
   const autofill = useMutation({
     mutationFn: async () => {
