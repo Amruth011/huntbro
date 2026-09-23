@@ -37,7 +37,7 @@ function cosine(a: Map<string, number>, b: Map<string, number>): number {
 
 // Weight per past-job outcome — how "successful" was this application?
 function statusWeight(status: string): number {
-  if (status === "Offer") return 3;
+  if (isOfferStage(status)) return 3;
   if (status === "Final Round") return 2.2;
   if (status === "Interview R2") return 1.8;
   if (status === "Interview R1") return 1.4;
