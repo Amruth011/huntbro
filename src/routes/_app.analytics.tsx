@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { STATUSES, statusVar, isNoResponse, isInterviewStage, type Job, type JobEvent } from "@/lib/jobs-shared";
+import { STATUSES, statusVar, isNoResponse, isOfferStage, isInterviewStage, type Job, type JobEvent } from "@/lib/jobs-shared";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, PieChart, Pie, Legend, FunnelChart, Funnel, LabelList } from "recharts";
 import { useMemo } from "react";
 import { InsightsPanel } from "@/components/InsightsPanel";
@@ -56,7 +56,7 @@ function Analytics() {
 
   // Funnel: count jobs that REACHED each stage (cumulative pipeline)
   const stageRank = (s: string) => {
-    if (s === "Offer") return 4;
+    if (isOfferStage(s)) return 4;
     if (s === "Final Round" || isInterviewStage(s) || s === "Rejected — R1" || s === "Rejected — R2" || s === "Rejected — Final") return 3;
     if (s === "Screening" || s === "Rejected — Screening") return 2;
     return 1;
@@ -64,7 +64,7 @@ function Analytics() {
   const funnelData = useMemo(() => FUNNEL_ORDER.map((stage, i) => {
     const required = i + 1;
     const value = stage === "Offer"
-      ? jobs.filter((j) => j.status === "Offer").length
+      ? jobs.filter((j) => isOfferStage(j.status)).length
       : jobs.filter((j) => stageRank(j.status) >= required).length;
     return { name: stage, value, fill: `var(--chart-${i + 1})` };
   }), [jobs]);
@@ -74,7 +74,7 @@ function Analytics() {
   const total = jobs.length;
   const responses = jobs.filter((j) => !isNoResponse(j.status)).length;
   const responseRate = conv(responses, total);
-  const offers = jobs.filter((j) => j.status === "Offer").length;
+  const offers = jobs.filter((j) => isOfferStage(j.status)).length;
 
   // Time-to-reply: use first event (any kind) per job after applied_date
   const avgReplyDays = useMemo(() => {
@@ -104,7 +104,7 @@ function Analytics() {
       const entry = map.get(v) ?? { total: 0, responses: 0, offers: 0 };
       entry.total += 1;
       if (!isNoResponse(j.status)) entry.responses += 1;
-      if (j.status === "Offer") entry.offers += 1;
+      if (isOfferStage(j.status)) entry.offers += 1;
       map.set(v, entry);
     });
     return Array.from(map, ([name, v]) => ({ name, total: v.total, rate: conv(v.responses, v.total), offers: v.offers }))

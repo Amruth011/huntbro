@@ -44,7 +44,7 @@ export function TodayStrip() {
         supabase
           .from("jobs")
           .select("id", { count: "exact", head: true })
-          .eq("status", "Offer"),
+          .in("status", ["Offer", "Joined", "Offer Declined", "Fired / Laid Off"]),
       ]);
 
       const followUps = saved.data ?? [];

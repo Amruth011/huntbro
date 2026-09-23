@@ -1,4 +1,4 @@
-import { isNoResponse, isInterviewStage, isRejected, type Job } from "@/lib/jobs-shared";
+import { isNoResponse, isOfferStage, isInterviewStage, isRejected, type Job } from "@/lib/jobs-shared";
 
 export type InsightRoute = "/dashboard" | "/outreach" | "/resumes" | "/saved" | "/jobs/new";
 
@@ -26,8 +26,8 @@ function group(jobs: Job[], key: (j: Job) => string | null): Map<string, Bucket>
     const b = map.get(k) ?? { total: 0, responses: 0, interviews: 0, offers: 0 };
     b.total += 1;
     if (!isNoResponse(j.status)) b.responses += 1;
-    if (isInterviewStage(j.status) || j.status === "Offer") b.interviews += 1;
-    if (j.status === "Offer") b.offers += 1;
+    if (isInterviewStage(j.status) || isOfferStage(j.status)) b.interviews += 1;
+    if (isOfferStage(j.status)) b.offers += 1;
     map.set(k, b);
   }
   return map;
@@ -104,9 +104,9 @@ export function buildInsights(jobs: Job[]): Insight[] {
 
   // 5. Interview stage drop-off
   const reachedInterview = jobs.filter(
-    (j) => isInterviewStage(j.status) || j.status === "Offer" || ["Rejected — R1", "Rejected — R2", "Rejected — Final"].includes(j.status),
+    (j) => isInterviewStage(j.status) || isOfferStage(j.status) || ["Rejected — R1", "Rejected — R2", "Rejected — Final"].includes(j.status),
   ).length;
-  const offers = jobs.filter((j) => j.status === "Offer").length;
+  const offers = jobs.filter((j) => isOfferStage(j.status)).length;
   if (reachedInterview >= MIN_SAMPLE) {
     const closeRate = pct(offers, reachedInterview);
     if (closeRate < 20) {
