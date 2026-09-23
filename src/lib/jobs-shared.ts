@@ -108,3 +108,7 @@ export type JobEvent = {
 };
 
 export const EVENT_KINDS = ["email", "call", "interview", "offer", "rejection", "note"] as const;
+
+// Offer reached (includes post-offer outcomes)
+export const POST_OFFER_STATUSES = ["Offer", "Joined", "Offer Declined", "Fired / Laid Off"] as const;
+export const isOfferStage = (s: string) => (POST_OFFER_STATUSES as readonly string[]).includes(s);
