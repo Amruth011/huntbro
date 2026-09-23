@@ -564,20 +564,21 @@ function Th({
 }
 
 // ---------- Funnel widget ----------
+const POST_OFFER = ["Offer", "Joined", "Offer Declined", "Fired / Laid Off"];
 const SCREENING_REACHED = new Set([
   "Screening", "Rejected — Screening",
   "Interview R1", "Interview R2", "Final Round", "Interview",
   "Rejected — R1", "Rejected — R2", "Rejected — Final",
-  "Offer",
+  ...POST_OFFER,
 ]);
 const INTERVIEW_REACHED = new Set([
   "Interview R1", "Interview R2", "Final Round", "Interview",
   "Rejected — R1", "Rejected — R2", "Rejected — Final",
-  "Offer",
+  ...POST_OFFER,
 ]);
 const APPLIED_ANY = new Set([
   "Applied", "Screening", "Interview R1", "Interview R2", "Final Round",
-  "Interview", "Offer", "Rejected — Direct", "Rejected — Screening",
+  "Interview", ...POST_OFFER, "Rejected — Direct", "Rejected — Screening",
   "Rejected — R1", "Rejected — R2", "Rejected — Final", "Withdrew", "Ghosted",
 ]);
 
