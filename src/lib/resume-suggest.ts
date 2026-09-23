@@ -1,4 +1,4 @@
-import { isInterviewStage, type Job } from "@/lib/jobs-shared";
+import { isInterviewStage, isOfferStage, type Job } from "@/lib/jobs-shared";
 
 const STOP = new Set(
   "a an the and or but if then else for to of in on at by with from as is are was were be been being have has had do does did will would should could may might must can this that these those you your our their its it we they he she them us not no yes about into over under above below more less than so such very just also only own same each any all some few many most other another new used using use work working works role roles job jobs company companies team teams year years month months day days req requirement requirements responsibilities responsibility skills skill experience experiences preferred required must have good strong excellent ability able across within including plus etc eg ie".split(
@@ -37,7 +37,7 @@ function cosine(a: Map<string, number>, b: Map<string, number>): number {
 
 // Weight per past-job outcome — how "successful" was this application?
 function statusWeight(status: string): number {
-  if (status === "Offer") return 3;
+  if (isOfferStage(status)) return 3;
   if (status === "Final Round") return 2.2;
   if (status === "Interview R2") return 1.8;
   if (status === "Interview R1") return 1.4;
