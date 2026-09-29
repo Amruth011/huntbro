@@ -27,6 +27,7 @@ import { OnboardingChecklist } from "@/components/OnboardingChecklist";
 import { InsightsPanel } from "@/components/InsightsPanel";
 import { AgentActivity } from "@/components/AgentActivity";
 import { undoableDelete } from "@/lib/undo";
+import { ExportMenu } from "@/components/ExportMenu";
 
 
 
@@ -417,7 +418,7 @@ function DashboardRoute() {
           <h1 className="text-2xl font-semibold">Dashboard</h1>
           <p className="text-sm text-muted-foreground">Track every opportunity in one place.</p>
         </div>
-        
+        <ExportMenu />
       </header>
 
       <OnboardingChecklist />
