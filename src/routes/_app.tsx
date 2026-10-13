@@ -27,6 +27,7 @@ import { CommandPalette } from "@/components/CommandPalette";
 import { AppShellSkeleton } from "@/components/Skeletons";
 import { useReminderNotifications } from "@/hooks/use-reminder-notifications";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export const Route = createFileRoute("/_app")({
   errorComponent: ({ error }) => <RouteError error={error} />,
@@ -268,7 +269,10 @@ function AppLayout() {
             <Logo className="h-[32px] w-[32px] rounded-lg" />
             <span className="text-base font-semibold tracking-tight">Huntbro</span>
           </Link>
-          <NotificationBell />
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <NotificationBell />
+          </div>
         </div>
         <div className="px-3 pt-3">
           <button
@@ -324,6 +328,7 @@ function AppLayout() {
           >
             <Search className="h-5 w-5" />
           </Button>
+          <ThemeToggle />
           <NotificationBell />
           <Avatar className="h-8 w-8">
             <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
