@@ -46,7 +46,15 @@ type Props = {
 
 
 function Missing({ label, onClick }: { label: string; onClick?: () => void }) {
-  if (!onClick) return <span className="text-muted-foreground">—</span>;
+  if (!onClick)
+    return (
+      <span
+        title={`No ${label} yet`}
+        className="inline-flex items-center rounded-md border border-dashed border-border/40 px-1.5 py-0.5 text-[11px] text-muted-foreground/40 select-none"
+      >
+        No {label}
+      </span>
+    );
   return (
     <button
       type="button"
