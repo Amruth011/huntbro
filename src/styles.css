@@ -116,6 +116,69 @@
     0 30px 60px -30px rgb(0 0 0 / 0.18);
 }
 
+/* Obsidian dark — deep #090d16 canvas, slate borders, glowing status accents */
+.dark {
+  --background: oklch(0.16 0.015 260);            /* #090d16 obsidian */
+  --foreground: oklch(0.94 0.005 260);
+
+  --card: oklch(0.19 0.018 260);
+  --card-foreground: oklch(0.94 0.005 260);
+
+  --popover: oklch(0.2 0.02 260);
+  --popover-foreground: oklch(0.94 0.005 260);
+
+  --primary: oklch(0.94 0.005 260);
+  --primary-foreground: oklch(0.16 0.015 260);
+
+  --secondary: oklch(0.23 0.02 260);
+  --secondary-foreground: oklch(0.94 0.005 260);
+
+  --muted: oklch(0.23 0.02 260);
+  --muted-foreground: oklch(0.62 0.015 260);
+
+  --accent: oklch(0.26 0.022 260);
+  --accent-foreground: oklch(0.94 0.005 260);
+
+  --destructive: oklch(0.62 0.2 25);
+  --destructive-foreground: oklch(0.985 0 0);
+
+  --border: oklch(0.28 0.02 260);
+  --input: oklch(0.3 0.02 260);
+  --ring: oklch(0.7 0.01 260);
+
+  --chart-1: oklch(0.9 0.01 260);
+  --chart-2: oklch(0.7 0.02 260);
+  --chart-3: oklch(0.55 0.02 260);
+  --chart-4: oklch(0.45 0.02 260);
+  --chart-5: oklch(0.35 0.02 260);
+
+  --sidebar: oklch(0.17 0.016 260);
+  --sidebar-foreground: oklch(0.94 0.005 260);
+  --sidebar-primary: oklch(0.94 0.005 260);
+  --sidebar-primary-foreground: oklch(0.16 0.015 260);
+  --sidebar-accent: oklch(0.23 0.02 260);
+  --sidebar-accent-foreground: oklch(0.94 0.005 260);
+  --sidebar-border: oklch(0.28 0.02 260);
+  --sidebar-ring: oklch(0.7 0.01 260);
+
+  /* Status accents — brighter so they glow on obsidian */
+  --status-applied: oklch(0.72 0.14 230);
+  --status-screening: oklch(0.78 0.15 70);
+  --status-interview: oklch(0.7 0.16 285);
+  --status-offer: oklch(0.74 0.16 155);
+  --status-rejected: oklch(0.68 0.2 25);
+  --status-irejected: oklch(0.7 0.16 340);
+  --status-ghosted: oklch(0.6 0.02 256);
+
+  --gradient-hero: linear-gradient(180deg, #0b101c 0%, #090d16 100%);
+  --shadow-glow: 0 12px 40px -12px rgb(0 0 0 / 0.6);
+  --shadow-premium:
+    0 1px 0 0 rgb(255 255 255 / 0.06) inset,
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 10px 30px -12px rgb(0 0 0 / 0.6),
+    0 30px 60px -30px rgb(0 0 0 / 0.6);
+}
+
 @layer base {
   * { border-color: var(--color-border); }
   html, body {
