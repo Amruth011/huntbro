@@ -33,6 +33,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
+import { celebrateOffer } from "@/lib/celebrate";
 import { STATUSES, type Job } from "@/lib/jobs-shared";
 
 type Props = {
