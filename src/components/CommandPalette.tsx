@@ -116,7 +116,11 @@ export function CommandPalette({ open, onOpenChange }: Props) {
       ctx?.snapshots.forEach(([k, v]) => qc.setQueryData(k as unknown as readonly unknown[], v));
       toast.error(e instanceof Error ? e.message : "Failed to update");
     },
-    onSuccess: (_d, v) => toast.success(`Moved to ${v.status}`),
+    onSuccess: (_d, v) => {
+      const job = qc.getQueryData<JobLite[]>(["cmdk-jobs"])?.find((j) => j.id === v.id);
+      if (v.status === "Offer" || v.status === "Joined") void celebrateOffer(job?.company, v.status);
+      else toast.success(`Moved to ${v.status}`);
+    },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ["jobs"] });
       qc.invalidateQueries({ queryKey: ["cmdk-jobs"] });

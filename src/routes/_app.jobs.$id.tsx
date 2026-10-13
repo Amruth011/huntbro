@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { JobForm, type JobFormData } from "@/components/JobForm";
 import { toast } from "sonner";
+import { celebrateOffer, shouldCelebrate } from "@/lib/celebrate";
 import type { Job, JobEvent } from "@/lib/jobs-shared";
 import { EVENT_KINDS } from "@/lib/jobs-shared";
 import { useState } from "react";
@@ -183,7 +184,8 @@ function EditJob() {
       toast.error(error.message);
       return;
     }
-    toast.success("Updated");
+    if (shouldCelebrate(job.status, f.status)) void celebrateOffer(f.company || job.company, f.status);
+    else toast.success("Updated");
     navigate({ to: "/dashboard" });
   };
 

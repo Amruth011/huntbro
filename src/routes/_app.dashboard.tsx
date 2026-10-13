@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { celebrateOffer, shouldCelebrate } from "@/lib/celebrate";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -378,8 +379,13 @@ function DashboardRoute() {
   });
 
   const changeStatus = (id: string, status: string) => {
-    const prevStatus = jobs.find((j) => j.id === id)?.status;
+    const job = jobs.find((j) => j.id === id);
+    const prevStatus = job?.status;
     statusMutation.mutate({ id, status });
+    if (shouldCelebrate(prevStatus, status)) {
+      void celebrateOffer(job?.company, status);
+      return;
+    }
     if (prevStatus && prevStatus !== status) {
       toast.success(`Moved to ${status}`, {
         action: {
