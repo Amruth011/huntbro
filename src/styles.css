@@ -292,6 +292,19 @@
   &::-webkit-scrollbar { display: none; }
 }
 
+/* Kanban card spring pop when it lands in a new column */
+@keyframes kanban-pop {
+  0% { transform: scale(0.9); }
+  55% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+@utility animate-kanban-pop {
+  animation: kanban-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-kanban-pop { animation: none; }
+}
+
 /* Premium monochrome glass — frosted whites with refined neutral shadows */
 @utility glass {
   background:
