@@ -185,7 +185,7 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
       {/* Desktop board */}
       <div className="hidden md:block space-y-2">
       <p className="text-[11px] text-muted-foreground/80">
-        Tip: focus a card and use <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">←</kbd>/<kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">→</kbd> to change status, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">1–9</kbd> to jump, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">↵</kbd> to open, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">E</kbd> or double-click to edit.
+        Tip: focus a card and use <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">←</kbd>/<kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">→</kbd> to change status, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">1–9</kbd> to jump, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">↵</kbd> to open, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">E</kbd> or double-click to edit. Hit <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">⌘K</kbd> anytime to search or add.
       </p>
       <div
         ref={scrollRef}
