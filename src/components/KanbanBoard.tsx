@@ -70,7 +70,7 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
       const idx = STATUSES.indexOf(job.status as (typeof STATUSES)[number]);
       if (idx === -1) return;
       const next = e.key === "ArrowLeft" ? Math.max(0, idx - 1) : Math.min(STATUSES.length - 1, idx + 1);
-      if (next !== idx) onStatusChange(job.id, STATUSES[next]);
+      if (next !== idx) { onStatusChange(job.id, STATUSES[next]); celebrateMove(job.id); }
       return;
     }
     // Enter — open detail
@@ -85,6 +85,7 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
       if (n < STATUSES.length && STATUSES[n] !== job.status) {
         e.preventDefault();
         onStatusChange(job.id, STATUSES[n]);
+        celebrateMove(job.id);
       }
     }
   };
@@ -203,7 +204,10 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
               setOverCol(null);
               if (draggingId) {
                 const job = jobs.find((j) => j.id === draggingId);
-                if (job && job.status !== status) onStatusChange(draggingId, status);
+                if (job && job.status !== status) {
+                  onStatusChange(draggingId, status);
+                  celebrateMove(draggingId);
+                }
               }
               setDraggingId(null);
             }}
@@ -315,9 +319,9 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
                       e.dataTransfer.effectAllowed = "move";
                     }}
                     onDragEnd={() => { setDraggingId(null); setOverCol(null); }}
-                    className={`group relative cursor-grab rounded-md border bg-background/80 p-2 text-xs shadow-sm outline-none transition active:cursor-grabbing ${
-                      draggingId === job.id ? "opacity-50" : "hover:shadow-md"
-                    } ${
+                    className={`group relative cursor-grab rounded-md border bg-background/80 p-2 text-xs shadow-sm outline-none transition-[box-shadow,transform,opacity] duration-200 ease-out active:cursor-grabbing ${
+                      draggingId === job.id ? "scale-[1.04] rotate-1 opacity-60 shadow-lg" : "hover:-translate-y-0.5 hover:shadow-md"
+                    } ${popId === job.id ? "animate-kanban-pop" : ""} ${
                       isFocused ? "ring-2 ring-primary ring-offset-1" : "focus-visible:ring-2 focus-visible:ring-primary"
                     }`}
                     style={{ borderLeft: `3px solid ${color}` }}
