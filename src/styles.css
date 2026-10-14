@@ -66,7 +66,7 @@
   --secondary-foreground: oklch(0.18 0 0);
 
   --muted: oklch(0.955 0 0);
-  --muted-foreground: oklch(0.21 0 0);            /* 50% darker secondary text */
+  --muted-foreground: oklch(0.252 0 0);           /* secondary text: darkened, 20% lighter than before */
 
   --accent: oklch(0.93 0 0);
   --accent-foreground: oklch(0.18 0 0);
