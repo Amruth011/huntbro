@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { STATUSES, statusVar, type Job } from "@/lib/jobs-shared";
 import { GripVertical, Pencil, Check, X } from "lucide-react";
+import { playNotificationSound } from "@/lib/notification-sounds";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -21,8 +22,18 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
   const [editRole, setEditRole] = useState("");
   const [editCompany, setEditCompany] = useState("");
   const [activeStatus, setActiveStatus] = useState<string>("__all__");
+  const [popId, setPopId] = useState<string | null>(null);
+  const popTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  // Soft sound + spring pop when a card lands in a new column
+  const celebrateMove = (id: string) => {
+    playNotificationSound("nudge");
+    setPopId(id);
+    if (popTimer.current) clearTimeout(popTimer.current);
+    popTimer.current = setTimeout(() => setPopId(null), 500);
+  };
 
   // Auto-scroll vertically when dragging near viewport edges
   useEffect(() => {
@@ -59,7 +70,7 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
       const idx = STATUSES.indexOf(job.status as (typeof STATUSES)[number]);
       if (idx === -1) return;
       const next = e.key === "ArrowLeft" ? Math.max(0, idx - 1) : Math.min(STATUSES.length - 1, idx + 1);
-      if (next !== idx) onStatusChange(job.id, STATUSES[next]);
+      if (next !== idx) { onStatusChange(job.id, STATUSES[next]); celebrateMove(job.id); }
       return;
     }
     // Enter — open detail
@@ -74,6 +85,7 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
       if (n < STATUSES.length && STATUSES[n] !== job.status) {
         e.preventDefault();
         onStatusChange(job.id, STATUSES[n]);
+        celebrateMove(job.id);
       }
     }
   };
@@ -173,7 +185,7 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
       {/* Desktop board */}
       <div className="hidden md:block space-y-2">
       <p className="text-[11px] text-muted-foreground/80">
-        Tip: focus a card and use <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">←</kbd>/<kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">→</kbd> to change status, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">1–9</kbd> to jump, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">↵</kbd> to open, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">E</kbd> or double-click to edit.
+        Tip: focus a card and use <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">←</kbd>/<kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">→</kbd> to change status, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">1–9</kbd> to jump, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">↵</kbd> to open, <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">E</kbd> or double-click to edit. Hit <kbd className="rounded bg-muted px-1 py-0.5 text-[10px]">⌘K</kbd> anytime to search or add.
       </p>
       <div
         ref={scrollRef}
@@ -192,7 +204,10 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
               setOverCol(null);
               if (draggingId) {
                 const job = jobs.find((j) => j.id === draggingId);
-                if (job && job.status !== status) onStatusChange(draggingId, status);
+                if (job && job.status !== status) {
+                  onStatusChange(draggingId, status);
+                  celebrateMove(draggingId);
+                }
               }
               setDraggingId(null);
             }}
@@ -304,9 +319,9 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
                       e.dataTransfer.effectAllowed = "move";
                     }}
                     onDragEnd={() => { setDraggingId(null); setOverCol(null); }}
-                    className={`group relative cursor-grab rounded-md border bg-background/80 p-2 text-xs shadow-sm outline-none transition active:cursor-grabbing ${
-                      draggingId === job.id ? "opacity-50" : "hover:shadow-md"
-                    } ${
+                    className={`group relative cursor-grab rounded-md border bg-background/80 p-2 text-xs shadow-sm outline-none transition-[box-shadow,transform,opacity] duration-200 ease-out active:cursor-grabbing ${
+                      draggingId === job.id ? "scale-[1.04] rotate-1 opacity-60 shadow-lg" : "hover:-translate-y-0.5 hover:shadow-md"
+                    } ${popId === job.id ? "animate-kanban-pop" : ""} ${
                       isFocused ? "ring-2 ring-primary ring-offset-1" : "focus-visible:ring-2 focus-visible:ring-primary"
                     }`}
                     style={{ borderLeft: `3px solid ${color}` }}
