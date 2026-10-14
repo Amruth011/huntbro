@@ -22,8 +22,18 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
   const [editRole, setEditRole] = useState("");
   const [editCompany, setEditCompany] = useState("");
   const [activeStatus, setActiveStatus] = useState<string>("__all__");
+  const [popId, setPopId] = useState<string | null>(null);
+  const popTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  // Soft sound + spring pop when a card lands in a new column
+  const celebrateMove = (id: string) => {
+    playNotificationSound("nudge");
+    setPopId(id);
+    if (popTimer.current) clearTimeout(popTimer.current);
+    popTimer.current = setTimeout(() => setPopId(null), 500);
+  };
 
   // Auto-scroll vertically when dragging near viewport edges
   useEffect(() => {
