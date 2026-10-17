@@ -48,6 +48,9 @@
 
 /* Huntbro — Monochrome premium theme (refined black & white) */
 :root {
+  --screen-warmth: 0;
+  --screen-warmth-tint: #ffd29a;
+  --screen-warmth-strength: 0.22;
   --radius: 0.875rem;
 
   --background: oklch(0.985 0 0);                 /* near-white */
@@ -432,3 +435,15 @@
   background: linear-gradient(180deg, #0b101c 0%, #090d16 50%, #070a12 100%);
 }
 .dark .app-aurora::before { opacity: 0.15; mix-blend-mode: screen; }
+
+/* An inert tint above all surfaces, including portaled menus and dialogs. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  background: var(--screen-warmth-tint);
+  opacity: calc(var(--screen-warmth) * var(--screen-warmth-strength));
+  mix-blend-mode: multiply;
+}
