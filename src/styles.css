@@ -134,7 +134,7 @@
   --secondary-foreground: oklch(0.94 0.005 260);
 
   --muted: oklch(0.23 0.02 260);
-  --muted-foreground: oklch(0.62 0.015 260);
+  --muted-foreground: oklch(0.78 0.01 260);
 
   --accent: oklch(0.26 0.022 260);
   --accent-foreground: oklch(0.94 0.005 260);
@@ -417,3 +417,18 @@
     opacity: 0.5;
   }
 }
+
+/* Dark mode glass — unlayered so it beats the light glass utilities */
+.dark .glass, .dark .glass-strong, .dark .glass-scrolled, .dark .glass-subtle {
+  background: linear-gradient(135deg,
+    color-mix(in oklab, var(--card) 92%, transparent) 0%,
+    color-mix(in oklab, var(--card) 80%, transparent) 100%);
+  border-color: color-mix(in oklab, white 10%, transparent);
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in oklab, white 6%, transparent),
+    0 12px 32px -14px rgb(0 0 0 / 0.6);
+}
+.dark .app-aurora {
+  background: linear-gradient(180deg, #0b101c 0%, #090d16 50%, #070a12 100%);
+}
+.dark .app-aurora::before { opacity: 0.15; mix-blend-mode: screen; }
