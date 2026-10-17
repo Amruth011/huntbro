@@ -17,6 +17,10 @@ describe("appearance preferences", () => {
     assert.equal(normalizeWarmth(51.6), 52);
     assert.equal(normalizeWarmth(Number.NaN), 0);
   });
+  test("warmth tops out at 50% stronger than the previous ceiling", () => {
+    assert.equal(cssToken("screen-warmth-strength"), "0.33");
+    assert.equal(cssToken("screen-warmth"), "0");
+  });
   test("defaults remain light and neutral without browser storage", () => {
     assert.equal(getStoredTheme(), "light");
     assert.equal(getStoredWarmth(), 0);
