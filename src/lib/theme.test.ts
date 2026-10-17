@@ -1,6 +1,14 @@
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { strict as assert } from "node:assert";
 import { normalizeWarmth, getStoredTheme, getStoredWarmth, THEME_INIT_SCRIPT } from "./theme";
+
+function cssToken(name: string): string {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const match = css.match(new RegExp(`--${name}:\\s*([^;]+);`));
+  assert.ok(match, `--${name} is missing from styles.css`);
+  return match[1].trim();
+}
 
 describe("appearance preferences", () => {
   test("warmth stays within the adjustable range", () => {
