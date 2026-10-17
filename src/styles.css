@@ -50,7 +50,7 @@
 :root {
   --screen-warmth: 0;
   --screen-warmth-tint: #ffd29a;
-  --screen-warmth-strength: 0.22;
+  --screen-warmth-strength: 0.33;
   --radius: 0.875rem;
 
   --background: oklch(0.985 0 0);                 /* near-white */
