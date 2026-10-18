@@ -35,8 +35,11 @@ import { ExportMenu } from "@/components/ExportMenu";
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard — Huntbro" },
-      { name: "description", content: "Track all your opportunities in one place." },
+      { title: "Job application dashboard — Huntbro" },
+      { name: "description", content: "Your Huntbro job application dashboard: every application on a Kanban pipeline, quick-save from any job link, follow-up reminders, and per-job timelines." },
+      { property: "og:title", content: "Job application dashboard — Huntbro" },
+      { property: "og:description", content: "Track every job application on a Kanban pipeline with reminders and per-job timelines." },
+      { property: "og:type", content: "website" },
     ],
   }),
   component: DashboardRoute,
@@ -421,7 +424,7 @@ function DashboardRoute() {
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Dashboard</h1>
+          <h1 className="text-2xl font-semibold">Job application dashboard</h1>
           <p className="text-sm text-muted-foreground">Track every opportunity in one place.</p>
         </div>
         <ExportMenu />
