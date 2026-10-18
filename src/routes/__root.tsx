@@ -71,6 +71,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "keywords", content: "job application tracker, job hunt CRM, interview tracker, application funnel, response rate, salary benchmark, CTC tracker, resume performance" },
       { name: "author", content: "Huntbro" },
       { name: "robots", content: "index, follow, max-image-preview:large, max-snippet:-1" },
+      { name: "google-site-verification", content: "sB44dKQBHCd4xEUFek_7K3OZWHy3nkfqd7VkTooNr08" },
       { property: "og:title", content: "Huntbro — Track every job application, interview & offer" },
       { property: "og:description", content: "Huntbro is the job hunt command center: track applications, log every email/call/interview on a per-job timeline, see your application funnel, response rate, best resumes, and benchmark expected vs offered CTC." },
       { property: "og:type", content: "website" },
