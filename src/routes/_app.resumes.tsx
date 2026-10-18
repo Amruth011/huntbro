@@ -149,7 +149,7 @@ function Resumes() {
   return (
     <div className="space-y-6 pb-20 md:pb-0">
       <div>
-        <h1 className="text-2xl font-semibold">Documents</h1>
+        <h1 className="text-2xl font-semibold">Resumes & cover letters</h1>
         <p className="text-sm text-muted-foreground">Resumes & cover letters — upload files, paste text, or link to externally hosted versions.</p>
       </div>
 

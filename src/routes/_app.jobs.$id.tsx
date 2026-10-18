@@ -28,11 +28,14 @@ export const Route = createFileRoute("/_app/jobs/$id")({
   notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
-      { title: "Job timeline — Huntbro" },
+      { title: "Job application timeline & details — Huntbro" },
       {
         name: "description",
-        content: "Edit and track every interaction for this job application.",
+        content: "Edit a job application's details and log every email, call, interview, and offer on its timeline with timestamps.",
       },
+      { property: "og:title", content: "Job application timeline & details — Huntbro" },
+      { property: "og:description", content: "The full story of one job application: details, status, and a timestamped timeline of every interaction." },
+      { property: "og:type", content: "website" },
     ],
   }),
   component: EditJob,

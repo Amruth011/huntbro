@@ -38,7 +38,7 @@ function ExtensionPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 md:p-6">
       <div>
-        <h1 className="text-2xl font-semibold">Browser extension</h1>
+        <h1 className="text-2xl font-semibold">Huntbro browser extension</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           One-click save any job posting from LinkedIn, Wellfound, Indeed, or a company careers page — the AI extractor fills in the rest.
         </p>

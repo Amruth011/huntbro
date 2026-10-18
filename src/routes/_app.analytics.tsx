@@ -165,7 +165,7 @@ function Analytics() {
   return (
     <div className="space-y-6 pb-20 md:pb-0">
       <header>
-        <h1 className="text-2xl font-semibold">Analytics</h1>
+        <h1 className="text-2xl font-semibold">Job hunt analytics & salary benchmarks</h1>
         <p className="text-sm text-muted-foreground">Funnel, response insights and salary benchmarking from your application data.</p>
       </header>
 
