@@ -5,9 +5,15 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/public")({
   head: () => ({
     meta: [
-      { title: "Public demo — Huntbro" },
-      { name: "description", content: "A public demo of the opportunity tracking dashboard built with Lovable." },
+      { title: "Huntbro job application tracker demo — Huntbro" },
+      { name: "description", content: "A read-only demo of Huntbro's job application tracker: sample applications on a Kanban pipeline with statuses, sources, and categories. Your real data stays private behind sign-in." },
+      { property: "og:title", content: "Huntbro job application tracker demo — Huntbro" },
+      { property: "og:description", content: "See Huntbro's job application tracker in action with sample applications — no sign-up needed." },
+      { property: "og:url", content: "https://huntbro.lovable.app/public" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
+    links: [{ rel: "canonical", href: "https://huntbro.lovable.app/public" }],
   }),
   component: PublicDemo,
   errorComponent: () => (
@@ -34,7 +40,7 @@ function PublicDemo() {
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6">
       <header className="space-y-2">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold">Public demo</h1>
+          <h1 className="text-2xl font-semibold">Huntbro job application tracker demo</h1>
           <Button asChild variant="outline" size="sm">
             <Link to="/">Back to home</Link>
           </Button>

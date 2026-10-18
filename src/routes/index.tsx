@@ -193,8 +193,8 @@ function Landing() {
             AI-powered job extraction
           </div>
           <h1 className="text-5xl font-semibold tracking-tight md:text-7xl">
-            Your job hunt,
-            <span className="block italic font-light text-muted-foreground">finally organized.</span>
+            Huntbro: the job application tracker
+            <span className="block italic font-light text-muted-foreground">that keeps your whole hunt organized.</span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base text-muted-foreground md:text-lg">
             A job-application tracker for serious job seekers. Log every email, call, and
@@ -378,6 +378,7 @@ function Landing() {
             <a href="#how-it-works" className="hover:text-foreground">How it works</a>
             <a href="#features" className="hover:text-foreground">Features</a>
             <a href="#faq" className="hover:text-foreground">FAQ</a>
+            <Link to="/job-application-tracker" className="hover:text-foreground">Guide</Link>
             <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
             <Link to="/terms" className="hover:text-foreground">Terms</Link>
           </div>
