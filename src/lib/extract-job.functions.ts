@@ -188,10 +188,14 @@ export const extractJobFromInput = createServerFn({ method: "POST" })
     const text = typeof data?.text === "string" ? data.text.trim() : "";
     if (!url && !text) throw new Error("Provide a job URL or paste the job description");
     if (url) {
+      let parsed: URL;
       try {
-        new URL(url);
+        parsed = new URL(url);
       } catch {
         throw new Error("Invalid URL");
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        throw new Error("Only http(s) links are supported");
       }
       if (url.length > 2048) throw new Error("URL too long");
     }
