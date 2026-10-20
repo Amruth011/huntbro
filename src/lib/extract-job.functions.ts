@@ -26,21 +26,124 @@ function stripHtml(html: string): string {
     .trim();
 }
 
+const BLOCKED_HOSTNAMES = new Set([
+  "localhost",
+  "localhost.localdomain",
+  "ip6-localhost",
+  "ip6-loopback",
+]);
+const BLOCKED_SUFFIXES = [".localhost", ".local", ".internal", ".lan", ".home", ".corp"];
+
+function isPrivateIPv4(ip: string): boolean {
+  const parts = ip.split(".").map((p) => Number(p));
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+  const [a, b] = parts;
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 100 && b >= 64 && b <= 127) || // CGNAT
+    (a === 169 && b === 254) || // link-local
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && (b === 0 || b === 168)) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    a >= 224 // multicast / reserved / broadcast
+  );
+}
+
+function isPrivateIPv6(ip: string): boolean {
+  const n = ip.toLowerCase().replace(/^\[|\]$/g, "");
+  if (n === "::" || n === "::1") return true;
+  if (n.startsWith("fe8") || n.startsWith("fe9") || n.startsWith("fea") || n.startsWith("feb")) return true; // fe80::/10 link-local
+  if (n.startsWith("fc") || n.startsWith("fd")) return true; // fc00::/7 unique local
+  const mapped = n.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (mapped) return isPrivateIPv4(mapped[1]);
+  return false;
+}
+
+function isIpLiteral(host: string): boolean {
+  return /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(":");
+}
+
+async function resolveHostIps(hostname: string): Promise<string[]> {
+  const ips: string[] = [];
+  for (const type of ["A", "AAAA"]) {
+    try {
+      const r = await fetch(
+        `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(hostname)}&type=${type}`,
+        { headers: { accept: "application/dns-json" } },
+      );
+      if (!r.ok) continue;
+      const j = (await r.json()) as { Answer?: Array<{ data?: string }> };
+      for (const a of j.Answer ?? []) if (typeof a.data === "string") ips.push(a.data);
+    } catch {
+      // DNS lookup failed for this record type; ignore
+    }
+  }
+  return ips;
+}
+
+// SSRF guard: only allow public http(s) destinations. Blocks private/loopback/
+// link-local IPs, local hostnames, and domains that resolve to private ranges.
+async function assertPublicUrl(raw: string): Promise<URL> {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error("Invalid URL");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new Error("Only http(s) links are supported");
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (BLOCKED_HOSTNAMES.has(host) || BLOCKED_SUFFIXES.some((s) => host.endsWith(s))) {
+    throw new Error("That link points to a local or private address");
+  }
+  if (isIpLiteral(host)) {
+    if (isPrivateIPv4(host) || isPrivateIPv6(host)) {
+      throw new Error("That link points to a local or private address");
+    }
+    return parsed;
+  }
+  const ips = await resolveHostIps(host);
+  if (ips.length === 0) throw new Error("Could not resolve that link");
+  for (const ip of ips) {
+    if (isPrivateIPv4(ip) || isPrivateIPv6(ip)) {
+      throw new Error("That link points to a local or private address");
+    }
+  }
+  return parsed;
+}
+
 async function fetchPageText(url: string): Promise<string> {
+  // Validate before touching the network so SSRF errors surface to the user.
+  let current = await assertPublicUrl(url);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
-      },
-      redirect: "follow",
-    });
-    if (!res.ok) return "";
+    let res: Response | null = null;
+    // Follow redirects manually, re-validating every hop.
+    for (let hop = 0; hop < 4; hop++) {
+      res = await fetch(current, {
+        signal: controller.signal,
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        redirect: "manual",
+      });
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get("location");
+        if (!loc) return "";
+        current = await assertPublicUrl(new URL(loc, current).toString());
+        res = null;
+        continue;
+      }
+      break;
+    }
+    if (!res || !res.ok) return "";
     const ct = res.headers.get("content-type") || "";
     if (!ct.includes("text/html") && !ct.includes("xml") && !ct.includes("json")) return "";
     const buf = await res.arrayBuffer();
