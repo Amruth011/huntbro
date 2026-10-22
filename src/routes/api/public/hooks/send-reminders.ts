@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import webpush from "web-push";
+import { IST_OFFSET_MS, localDateKey, addDays, localDayRangeUtc } from "@/lib/reminder-dates";
 
 type SavedRow = {
   id: string;
@@ -46,7 +47,6 @@ type PushOutcome = {
   message?: string;
 };
 
-import { DAY_MS, IST_OFFSET_MS, localDateKey, addDays, localDayRangeUtc } from "@/lib/reminder-dates";
 const ACTIVE_STATUSES = [
   "Applied",
   "Screening",
@@ -76,21 +76,6 @@ const SOUND_BY_KIND: Record<string, string> = {
   outreach_sent_15d: "knock",
 };
 
-function localDateKey(date: Date): string {
-  return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
-}
-
-function addDays(dateKey: string, days: number): string {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day) + days * DAY_MS).toISOString().slice(0, 10);
-}
-
-function localDayRangeUtc(dateKey: string) {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  const start = new Date(Date.UTC(year, month - 1, day) - IST_OFFSET_MS);
-  const end = new Date(start.getTime() + DAY_MS);
-  return { start, end };
-}
 
 async function sendPushWithTimeout(
   subscription: SubRow,
