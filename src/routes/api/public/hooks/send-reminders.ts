@@ -46,8 +46,7 @@ type PushOutcome = {
   message?: string;
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+import { DAY_MS, IST_OFFSET_MS, localDateKey, addDays, localDayRangeUtc } from "@/lib/reminder-dates";
 const ACTIVE_STATUSES = [
   "Applied",
   "Screening",
