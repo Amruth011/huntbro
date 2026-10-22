@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import webpush from "web-push";
+import { IST_OFFSET_MS, localDateKey, addDays, localDayRangeUtc } from "@/lib/reminder-dates";
 
 type SavedRow = {
   id: string;
@@ -46,8 +47,6 @@ type PushOutcome = {
   message?: string;
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const ACTIVE_STATUSES = [
   "Applied",
   "Screening",
@@ -77,21 +76,6 @@ const SOUND_BY_KIND: Record<string, string> = {
   outreach_sent_15d: "knock",
 };
 
-function localDateKey(date: Date): string {
-  return new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
-}
-
-function addDays(dateKey: string, days: number): string {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day) + days * DAY_MS).toISOString().slice(0, 10);
-}
-
-function localDayRangeUtc(dateKey: string) {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  const start = new Date(Date.UTC(year, month - 1, day) - IST_OFFSET_MS);
-  const end = new Date(start.getTime() + DAY_MS);
-  return { start, end };
-}
 
 async function sendPushWithTimeout(
   subscription: SubRow,
@@ -548,10 +532,15 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
         );
         const userIds = Array.from(new Set(notices.map((n) => n.user_id)));
 
+        // Bound the dedup lookup: the longest reminder window is 30 days, so
+        // anything logged more than 45 days ago can never collide with a fresh
+        // notice. Without this, the query loads a user's entire history per run.
+        const dedupCutoffIso = new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000).toISOString();
         const { data: alreadyRows } = await admin
           .from("notification_log")
           .select("user_id,kind,ref_id,ref_stamp")
-          .in("user_id", userIds);
+          .in("user_id", userIds)
+          .gte("sent_at", dedupCutoffIso);
         const alreadySet = new Set(
           ((alreadyRows ?? []) as LogRow[]).map(
             (r) => `${r.user_id}|${r.kind}|${r.ref_id}|${r.ref_stamp}`,

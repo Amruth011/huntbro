@@ -2,36 +2,20 @@
 // Never import from client code — this file uses the service-role admin client.
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  DEFAULT_LIMITS,
+  RateLimitError,
+  RateLimitUnavailableError,
+  type RateLimitKind,
+} from "./rate-limit-shared";
 
-export type RateLimitKind =
-  | "ai_extract"
-  | "ai_scrape"
-  | "agent_hunt"
-  | "agent_outreach"
-  | "agent_pipeline";
+export { RateLimitError, RateLimitUnavailableError, DEFAULT_LIMITS };
+export type { RateLimitKind };
 
-const DEFAULT_LIMITS: Record<RateLimitKind, number> = {
-  ai_extract: 60,
-  ai_scrape: 120,
-  agent_hunt: 10,
-  agent_outreach: 20,
-  agent_pipeline: 30,
-};
-
-export class RateLimitError extends Error {
-  status = 429;
-  constructor(
-    public kind: RateLimitKind,
-    public used: number,
-    public limit: number,
-  ) {
-    super(
-      `Daily limit reached for ${kind} (${used}/${limit}). Resets at UTC midnight.`,
-    );
-  }
-}
-
-/** Atomically bump today's counter for (user, kind). Throws RateLimitError when over cap. */
+/** Atomically bump today's counter for (user, kind). Throws RateLimitError when over cap.
+ * Fails CLOSED: if the counter itself errors, we throw RateLimitUnavailableError
+ * instead of letting the request through — a broken limiter must never become
+ * unlimited AI spend. */
 export async function checkAndBumpUsage(
   userId: string,
   kind: RateLimitKind,
@@ -45,8 +29,7 @@ export async function checkAndBumpUsage(
   });
   if (error) {
     console.error("[rate-limit] bump failed", { userId, kind, error: error.message });
-    // Fail open: don't block the user on infra issues, but log it.
-    return { used: 0, limit };
+    throw new RateLimitUnavailableError(kind);
   }
   const row = Array.isArray(data) ? data[0] : data;
   const used = row?.current_count ?? 0;
