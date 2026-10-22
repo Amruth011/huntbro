@@ -45,7 +45,8 @@ function isPrivateIPv4(ip: string): boolean {
     (a === 100 && b >= 64 && b <= 127) || // CGNAT
     (a === 169 && b === 254) || // link-local
     (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && (b === 0 || b === 168)) ||
+    (a === 192 && b === 168) ||
+    (a === 192 && b === 0 && (c === 0 || c === 2)) || // 192.0.0.0/24, 192.0.2.0/24 only
     (a === 198 && (b === 18 || b === 19)) ||
     a >= 224 // multicast / reserved / broadcast
   );
@@ -116,8 +117,13 @@ async function assertPublicUrl(raw: string): Promise<URL> {
 }
 
 async function fetchPageText(url: string): Promise<string> {
-  // Validate before touching the network so SSRF errors surface to the user.
-  let current = await assertPublicUrl(url);
+  // Never fetch unsafe/unresolvable links, but fall back to URL-only extraction instead of failing.
+  let current: URL;
+  try {
+    current = await assertPublicUrl(url);
+  } catch {
+    return "";
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
