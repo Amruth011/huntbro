@@ -1,0 +1,54 @@
+import { describe, expect, test } from "bun:test";
+import {
+  IST_OFFSET_MS,
+  addDays,
+  localDateKey,
+  localDayRangeUtc,
+} from "./reminder-dates";
+
+describe("localDateKey (IST)", () => {
+  test("keeps the same date when UTC evening is still IST evening", () => {
+    // 18:00 UTC = 23:30 IST, same calendar day
+    expect(localDateKey(new Date("2026-10-20T18:00:00Z"))).toBe("2026-10-20");
+  });
+
+  test("rolls to the next day once IST passes midnight", () => {
+    // 19:00 UTC = 00:30 IST the next day
+    expect(localDateKey(new Date("2026-10-20T19:00:00Z"))).toBe("2026-10-21");
+  });
+
+  test("IST offset is exactly 5.5 hours", () => {
+    expect(IST_OFFSET_MS).toBe(5.5 * 60 * 60 * 1000);
+  });
+});
+
+describe("addDays", () => {
+  test("rolls across a month boundary", () => {
+    expect(addDays("2026-01-31", 1)).toBe("2026-02-01");
+  });
+
+  test("30-day ghost window: 30 days before Oct 20 is Sep 20", () => {
+    expect(addDays("2026-10-20", -30)).toBe("2026-09-20");
+  });
+
+  test("15-day follow-up window", () => {
+    expect(addDays("2026-10-20", -15)).toBe("2026-10-05");
+  });
+
+  test("rolls across a year boundary", () => {
+    expect(addDays("2026-01-10", -15)).toBe("2025-12-26");
+  });
+});
+
+describe("localDayRangeUtc", () => {
+  test("an IST day spans 18:30 UTC to 18:30 UTC", () => {
+    const { start, end } = localDayRangeUtc("2026-10-20");
+    expect(start.toISOString()).toBe("2026-10-19T18:30:00.000Z");
+    expect(end.toISOString()).toBe("2026-10-20T18:30:00.000Z");
+  });
+
+  test("range is exactly 24 hours", () => {
+    const { start, end } = localDayRangeUtc("2026-03-01");
+    expect(end.getTime() - start.getTime()).toBe(24 * 60 * 60 * 1000);
+  });
+});
