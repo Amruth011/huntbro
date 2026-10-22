@@ -532,10 +532,15 @@ export const Route = createFileRoute("/api/public/hooks/send-reminders")({
         );
         const userIds = Array.from(new Set(notices.map((n) => n.user_id)));
 
+        // Bound the dedup lookup: the longest reminder window is 30 days, so
+        // anything logged more than 45 days ago can never collide with a fresh
+        // notice. Without this, the query loads a user's entire history per run.
+        const dedupCutoffIso = new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000).toISOString();
         const { data: alreadyRows } = await admin
           .from("notification_log")
           .select("user_id,kind,ref_id,ref_stamp")
-          .in("user_id", userIds);
+          .in("user_id", userIds)
+          .gte("sent_at", dedupCutoffIso);
         const alreadySet = new Set(
           ((alreadyRows ?? []) as LogRow[]).map(
             (r) => `${r.user_id}|${r.kind}|${r.ref_id}|${r.ref_stamp}`,
