@@ -37,7 +37,7 @@ const BLOCKED_SUFFIXES = [".localhost", ".local", ".internal", ".lan", ".home", 
 function isPrivateIPv4(ip: string): boolean {
   const parts = ip.split(".").map((p) => Number(p));
   if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
-  const [a, b] = parts;
+  const [a, b, c] = parts;
   return (
     a === 0 ||
     a === 10 ||
