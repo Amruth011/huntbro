@@ -52,7 +52,7 @@ class Query implements PromiseLike<any> {
   private lim: number | null = null;
   private mode: "select" | "insert" | "update" | "upsert" | "delete" = "select";
   private payload: any = null;
-  private single: "one" | "maybe" | null = null;
+  private singleMode: "one" | "maybe" | null = null;
   private countOpt = false;
   private head = false;
   private conflict = "id";
@@ -104,10 +104,8 @@ class Query implements PromiseLike<any> {
   order(col: string, opts?: { ascending?: boolean }) { this.orders.push({ col, asc: opts?.ascending ?? true }); return this; }
   limit(n: number) { this.lim = n; return this; }
   range(from: number, to: number) { this.lim = to + 1; void from; return this; }
-  maybeSingle() { this.single = "maybe"; return this; }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  single_() { return this; }
-  get singleFn() { return this; }
+  maybeSingle() { this.singleMode = "maybe"; return this; }
+  single() { this.singleMode = "one"; return this; }
 
   private run(): { data: any; error: any; count?: number | null } {
     const all = readTable(this.table);
@@ -164,9 +162,9 @@ class Query implements PromiseLike<any> {
     }
     const count = out.length;
     if (this.lim != null) out = out.slice(0, this.lim);
-    if (this.single) {
+    if (this.singleMode) {
       const row = out[0] ?? null;
-      if (!row && this.single === "one") return { data: null, error: { message: "Not found", code: "PGRST116" } };
+      if (!row && this.singleMode === "one") return { data: null, error: { message: "Not found", code: "PGRST116" } };
       return { data: row, error: null };
     }
     return { data: this.head ? null : out, error: null, count: this.countOpt ? count : null };
@@ -182,13 +180,6 @@ class Query implements PromiseLike<any> {
     return Promise.resolve(res).then(ok, bad);
   }
 }
-// `.single()` name clashes with a private field, so attach it on the prototype.
-(Query.prototype as any).single = function (this: any) { this["single"] = undefined; return this; };
-Object.defineProperty(Query.prototype, "single", {
-  value: function (this: any) { (this as any).__single = true; (this as any)["single_flag"] = "one"; return setSingle(this, "one"); },
-});
-function setSingle(q: any, v: "one") { Object.defineProperty(q, "__mode", { value: v, configurable: true }); q.single = undefined; return q; }
-
 // ---------- files (IndexedDB) ----------
 function idb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { SOURCES } from "@/lib/jobs-shared";
 

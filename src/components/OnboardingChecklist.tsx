@@ -1,6 +1,6 @@
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Circle, X } from "lucide-react";
 import { useEffect, useState } from "react";

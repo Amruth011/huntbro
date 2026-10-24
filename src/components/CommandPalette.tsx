@@ -30,7 +30,7 @@ import {
   XCircle,
   Trophy,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import { celebrateOffer } from "@/lib/celebrate";

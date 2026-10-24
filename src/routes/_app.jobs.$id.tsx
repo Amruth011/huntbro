@@ -2,7 +2,7 @@ import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { JobDetailSkeleton } from "@/components/Skeletons";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { JobForm, type JobFormData } from "@/components/JobForm";
 import { toast } from "sonner";

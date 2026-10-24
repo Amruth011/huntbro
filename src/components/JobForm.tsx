@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import { STATUSES, JOB_TYPES, WORK_MODES, CTC_PERIODS } from "@/lib/jobs-shared";
 import { useSourceOptions } from "@/lib/use-source-options";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import { Upload, Loader2, Paperclip, Sparkles } from "lucide-react";

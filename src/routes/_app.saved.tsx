@@ -5,7 +5,7 @@ import { CardListSkeleton } from "@/components/Skeletons";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
 import { JOB_TYPES, WORK_MODES } from "@/lib/jobs-shared";
