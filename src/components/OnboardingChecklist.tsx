@@ -1,10 +1,10 @@
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Circle, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { PushToggle } from "@/components/PushToggle";
+
 
 const DISMISS_KEY = "huntbro.onboarding.dismissed";
 
@@ -118,8 +118,8 @@ export function OnboardingChecklist() {
         ))}
       </ul>
       <div className="mt-3 pt-3 border-t flex items-center justify-between gap-2 text-xs">
-        <span className="text-muted-foreground">Turn on notifications so you don't miss follow-ups.</span>
-        <PushToggle />
+        <span className="text-muted-foreground">Your data is saved on this device. Back it up from Export.</span>
+        {null}
       </div>
     </section>
   );

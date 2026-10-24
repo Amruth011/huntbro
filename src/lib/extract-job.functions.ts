@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 export type ExtractedJob = {
   role: string | null;
@@ -188,7 +187,6 @@ function pickString(obj: Record<string, unknown>, key: string): string | null {
 }
 
 export const extractJobFromInput = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((data: { url?: string; text?: string }) => {
     const url = typeof data?.url === "string" ? data.url.trim() : "";
     const text = typeof data?.text === "string" ? data.text.trim() : "";
@@ -208,13 +206,10 @@ export const extractJobFromInput = createServerFn({ method: "POST" })
     if (text.length > 20_000) throw new Error("Text too long");
     return { url: url || undefined, text: text || undefined };
   })
-  .handler(async ({ data, context }): Promise<ExtractedJob> => {
+  .handler(async ({ data }): Promise<ExtractedJob> => {
     const apiKey = process.env.LOVABLE_API_KEY;
     if (!apiKey) throw new Error("AI is not configured");
 
-    const { checkAndBumpUsage, logAgentRun } = await import("@/lib/rate-limit.server");
-    await checkAndBumpUsage(context.userId, "ai_extract");
-    const startedAt = Date.now();
 
     let pageText = data.text ?? "";
     if (data.url && !pageText) {
@@ -287,14 +282,5 @@ export const extractJobFromInput = createServerFn({ method: "POST" })
       notes: pickString(parsed, "notes"),
       url: data.url ?? null,
     };
-    void logAgentRun({
-      userId: context.userId,
-      agent: "extract",
-      action: data.url ? "url" : "text",
-      status: "ok",
-      input: { url: data.url ?? null, hasText: !!data.text },
-      output: { role: result.role, company: result.company },
-      durationMs: Date.now() - startedAt,
-    });
     return result;
   });

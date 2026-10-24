@@ -6,7 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Sparkles, Loader2, Quote } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { JOB_TYPES, SOURCES, STATUSES, type Job } from "@/lib/jobs-shared";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
@@ -26,7 +26,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { TodayStrip } from "@/components/TodayStrip";
 import { OnboardingChecklist } from "@/components/OnboardingChecklist";
 import { InsightsPanel } from "@/components/InsightsPanel";
-import { AgentActivity } from "@/components/AgentActivity";
+
 import { undoableDelete } from "@/lib/undo";
 import { ExportMenu } from "@/components/ExportMenu";
 
@@ -431,7 +431,7 @@ function DashboardRoute() {
       </header>
 
       <OnboardingChecklist />
-      <AgentActivity />
+      {/* Hunt Agent needs an online database; hidden in free on-device mode */}
       <TodayStrip />
 
       <InsightsPanel jobs={jobs} limit={2} />
