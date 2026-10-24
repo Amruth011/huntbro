@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/lib/local-db";
+import { supabase, exportBackup, importBackup } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { toCsv, downloadCsv, dateStamp } from "@/lib/export-csv";
 import { Button } from "@/components/ui/button";
@@ -59,6 +59,35 @@ const LABELS: Record<ExportKind, string> = {
   outreach: "Outreach contacts",
 };
 
+function downloadBackup() {
+  const blob = new Blob([exportBackup()], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `huntbro-backup-${dateStamp()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast.success("Backup saved — keep it safe to restore on any browser");
+}
+
+function restoreBackup() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "application/json,.json";
+  input.onchange = async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!window.confirm("Restoring replaces the data on this device with the backup. Continue?")) return;
+    try {
+      importBackup(await file.text());
+      toast.success("Backup restored");
+      setTimeout(() => window.location.reload(), 600);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not read that backup");
+    }
+  };
+  input.click();
+}
+
 export function ExportMenu() {
   const { user } = useAuth();
   const [busy, setBusy] = useState<ExportKind | null>(null);
@@ -97,6 +126,10 @@ export function ExportMenu() {
             {LABELS[kind]}
           </DropdownMenuItem>
         ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>Full backup</DropdownMenuLabel>
+        <DropdownMenuItem onSelect={downloadBackup}>Download backup file</DropdownMenuItem>
+        <DropdownMenuItem onSelect={restoreBackup}>Restore from backup…</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
