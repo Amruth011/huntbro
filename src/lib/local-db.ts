@@ -3,6 +3,9 @@
 // Supabase client the app uses, backed by the browser (localStorage + IndexedDB).
 // Everything stays on the user's device, so the app runs with zero server cost.
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+
 const PREFIX = "huntbro-db:";
 const LOCAL_USER = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -232,11 +235,11 @@ const auth = {
   async signUp(_: unknown) { return { data: { session: LOCAL_SESSION, user: LOCAL_USER }, error: null }; },
 };
 
-export const supabase: any = {
+export const supabase = {
   from: (t: string) => new Query(t),
   storage,
   auth,
-};
+} as unknown as SupabaseClient<Database>;
 
 // ---------- backup / restore ----------
 export function exportBackup(): string {
