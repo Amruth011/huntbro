@@ -62,16 +62,19 @@ function AuthPage() {
   const signUp = async () => {
     if (!email || password.length < 6) return;
     setBusy(true);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { emailRedirectTo: `${window.location.origin}/dashboard` },
     });
     setBusy(false);
     if (error) toast.error(error.message);
-    else {
+    else if (data.session) {
       toast.success("Account created — you're signed in!");
       navigate({ to: "/dashboard" });
+    } else {
+      toast.success("Check your email and click the confirmation link, then sign in.", { duration: 10000 });
+      setActiveTab("signin");
     }
   };
 
