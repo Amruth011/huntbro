@@ -134,6 +134,23 @@ function AuthPage() {
                 ) : null}
                 Sign in
               </Button>
+              <button
+                type="button"
+                className="block w-full text-center text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                disabled={busy}
+                onClick={async () => {
+                  if (!email) { toast.error("Enter your email above first"); return; }
+                  setBusy(true);
+                  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                    redirectTo: `${window.location.origin}/reset-password`,
+                  });
+                  setBusy(false);
+                  if (error) toast.error(error.message);
+                  else toast.success("Reset link sent — check your email (and spam folder).", { duration: 10000 });
+                }}
+              >
+                Forgot password?
+              </button>
             </TabsContent>
 
             <TabsContent value="signup" className="space-y-4 pt-5">
