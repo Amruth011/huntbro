@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { supabase } from "@/lib/local-db";
+import { supabase, migrateLocalToCloud } from "@/lib/local-db";
+import { toast } from "sonner";
 
 type AuthCtx = {
   user: User | null;
@@ -16,8 +17,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((e, s) => {
       setSession(s);
+      if (e === "SIGNED_IN" && s?.user) {
+        const uid = s.user.id;
+        setTimeout(() => {
+          migrateLocalToCloud(uid).then((n) => {
+            if (n > 0) toast.success(`Moved ${n} items from this device into your account`);
+          });
+        }, 0);
+      }
       setLoading(false);
     });
     supabase.auth.getSession().then(({ data }) => {
