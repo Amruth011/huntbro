@@ -3,7 +3,7 @@
 // Supabase client the app uses, backed by the browser (localStorage + IndexedDB).
 // Everything stays on the user's device, so the app runs with zero server cost.
 
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 const PREFIX = "huntbro-db:";
@@ -235,7 +235,7 @@ const auth = {
   async signUp(_: unknown) { return { data: { session: LOCAL_SESSION, user: LOCAL_USER }, error: null }; },
 };
 
-export const supabase = {
+export const localSupabase = {
   from: (t: string) => new Query(t),
   storage,
   auth,
@@ -254,4 +254,49 @@ export function importBackup(json: string) {
   const parsed = JSON.parse(json);
   if (parsed?.app !== "huntbro" || typeof parsed.tables !== "object") throw new Error("Not a HuntBro backup file");
   for (const [t, rows] of Object.entries(parsed.tables)) if (Array.isArray(rows)) writeTable(t, rows);
+}
+
+// ---------- cloud (user's own free Supabase project) ----------
+const CLOUD_URL = "https://dsitjhlqlvkrpbhdqlhk.supabase.co";
+const CLOUD_ANON_KEY =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzaXRqaGxxbHZrcnBiaGRxbGhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5MTI1NTUsImV4cCI6MjEwODQ4ODU1NX0.KOgAgyd8duemaE7Q3GbwZLkD1c3-DOVJGN4dT1AqG8I";
+
+export const supabase = createClient<Database>(CLOUD_URL, CLOUD_ANON_KEY, {
+  auth: {
+    storage: isBrowser() ? localStorage : undefined,
+    persistSession: true,
+    autoRefreshToken: true,
+    storageKey: "huntbro-auth",
+  },
+});
+
+const MIGRATE_ORDER = ["jobs", "resumes", "job_events", "saved_jobs", "outreach_targets", "outreach_log", "message_templates"];
+
+/** Uploads any data saved on this device (before accounts existed) into the signed-in account, once. */
+export async function migrateLocalToCloud(userId: string): Promise<number> {
+  if (!isBrowser()) return 0;
+  let moved = 0;
+  for (const t of MIGRATE_ORDER) {
+    const rows = readTable(t);
+    if (!rows.length) continue;
+    const mapped = rows.map((r) => (r.user_id === LOCAL_USER.id || r.user_id ? { ...r, user_id: userId } : r));
+    if (t === "resumes") {
+      for (const r of mapped) {
+        if (!r.file_path) continue;
+        const blob = (await fileOp("readonly", (s) => s.get(`resumes/${r.file_path}`)).catch(() => null)) as Blob | null;
+        if (!blob) continue;
+        const newPath = String(r.file_path).replace(LOCAL_USER.id, userId);
+        const { error } = await supabase.storage.from("resumes").upload(newPath, blob, { upsert: true });
+        if (!error) r.file_path = newPath;
+      }
+    }
+    const { error } = await (supabase.from(t as any) as any).upsert(mapped, { onConflict: "id" });
+    if (error) {
+      console.warn("Migration failed for", t, error.message);
+      continue;
+    }
+    moved += rows.length;
+    localStorage.removeItem(PREFIX + t);
+  }
+  return moved;
 }

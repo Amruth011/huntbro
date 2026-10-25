@@ -165,22 +165,12 @@ function AuthPage() {
               </Button>
             </TabsContent>
           </Tabs>
-
-          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-            <div className="h-px flex-1 bg-border" />
-            or
-            <div className="h-px flex-1 bg-border" />
-          </div>
-
-          <Button
-            variant="outline"
-            className="w-full h-10 font-medium"
-            onClick={google}
-            disabled={busy}
-          >
-            <GoogleIcon className="mr-2 h-4 w-4" />
-            Continue with Google
-          </Button>
+          {false && (
+            <Button variant="outline" className="mt-5 w-full h-10 font-medium" onClick={google} disabled={busy}>
+              <GoogleIcon className="mr-2 h-4 w-4" />
+              Continue with Google
+            </Button>
+          )}
         </div>
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
