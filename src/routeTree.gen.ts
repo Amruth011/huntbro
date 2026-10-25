@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as JobApplicationTrackerRouteImport } from './routes/job-application-tracker'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PublicRouteImport } from './routes/public'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppAnalyticsRouteImport } from './routes/_app.analytics'
 import { Route as AppColdRouteImport } from './routes/_app.cold'
@@ -55,6 +56,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const PublicRoute = PublicRouteImport.update({
   id: '/public',
   path: '/public',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/job-application-tracker': typeof JobApplicationTrackerRoute
   '/privacy': typeof PrivacyRoute
   '/public': typeof PublicRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/analytics': typeof AppAnalyticsRoute
   '/cold': typeof AppColdRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/job-application-tracker': typeof JobApplicationTrackerRoute
   '/privacy': typeof PrivacyRoute
   '/public': typeof PublicRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/analytics': typeof AppAnalyticsRoute
   '/cold': typeof AppColdRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/job-application-tracker': typeof JobApplicationTrackerRoute
   '/privacy': typeof PrivacyRoute
   '/public': typeof PublicRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/_app/analytics': typeof AppAnalyticsRoute
   '/_app/cold': typeof AppColdRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/job-application-tracker'
     | '/privacy'
     | '/public'
+    | '/reset-password'
     | '/terms'
     | '/analytics'
     | '/cold'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
     | '/job-application-tracker'
     | '/privacy'
     | '/public'
+    | '/reset-password'
     | '/terms'
     | '/analytics'
     | '/cold'
@@ -225,6 +236,7 @@ export interface FileRouteTypes {
     | '/job-application-tracker'
     | '/privacy'
     | '/public'
+    | '/reset-password'
     | '/terms'
     | '/_app/analytics'
     | '/_app/cold'
@@ -246,6 +258,7 @@ export interface RootRouteChildren {
   JobApplicationTrackerRoute: typeof JobApplicationTrackerRoute
   PrivacyRoute: typeof PrivacyRoute
   PublicRoute: typeof PublicRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
   ApiPublicHooksSendRemindersRoute: typeof ApiPublicHooksSendRemindersRoute
 }
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       path: '/public'
       fullPath: '/public'
       preLoaderRoute: typeof PublicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -416,6 +436,7 @@ const rootRouteChildren: RootRouteChildren = {
   JobApplicationTrackerRoute: JobApplicationTrackerRoute,
   PrivacyRoute: PrivacyRoute,
   PublicRoute: PublicRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
   ApiPublicHooksSendRemindersRoute: ApiPublicHooksSendRemindersRoute,
 }
