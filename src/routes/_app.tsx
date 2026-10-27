@@ -16,6 +16,7 @@ import {
   MoreHorizontal,
   Search,
   Chrome,
+  HeartHandshake,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/Logo";
@@ -64,6 +65,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/analytics", label: "Analytics", icon: BarChart3, countKey: null },
       { to: "/resumes", label: "Resumes", icon: FileText, countKey: "resumes" },
+      { to: "/wins-vents", label: "Wins & Vents", icon: HeartHandshake, countKey: null },
       { to: "/extension", label: "Extension", icon: Chrome, countKey: null },
     ],
   },
