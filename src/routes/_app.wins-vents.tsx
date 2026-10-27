@@ -31,13 +31,13 @@ type Entry = { id: string; kind: Kind; content: string; company: string | null; 
 const KINDS: Record<Kind, { label: string; emoji: string; prompt: string; reply: string; tone: string }> = {
   win: {
     label: "Win", emoji: "🚀",
-    prompt: "LFG! What happened, and what made it work?",
+    prompt: "Promotions, shipped projects, offers or everyday breakthroughs. What happened, and what made it work?",
     reply: "Huge. Remember this feeling — you earned it. Write down what worked so you can do it again.",
     tone: "border-emerald-500/40 bg-emerald-500/10",
   },
   vent: {
     label: "Vent", emoji: "🌧️",
-    prompt: "Get it off your chest. No filters, nobody's judging.",
+    prompt: "Layoffs, being let go, a tough boss, ghosting or rejections. Get it off your chest — no filters, nobody's judging.",
     reply: "That genuinely hurts, and it's okay to feel it. One 'no' says nothing about your worth. Rest — we go again tomorrow.",
     tone: "border-amber-500/40 bg-amber-500/10",
   },
@@ -49,7 +49,7 @@ const KINDS: Record<Kind, { label: string; emoji: string; prompt: string; reply:
   },
   note: {
     label: "Just a note", emoji: "☕",
-    prompt: "How's the grind today? Anything on your mind?",
+    prompt: "Your energy, burnout, or thoughts about what's next in your career.",
     reply: "Showing up every day is most of the game. Proud of you for keeping at it.",
     tone: "border-border bg-muted/40",
   },
@@ -109,8 +109,9 @@ function WinsVents() {
           <h1 className="text-2xl font-semibold">Wins &amp; Vents</h1>
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
-          Job hunting is a rollercoaster. This is your private corner to celebrate the wins, vent the rejections
-          and ghosting, and keep the lessons you learn along the way. No LinkedIn polish, no judging — only you can
+          Careers are a rollercoaster — whether you're job hunting, dealing with a layoff, struggling at work or
+          celebrating a promotion. This is your private corner to celebrate the wins, vent the hard moments and keep
+          the lessons you learn along the way. No LinkedIn polish, no judging — only you can
           see what you write here. Whatever you're feeling today, you're not doing this alone.
         </p>
       </header>
