@@ -1,6 +1,6 @@
-const SUPABASE_URL = "https://aylilyisvqjbnigqotvy.supabase.co";
-const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5bGlseWlzdnFqYm5pZ3FvdHZ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA5ODg5MzUsImV4cCI6MjA5NjU2NDkzNX0.-dBGdtusrXKgARw3Q4LHGCVk1ejn4VQLmze96o9-Aww";
-const STORAGE_KEY = "sb-aylilyisvqjbnigqotvy-auth-token";
+const SUPABASE_URL = "https://dsitjhlqlvkrpbhdqlhk.supabase.co";
+const ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzaXRqaGxxbHZrcnBiaGRxbGhrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI5MTI1NTUsImV4cCI6MjEwODQ4ODU1NX0.KOgAgyd8duemaE7Q3GbwZLkD1c3-DOVJGN4dT1AqG8I";
+const STORAGE_KEY = "sb-dsitjhlqlvkrpbhdqlhk-auth-token";
 const HOST = "https://huntbro.lovable.app";
 
 const $ = (id) => document.getElementById(id);
