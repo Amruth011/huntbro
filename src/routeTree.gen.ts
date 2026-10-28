@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as FreeJobTrackerRouteImport } from './routes/free-job-tracker'
 import { Route as JobApplicationTrackerRouteImport } from './routes/job-application-tracker'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PublicRouteImport } from './routes/public'
@@ -42,6 +43,11 @@ const AppRoute = AppRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FreeJobTrackerRoute = FreeJobTrackerRouteImport.update({
+  id: '/free-job-tracker',
+  path: '/free-job-tracker',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JobApplicationTrackerRoute = JobApplicationTrackerRouteImport.update({
@@ -134,6 +140,7 @@ const ApiPublicHooksSendRemindersRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/free-job-tracker': typeof FreeJobTrackerRoute
   '/job-application-tracker': typeof JobApplicationTrackerRoute
   '/privacy': typeof PrivacyRoute
   '/public': typeof PublicRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/free-job-tracker': typeof FreeJobTrackerRoute
   '/job-application-tracker': typeof JobApplicationTrackerRoute
   '/privacy': typeof PrivacyRoute
   '/public': typeof PublicRoute
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteWithChildren
   '/auth': typeof AuthRoute
+  '/free-job-tracker': typeof FreeJobTrackerRoute
   '/job-application-tracker': typeof JobApplicationTrackerRoute
   '/privacy': typeof PrivacyRoute
   '/public': typeof PublicRoute
@@ -201,6 +210,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/free-job-tracker'
     | '/job-application-tracker'
     | '/privacy'
     | '/public'
@@ -222,6 +232,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/free-job-tracker'
     | '/job-application-tracker'
     | '/privacy'
     | '/public'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/auth'
+    | '/free-job-tracker'
     | '/job-application-tracker'
     | '/privacy'
     | '/public'
@@ -267,6 +279,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRoute
+  FreeJobTrackerRoute: typeof FreeJobTrackerRoute
   JobApplicationTrackerRoute: typeof JobApplicationTrackerRoute
   PrivacyRoute: typeof PrivacyRoute
   PublicRoute: typeof PublicRoute
@@ -296,6 +309,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/free-job-tracker': {
+      id: '/free-job-tracker'
+      path: '/free-job-tracker'
+      fullPath: '/free-job-tracker'
+      preLoaderRoute: typeof FreeJobTrackerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/job-application-tracker': {
@@ -454,6 +474,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRoute,
+  FreeJobTrackerRoute: FreeJobTrackerRoute,
   JobApplicationTrackerRoute: JobApplicationTrackerRoute,
   PrivacyRoute: PrivacyRoute,
   PublicRoute: PublicRoute,

@@ -111,6 +111,34 @@ export const Route = createFileRoute("/")({
         type: "application/ld+json",
         children: JSON.stringify({
           "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          name: "HuntBro",
+          alternateName: ["Huntbro", "Hunt Bro"],
+          url: SITE_URL + "/",
+          applicationCategory: "BusinessApplication",
+          applicationSubCategory: "Job application tracker",
+          operatingSystem: "Web browser, Android, iOS, Chrome extension",
+          description:
+            "HuntBro is a free job application tracker: Kanban pipeline, per-job timeline, follow-up reminders, outreach CRM with cold-mail templates, resume versions, salary benchmarking, a 1-click Chrome extension, and sync across devices with email sign-in.",
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+          image: SITE_URL + "/og-image.jpg",
+          featureList: FEATURES.map((f) => f.title).join(", "),
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "HuntBro",
+          url: SITE_URL + "/",
+          logo: SITE_URL + "/icon-512.png",
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
           "@type": "HowTo",
           name: "How to track your job hunt with Huntbro",
           description: "Track applications, log interactions, and benchmark offers in Huntbro.",
@@ -379,6 +407,7 @@ function Landing() {
             <a href="#features" className="hover:text-foreground">Features</a>
             <a href="#faq" className="hover:text-foreground">FAQ</a>
             <Link to="/job-application-tracker" className="hover:text-foreground">Guide</Link>
+            <Link to="/free-job-tracker" className="hover:text-foreground">Free job tracker</Link>
             <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
             <Link to="/terms" className="hover:text-foreground">Terms</Link>
           </div>
