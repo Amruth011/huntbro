@@ -81,6 +81,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:description", content: "Huntbro is the job hunt command center: track applications, log every email/call/interview on a per-job timeline, see your application funnel, response rate, best resumes, and benchmark expected vs offered CTC." },
       { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/83444aa8-f92a-4270-a319-12c2193e3a28" },
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/83444aa8-f92a-4270-a319-12c2193e3a28" },
+      { name: "theme-color", content: "#fbfbfb" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "apple-mobile-web-app-title", content: "Huntbro" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
