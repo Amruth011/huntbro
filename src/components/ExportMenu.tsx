@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { supabase, exportBackup, importBackup } from "@/lib/local-db";
+import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { toCsv, downloadCsv, dateStamp } from "@/lib/export-csv";
 import { Button } from "@/components/ui/button";
@@ -59,28 +59,52 @@ const LABELS: Record<ExportKind, string> = {
   outreach: "Outreach contacts",
 };
 
-function downloadBackup() {
-  const blob = new Blob([exportBackup()], { type: "application/json" });
+const BACKUP_TABLES = ["jobs", "job_events", "saved_jobs", "outreach_targets", "outreach_log", "message_templates", "resumes", "wins_vents"] as const;
+
+async function downloadBackup(userId: string) {
+  const tables: Record<string, unknown[]> = {};
+  let total = 0;
+  for (const t of BACKUP_TABLES) {
+    const { data, error } = await (supabase as any).from(t).select("*").eq("user_id", userId);
+    if (error) { tables[t] = []; continue; }
+    tables[t] = data ?? [];
+    total += tables[t].length;
+  }
+  const blob = new Blob([JSON.stringify({ app: "huntbro", version: 2, exported_at: new Date().toISOString(), tables }, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `huntbro-backup-${dateStamp()}.json`;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(a.href);
-  toast.success("Backup saved — keep it safe to restore on any browser");
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  toast.success(`Backup saved — ${total} items from your account`);
 }
 
-function restoreBackup() {
+function restoreBackup(userId: string) {
   const input = document.createElement("input");
   input.type = "file";
   input.accept = "application/json,.json";
   input.onchange = async () => {
     const file = input.files?.[0];
     if (!file) return;
-    if (!window.confirm("Restoring replaces the data on this device with the backup. Continue?")) return;
+    if (!window.confirm("Restore this backup into your account? Items already in your account are kept.")) return;
     try {
-      importBackup(await file.text());
-      toast.success("Backup restored");
-      setTimeout(() => window.location.reload(), 600);
+      const parsed = JSON.parse(await file.text());
+      if (!parsed?.tables || typeof parsed.tables !== "object") throw new Error("That isn't a HuntBro backup file");
+      let restored = 0;
+      for (const t of BACKUP_TABLES) {
+        const rows = parsed.tables[t];
+        if (!Array.isArray(rows) || rows.length === 0) continue;
+        const clean = rows.map((r: Record<string, unknown>) => ({ ...r, user_id: userId }));
+        for (let i = 0; i < clean.length; i += 200) {
+          const { error } = await (supabase as any).from(t).upsert(clean.slice(i, i + 200), { onConflict: "id", ignoreDuplicates: true });
+          if (!error) restored += Math.min(200, clean.length - i);
+        }
+      }
+      toast.success(`Backup restored — ${restored} items`);
+      setTimeout(() => window.location.reload(), 800);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not read that backup");
     }
@@ -128,8 +152,8 @@ export function ExportMenu() {
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Full backup</DropdownMenuLabel>
-        <DropdownMenuItem onSelect={downloadBackup}>Download backup file</DropdownMenuItem>
-        <DropdownMenuItem onSelect={restoreBackup}>Restore from backup…</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => user && downloadBackup(user.id).catch(() => toast.error("Backup failed"))}>Download backup file</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => user && restoreBackup(user.id)}>Restore from backup…</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
