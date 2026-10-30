@@ -46,9 +46,9 @@ export function InstallAppButton() {
   };
 
   return (
-    <Button variant="outline" size="sm" onClick={install} className="gap-1.5" aria-label="Install HuntBro app">
+    <Button variant="outline" size="sm" onClick={install} className="w-full gap-1.5" aria-label="Install HuntBro app">
       <Download className="h-4 w-4" />
-      <span className="hidden sm:inline">Install app</span>
+      <span>Install app</span>
     </Button>
   );
 }
