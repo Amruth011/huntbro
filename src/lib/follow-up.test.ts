@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { jobsNeedingFollowUp } from "./follow-up";
 
 const now = new Date("2026-10-30T12:00:00Z");
