@@ -26,6 +26,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { TodayStrip } from "@/components/TodayStrip";
 import { OnboardingChecklist } from "@/components/OnboardingChecklist";
 import { InsightsPanel } from "@/components/InsightsPanel";
+import { FollowUpRadar } from "@/components/FollowUpRadar";
 
 import { undoableDelete } from "@/lib/undo";
 import { ExportMenu } from "@/components/ExportMenu";
@@ -433,6 +434,8 @@ function DashboardRoute() {
       <OnboardingChecklist />
       {/* Hunt Agent needs an online database; hidden in free on-device mode */}
       <TodayStrip />
+
+      <FollowUpRadar jobs={jobs} />
 
       <InsightsPanel jobs={jobs} limit={2} />
 
