@@ -198,6 +198,9 @@ function UserFooter({
 }) {
   return (
     <div className="border-t border-border/60 p-3">
+      <div className="mb-2 empty:hidden">
+        <InstallAppButton />
+      </div>
       <div className="mb-2 flex items-center gap-2.5 px-2 py-1.5">
         <Avatar className="h-8 w-8">
           <AvatarFallback className="bg-foreground text-background text-[11px] font-semibold">
@@ -273,7 +276,6 @@ function AppLayout() {
             <span className="text-base font-semibold tracking-tight">Huntbro</span>
           </Link>
           <div className="flex items-center gap-1">
-            <InstallAppButton />
             <ThemeToggle />
             <NotificationBell />
           </div>
@@ -332,7 +334,6 @@ function AppLayout() {
           >
             <Search className="h-5 w-5" />
           </Button>
-          <InstallAppButton />
           <ThemeToggle />
           <NotificationBell />
           <Avatar className="h-8 w-8">
