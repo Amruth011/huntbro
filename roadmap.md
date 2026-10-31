@@ -1,6 +1,7 @@
 # Offer comparison
 
-- [ ] Add and verify a two-to-three-offer comparison modal on the dashboard without new paid services.
+- [x] Add a two-to-three-offer comparison modal without new paid services; calculation tests and desktop/mobile sample-input checks passed.
+- [ ] Verify selection of an existing application in a real signed-in account; external account session is unavailable to automated checks.
 
 # Account-based sync
 
