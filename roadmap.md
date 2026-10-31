@@ -1,3 +1,8 @@
+# Offer comparison
+
+- [x] Add a two-to-three-offer comparison modal without new paid services; calculation tests and desktop/mobile sample-input checks passed.
+- [ ] Verify selection of an existing application in a real signed-in account; external account session is unavailable to automated checks.
+
 # Account-based sync
 
 - [ ] Restore real signup/sign-in and account profiles; blocked by paused hosted database/auth and zero-dollar operating-budget requirement.
