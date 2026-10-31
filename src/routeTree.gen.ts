@@ -22,6 +22,7 @@ import { Route as AppAnalyticsRouteImport } from './routes/_app.analytics'
 import { Route as AppColdRouteImport } from './routes/_app.cold'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppExtensionRouteImport } from './routes/_app.extension'
+import { Route as AppInterviewPrepRouteImport } from './routes/_app.interview-prep'
 import { Route as AppOutreachRouteImport } from './routes/_app.outreach'
 import { Route as AppResumesRouteImport } from './routes/_app.resumes'
 import { Route as AppSavedRouteImport } from './routes/_app.saved'
@@ -95,6 +96,11 @@ const AppExtensionRoute = AppExtensionRouteImport.update({
   path: '/extension',
   getParentRoute: () => AppRoute,
 } as any)
+const AppInterviewPrepRoute = AppInterviewPrepRouteImport.update({
+  id: '/interview-prep',
+  path: '/interview-prep',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppOutreachRoute = AppOutreachRouteImport.update({
   id: '/outreach',
   path: '/outreach',
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/cold': typeof AppColdRoute
   '/dashboard': typeof AppDashboardRoute
   '/extension': typeof AppExtensionRoute
+  '/interview-prep': typeof AppInterviewPrepRoute
   '/outreach': typeof AppOutreachRoute
   '/resumes': typeof AppResumesRoute
   '/saved': typeof AppSavedRoute
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/cold': typeof AppColdRoute
   '/dashboard': typeof AppDashboardRoute
   '/extension': typeof AppExtensionRoute
+  '/interview-prep': typeof AppInterviewPrepRoute
   '/outreach': typeof AppOutreachRoute
   '/resumes': typeof AppResumesRoute
   '/saved': typeof AppSavedRoute
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/_app/cold': typeof AppColdRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/extension': typeof AppExtensionRoute
+  '/_app/interview-prep': typeof AppInterviewPrepRoute
   '/_app/outreach': typeof AppOutreachRoute
   '/_app/resumes': typeof AppResumesRoute
   '/_app/saved': typeof AppSavedRoute
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/cold'
     | '/dashboard'
     | '/extension'
+    | '/interview-prep'
     | '/outreach'
     | '/resumes'
     | '/saved'
@@ -242,6 +252,7 @@ export interface FileRouteTypes {
     | '/cold'
     | '/dashboard'
     | '/extension'
+    | '/interview-prep'
     | '/outreach'
     | '/resumes'
     | '/saved'
@@ -265,6 +276,7 @@ export interface FileRouteTypes {
     | '/_app/cold'
     | '/_app/dashboard'
     | '/_app/extension'
+    | '/_app/interview-prep'
     | '/_app/outreach'
     | '/_app/resumes'
     | '/_app/saved'
@@ -381,6 +393,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppExtensionRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/interview-prep': {
+      id: '/_app/interview-prep'
+      path: '/interview-prep'
+      fullPath: '/interview-prep'
+      preLoaderRoute: typeof AppInterviewPrepRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/outreach': {
       id: '/_app/outreach'
       path: '/outreach'
@@ -445,6 +464,7 @@ interface AppRouteChildren {
   AppColdRoute: typeof AppColdRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppExtensionRoute: typeof AppExtensionRoute
+  AppInterviewPrepRoute: typeof AppInterviewPrepRoute
   AppOutreachRoute: typeof AppOutreachRoute
   AppResumesRoute: typeof AppResumesRoute
   AppSavedRoute: typeof AppSavedRoute
@@ -459,6 +479,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppColdRoute: AppColdRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppExtensionRoute: AppExtensionRoute,
+  AppInterviewPrepRoute: AppInterviewPrepRoute,
   AppOutreachRoute: AppOutreachRoute,
   AppResumesRoute: AppResumesRoute,
   AppSavedRoute: AppSavedRoute,

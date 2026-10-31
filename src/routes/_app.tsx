@@ -66,6 +66,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/analytics", label: "Analytics", icon: BarChart3, countKey: null },
       { to: "/resumes", label: "Resumes", icon: FileText, countKey: "resumes" },
+      { to: "/interview-prep", label: "Interview Prep", icon: FileText, countKey: null },
       { to: "/wins-vents", label: "Wins & Vents", icon: HeartHandshake, countKey: null },
       { to: "/extension", label: "Extension", icon: Chrome, countKey: null },
     ],
