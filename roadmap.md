@@ -1,3 +1,7 @@
+# Offer comparison
+
+- [ ] Add and verify a two-to-three-offer comparison modal on the dashboard without new paid services.
+
 # Account-based sync
 
 - [ ] Restore real signup/sign-in and account profiles; blocked by paused hosted database/auth and zero-dollar operating-budget requirement.
