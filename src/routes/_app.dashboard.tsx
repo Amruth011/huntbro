@@ -30,6 +30,7 @@ import { FollowUpRadar } from "@/components/FollowUpRadar";
 
 import { undoableDelete } from "@/lib/undo";
 import { ExportMenu } from "@/components/ExportMenu";
+import { OfferComparator } from "@/components/OfferComparator";
 
 
 
@@ -41,6 +42,7 @@ export const Route = createFileRoute("/_app/dashboard")({
       { property: "og:title", content: "Job application dashboard — Huntbro" },
       { property: "og:description", content: "Track every job application on a Kanban pipeline with reminders and per-job timelines." },
       { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: DashboardRoute,
@@ -428,7 +430,10 @@ function DashboardRoute() {
           <h1 className="text-2xl font-semibold">Job application dashboard</h1>
           <p className="text-sm text-muted-foreground">Track every opportunity in one place.</p>
         </div>
-        <ExportMenu />
+        <div className="flex flex-wrap gap-2">
+          <OfferComparator key={user?.id ?? "signed-out"} jobs={jobs} />
+          <ExportMenu />
+        </div>
       </header>
 
       <OnboardingChecklist />
