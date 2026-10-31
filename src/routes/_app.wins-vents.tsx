@@ -70,7 +70,7 @@ function WinsVents() {
     queryKey: ["wins-vents", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await db.from("wins_vents").select("*").order("created_at", { ascending: false });
+      const { data, error } = await db.from("wins_vents").select("*").in("kind", ["win", "vent", "learning", "note"]).order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Entry[];
     },
