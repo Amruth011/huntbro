@@ -103,7 +103,8 @@ export function NotificationBell({ className }: { className?: string }) {
   });
 
   const rows = data ?? [];
-  const readIds = useMemo(() => (user ? loadReadIds(user.id) : new Set<string>()), [user?.id, rows]);
+  const [readIds, setReadIds] = useState<Set<string>>(() => new Set());
+  useEffect(() => { setReadIds(user ? loadReadIds(user.id) : new Set()); }, [user?.id]);
   const unread = useMemo(() => rows.filter((r) => !readIds.has(r.id)).length, [rows, readIds]);
 
   const markRead = (ids: string[]) => {
@@ -111,8 +112,7 @@ export function NotificationBell({ className }: { className?: string }) {
     const next = new Set(readIds);
     ids.forEach((id) => next.add(id));
     saveReadIds(user.id, next);
-    qc.invalidateQueries({ queryKey: ["notifications", user.id] });
-    qc.setQueryData(["notifications", user.id], rows.map((r) => ({ ...r })));
+    setReadIds(next);
   };
 
   const handleOpen = (row: NotificationRow) => {
