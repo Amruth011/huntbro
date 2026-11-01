@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Check, CheckCheck } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { supabase } from "@/lib/local-db";
@@ -17,7 +17,6 @@ type NotificationRow = {
   body: string | null;
   url: string | null;
   sent_at: string;
-  read_at: string | null;
 };
 
 const KIND_FALLBACK: Record<string, { title: string; body: string; url: string }> = {
@@ -62,6 +61,27 @@ function resolveNotification(r: NotificationRow) {
   };
 }
 
+// Read state is device-local: the shared notifications table has no read_at
+// column in the user-managed database, so we track read ids in localStorage.
+const readKey = (userId: string) => `huntbro-notif-read:${userId}`;
+
+function loadReadIds(userId: string): Set<string> {
+  try {
+    const raw = localStorage.getItem(readKey(userId));
+    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveReadIds(userId: string, ids: Set<string>) {
+  try {
+    localStorage.setItem(readKey(userId), JSON.stringify(Array.from(ids).slice(-500)));
+  } catch {
+    /* Best-effort persistence. */
+  }
+}
+
 export function NotificationBell({ className }: { className?: string }) {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -75,7 +95,7 @@ export function NotificationBell({ className }: { className?: string }) {
     queryFn: async (): Promise<NotificationRow[]> => {
       const { data } = await supabase
         .from("notification_log")
-        .select("id,kind,title,body,url,sent_at,read_at")
+        .select("id,kind,title,body,url,sent_at")
         .order("sent_at", { ascending: false })
         .limit(30);
       return (data ?? []) as NotificationRow[];
@@ -83,28 +103,27 @@ export function NotificationBell({ className }: { className?: string }) {
   });
 
   const rows = data ?? [];
-  const unread = useMemo(() => rows.filter((r) => !r.read_at).length, [rows]);
+  const readIds = useMemo(() => (user ? loadReadIds(user.id) : new Set<string>()), [user?.id, rows]);
+  const unread = useMemo(() => rows.filter((r) => !readIds.has(r.id)).length, [rows, readIds]);
 
-  const markRead = useMutation({
-    mutationFn: async (ids: string[]) => {
-      if (!ids.length) return;
-      await supabase
-        .from("notification_log")
-        .update({ read_at: new Date().toISOString() })
-        .in("id", ids);
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications", user?.id] }),
-  });
+  const markRead = (ids: string[]) => {
+    if (!ids.length || !user) return;
+    const next = new Set(readIds);
+    ids.forEach((id) => next.add(id));
+    saveReadIds(user.id, next);
+    qc.invalidateQueries({ queryKey: ["notifications", user.id] });
+    qc.setQueryData(["notifications", user.id], rows.map((r) => ({ ...r })));
+  };
 
   const handleOpen = (row: NotificationRow) => {
-    if (!row.read_at) markRead.mutate([row.id]);
+    if (!readIds.has(row.id)) markRead([row.id]);
     const { url } = resolveNotification(row);
     if (url) navigate({ to: url });
   };
 
   const markAll = () => {
-    const ids = rows.filter((r) => !r.read_at).map((r) => r.id);
-    if (ids.length) markRead.mutate(ids);
+    const ids = rows.filter((r) => !readIds.has(r.id)).map((r) => r.id);
+    if (ids.length) markRead(ids);
   };
 
   return (
@@ -146,7 +165,7 @@ export function NotificationBell({ className }: { className?: string }) {
           ) : (
             <ul className="divide-y">
               {rows.map((r) => {
-                const isUnread = !r.read_at;
+                const isUnread = !readIds.has(r.id);
                 const { title, body } = resolveNotification(r);
                 return (
                   <li key={r.id}>
