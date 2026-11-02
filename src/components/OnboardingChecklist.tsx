@@ -118,7 +118,7 @@ export function OnboardingChecklist() {
         ))}
       </ul>
       <div className="mt-3 pt-3 border-t flex items-center justify-between gap-2 text-xs">
-        <span className="text-muted-foreground">Your data is saved on this device. Back it up from Export.</span>
+        <span className="text-muted-foreground">Your data is saved to your account — it shows up on any device you sign in from.</span>
         {null}
       </div>
     </section>
