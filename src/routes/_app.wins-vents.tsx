@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_app/wins-vents")({
   component: WinsVents,
 });
 
-type Kind = "win" | "vent" | "learning" | "note";
+type Kind = "win" | "vent" | "learning" | "note" | "laidoff" | "struggle" | "milestone";
 type Entry = { id: string; kind: Kind; content: string; company: string | null; created_at: string };
 
 const KINDS: Record<Kind, { label: string; emoji: string; prompt: string; reply: string; tone: string }> = {
@@ -52,6 +52,24 @@ const KINDS: Record<Kind, { label: string; emoji: string; prompt: string; reply:
     prompt: "Your energy, burnout, or thoughts about what's next in your career.",
     reply: "Showing up every day is most of the game. Proud of you for keeping at it.",
     tone: "border-border bg-muted/40",
+  },
+  laidoff: {
+    label: "Laid Off", emoji: "🛡️",
+    prompt: "If you were laid off or fired — this was not your fault. What happened, and how are you holding up?",
+    reply: "Losing a job says nothing about your ability. Write it out, breathe, and we plan the next move together.",
+    tone: "border-rose-500/40 bg-rose-500/10",
+  },
+  struggle: {
+    label: "Workplace Struggle", emoji: "🥀",
+    prompt: "A toxic boss, impossible deadlines, feeling stuck or unheard. Say it here — this space won't minimise it.",
+    reply: "What you're carrying is real, and it's heavy. Naming it is the first step. You're not alone in this.",
+    tone: "border-purple-500/40 bg-purple-500/10",
+  },
+  milestone: {
+    label: "Career Milestone", emoji: "🏆",
+    prompt: "A promotion, award, first client, tenure — any achievement worth marking. Log it so you never forget it.",
+    reply: "A real milestone — take the win. You built this through skill and persistence, not luck.",
+    tone: "border-yellow-500/40 bg-yellow-500/10",
   },
 };
 
