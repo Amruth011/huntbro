@@ -1,5 +1,5 @@
-import type { Job } from "@/lib/jobs-shared";
-import { isNoResponse } from "@/lib/jobs-shared";
+import type { Job } from "./jobs-shared.ts";
+import { isNoResponse } from "./jobs-shared.ts";
 
 /** Monday 00:00 UTC of the week containing `d`. */
 export function startOfWeekUTC(d: Date): Date {
