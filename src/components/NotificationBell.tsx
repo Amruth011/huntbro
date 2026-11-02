@@ -85,7 +85,6 @@ function saveReadIds(userId: string, ids: Set<string>) {
 export function NotificationBell({ className }: { className?: string }) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const qc = useQueryClient();
 
   const { data } = useQuery({
     queryKey: ["notifications", user?.id],
