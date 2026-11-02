@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Job } from "./jobs-shared";
+import type { Job } from "./jobs-shared.ts";
 import {
   startOfWeekUTC,
   normalizeGoal,
@@ -9,7 +9,7 @@ import {
   weekStreak,
   bestApplyWeekday,
   responseRateBySource,
-} from "./weekly-goal";
+} from "./weekly-goal.ts";
 
 const job = (applied: string, source: string | null = "LinkedIn", status = "Applied"): Job => ({
   id: applied,
