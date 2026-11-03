@@ -28,6 +28,7 @@ import { OnboardingChecklist } from "@/components/OnboardingChecklist";
 import { InsightsPanel } from "@/components/InsightsPanel";
 import { FollowUpRadar } from "@/components/FollowUpRadar";
 
+import { OfferComparator } from "@/components/OfferComparator";
 import { undoableDelete } from "@/lib/undo";
 import { ExportMenu } from "@/components/ExportMenu";
 import { ReferralDM } from "@/components/ReferralDM";
