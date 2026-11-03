@@ -114,6 +114,7 @@ function Analytics() {
   }, [jobs]);
 
   // Source response rate
+  const bestDay = useMemo(() => bestApplyWeekday(jobs, new Date()), [jobs]);
   const sourcePerf = useMemo(() => {
     const map = new Map<string, { total: number; responses: number }>();
     jobs.forEach((j) => {
