@@ -7,6 +7,9 @@ import { STATUSES, statusVar, isNoResponse, isOfferStage, isInterviewStage, type
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, PieChart, Pie, Legend, FunnelChart, Funnel, LabelList } from "recharts";
 import { useMemo } from "react";
 import { InsightsPanel } from "@/components/InsightsPanel";
+import { bestApplyWeekday } from "@/lib/weekly-goal";
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export const Route = createFileRoute("/_app/analytics")({
   errorComponent: ({ error }) => <RouteError error={error} title="Analytics failed to load" />,
@@ -114,6 +117,7 @@ function Analytics() {
   }, [jobs]);
 
   // Source response rate
+  const bestDay = useMemo(() => bestApplyWeekday(jobs, new Date()), [jobs]);
   const sourcePerf = useMemo(() => {
     const map = new Map<string, { total: number; responses: number }>();
     jobs.forEach((j) => {
@@ -266,6 +270,21 @@ function Analytics() {
               ))}
             </tbody>
           </table>
+        )}
+      </Card>
+
+      <Card title="Best day to apply">
+        {bestDay == null ? (
+          <p className="text-sm text-muted-foreground">
+            Apply on different days for a couple of weeks and HuntBro will spot which weekday gets you the most traction.
+          </p>
+        ) : (
+          <div className="flex items-center gap-4">
+            <div className="text-3xl font-semibold text-primary">{WEEKDAYS[bestDay]}</div>
+            <p className="text-sm text-muted-foreground">
+              Most of your applications went out on {WEEKDAYS[bestDay]}s. Timing isn't magic, but a busy weekday early in the week tends to get seen first — schedule your heaviest push there.
+            </p>
+          </div>
         )}
       </Card>
 

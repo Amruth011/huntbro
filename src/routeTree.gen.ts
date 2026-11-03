@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as FreeJobTrackerRouteImport } from './routes/free-job-tracker'
 import { Route as JobApplicationTrackerRouteImport } from './routes/job-application-tracker'
+import { Route as ModernJobSearchGuideRouteImport } from './routes/modern-job-search-guide'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PublicRouteImport } from './routes/public'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -54,6 +55,11 @@ const FreeJobTrackerRoute = FreeJobTrackerRouteImport.update({
 const JobApplicationTrackerRoute = JobApplicationTrackerRouteImport.update({
   id: '/job-application-tracker',
   path: '/job-application-tracker',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModernJobSearchGuideRoute = ModernJobSearchGuideRouteImport.update({
+  id: '/modern-job-search-guide',
+  path: '/modern-job-search-guide',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/free-job-tracker': typeof FreeJobTrackerRoute
   '/job-application-tracker': typeof JobApplicationTrackerRoute
+  '/modern-job-search-guide': typeof ModernJobSearchGuideRoute
   '/privacy': typeof PrivacyRoute
   '/public': typeof PublicRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/free-job-tracker': typeof FreeJobTrackerRoute
   '/job-application-tracker': typeof JobApplicationTrackerRoute
+  '/modern-job-search-guide': typeof ModernJobSearchGuideRoute
   '/privacy': typeof PrivacyRoute
   '/public': typeof PublicRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/free-job-tracker': typeof FreeJobTrackerRoute
   '/job-application-tracker': typeof JobApplicationTrackerRoute
+  '/modern-job-search-guide': typeof ModernJobSearchGuideRoute
   '/privacy': typeof PrivacyRoute
   '/public': typeof PublicRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -221,6 +230,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/free-job-tracker'
     | '/job-application-tracker'
+    | '/modern-job-search-guide'
     | '/privacy'
     | '/public'
     | '/reset-password'
@@ -244,6 +254,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/free-job-tracker'
     | '/job-application-tracker'
+    | '/modern-job-search-guide'
     | '/privacy'
     | '/public'
     | '/reset-password'
@@ -268,6 +279,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/free-job-tracker'
     | '/job-application-tracker'
+    | '/modern-job-search-guide'
     | '/privacy'
     | '/public'
     | '/reset-password'
@@ -293,6 +305,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   FreeJobTrackerRoute: typeof FreeJobTrackerRoute
   JobApplicationTrackerRoute: typeof JobApplicationTrackerRoute
+  ModernJobSearchGuideRoute: typeof ModernJobSearchGuideRoute
   PrivacyRoute: typeof PrivacyRoute
   PublicRoute: typeof PublicRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -335,6 +348,13 @@ declare module '@tanstack/react-router' {
       path: '/job-application-tracker'
       fullPath: '/job-application-tracker'
       preLoaderRoute: typeof JobApplicationTrackerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modern-job-search-guide': {
+      id: '/modern-job-search-guide'
+      path: '/modern-job-search-guide'
+      fullPath: '/modern-job-search-guide'
+      preLoaderRoute: typeof ModernJobSearchGuideRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -497,6 +517,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   FreeJobTrackerRoute: FreeJobTrackerRoute,
   JobApplicationTrackerRoute: JobApplicationTrackerRoute,
+  ModernJobSearchGuideRoute: ModernJobSearchGuideRoute,
   PrivacyRoute: PrivacyRoute,
   PublicRoute: PublicRoute,
   ResetPasswordRoute: ResetPasswordRoute,

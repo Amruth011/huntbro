@@ -111,3 +111,10 @@ test("responseRateBySource groups and computes rate", () => {
   const other = rows.find((r) => r.source === "Other")!;
   assert.equal(other.sent, 1);
 });
+
+// Rule: with nothing saved, the goal defaults to 10 (not the clamp minimum).
+test("getGoal defaults to 10 when unset", async () => {
+  const { getGoal } = await import("./weekly-goal.ts");
+  // no localStorage in node — falls back to default
+  assert.equal(getGoal("user-1"), 10);
+});

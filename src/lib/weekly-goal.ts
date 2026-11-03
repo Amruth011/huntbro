@@ -24,7 +24,9 @@ export function normalizeGoal(value: number): number {
 export function getGoal(userId?: string | null): number {
   if (typeof window === "undefined" || !userId) return DEFAULT_GOAL;
   try {
-    return normalizeGoal(Number(localStorage.getItem(`${GOAL_KEY}:${userId}`)));
+    const raw = localStorage.getItem(`${GOAL_KEY}:${userId}`);
+    if (raw == null || raw === "") return DEFAULT_GOAL;
+    return normalizeGoal(Number(raw));
   } catch {
     return DEFAULT_GOAL;
   }

@@ -74,3 +74,4 @@ Extra facts: 100% free; email + password account syncs applications, resumes and
 **Does Huntbro benchmark salaries?** Yes. Track expected vs offered CTC per role, level, and company.
 
 **Where is my data stored?** In a private per-user database with row-level security; only you can read your applications.
+- Modern job search guide (referrals & outreach): https://huntbro.lovable.app/modern-job-search-guide

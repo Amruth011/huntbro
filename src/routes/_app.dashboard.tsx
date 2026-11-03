@@ -28,9 +28,11 @@ import { OnboardingChecklist } from "@/components/OnboardingChecklist";
 import { InsightsPanel } from "@/components/InsightsPanel";
 import { FollowUpRadar } from "@/components/FollowUpRadar";
 
+import { OfferComparator } from "@/components/OfferComparator";
 import { undoableDelete } from "@/lib/undo";
 import { ExportMenu } from "@/components/ExportMenu";
-import { OfferComparator } from "@/components/OfferComparator";
+import { ReferralDM } from "@/components/ReferralDM";
+import { WeeklyGoalCard } from "@/components/WeeklyGoalCard";
 
 
 
@@ -432,9 +434,12 @@ function DashboardRoute() {
         </div>
         <div className="flex flex-wrap gap-2">
           <OfferComparator key={user?.id ?? "signed-out"} jobs={jobs} />
+          <ReferralDM jobs={jobs} />
           <ExportMenu />
         </div>
       </header>
+
+      <WeeklyGoalCard jobs={jobs} />
 
       <OnboardingChecklist />
       {/* Hunt Agent needs an online database; hidden in free on-device mode */}
