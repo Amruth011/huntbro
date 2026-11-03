@@ -21,6 +21,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AppAnalyticsRouteImport } from './routes/_app.analytics'
 import { Route as AppColdRouteImport } from './routes/_app.cold'
+import { Route as AppCommunityRouteImport } from './routes/_app.community'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppExtensionRouteImport } from './routes/_app.extension'
 import { Route as AppInterviewPrepRouteImport } from './routes/_app.interview-prep'
@@ -92,6 +93,11 @@ const AppColdRoute = AppColdRouteImport.update({
   path: '/cold',
   getParentRoute: () => AppRoute,
 } as any)
+const AppCommunityRoute = AppCommunityRouteImport.update({
+  id: '/community',
+  path: '/community',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/analytics': typeof AppAnalyticsRoute
   '/cold': typeof AppColdRoute
+  '/community': typeof AppCommunityRoute
   '/dashboard': typeof AppDashboardRoute
   '/extension': typeof AppExtensionRoute
   '/interview-prep': typeof AppInterviewPrepRoute
@@ -185,6 +192,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/analytics': typeof AppAnalyticsRoute
   '/cold': typeof AppColdRoute
+  '/community': typeof AppCommunityRoute
   '/dashboard': typeof AppDashboardRoute
   '/extension': typeof AppExtensionRoute
   '/interview-prep': typeof AppInterviewPrepRoute
@@ -211,6 +219,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_app/analytics': typeof AppAnalyticsRoute
   '/_app/cold': typeof AppColdRoute
+  '/_app/community': typeof AppCommunityRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/extension': typeof AppExtensionRoute
   '/_app/interview-prep': typeof AppInterviewPrepRoute
@@ -237,6 +246,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/analytics'
     | '/cold'
+    | '/community'
     | '/dashboard'
     | '/extension'
     | '/interview-prep'
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/analytics'
     | '/cold'
+    | '/community'
     | '/dashboard'
     | '/extension'
     | '/interview-prep'
@@ -286,6 +297,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_app/analytics'
     | '/_app/cold'
+    | '/_app/community'
     | '/_app/dashboard'
     | '/_app/extension'
     | '/_app/interview-prep'
@@ -399,6 +411,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppColdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/community': {
+      id: '/_app/community'
+      path: '/community'
+      fullPath: '/community'
+      preLoaderRoute: typeof AppCommunityRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/dashboard': {
       id: '/_app/dashboard'
       path: '/dashboard'
@@ -482,6 +501,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppAnalyticsRoute: typeof AppAnalyticsRoute
   AppColdRoute: typeof AppColdRoute
+  AppCommunityRoute: typeof AppCommunityRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppExtensionRoute: typeof AppExtensionRoute
   AppInterviewPrepRoute: typeof AppInterviewPrepRoute
@@ -497,6 +517,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppAnalyticsRoute: AppAnalyticsRoute,
   AppColdRoute: AppColdRoute,
+  AppCommunityRoute: AppCommunityRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppExtensionRoute: AppExtensionRoute,
   AppInterviewPrepRoute: AppInterviewPrepRoute,
