@@ -269,6 +269,21 @@ function Analytics() {
         )}
       </Card>
 
+      <Card title="Best day to apply">
+        {bestDay == null ? (
+          <p className="text-sm text-muted-foreground">
+            Apply on different days for a couple of weeks and HuntBro will spot which weekday gets you the most traction.
+          </p>
+        ) : (
+          <div className="flex items-center gap-4">
+            <div className="text-3xl font-semibold text-primary">{WEEKDAYS[bestDay]}</div>
+            <p className="text-sm text-muted-foreground">
+              Most of your applications went out on {WEEKDAYS[bestDay]}s. Timing isn't magic, but a busy weekday early in the week tends to get seen first — schedule your heaviest push there.
+            </p>
+          </div>
+        )}
+      </Card>
+
       <Card title="Salary benchmarking by role">
         {salaryRows.length === 0 ? (
           <p className="text-sm text-muted-foreground">Add expected/offered CTC to your jobs to see benchmarks.</p>
