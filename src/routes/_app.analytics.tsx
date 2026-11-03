@@ -7,6 +7,9 @@ import { STATUSES, statusVar, isNoResponse, isOfferStage, isInterviewStage, type
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, PieChart, Pie, Legend, FunnelChart, Funnel, LabelList } from "recharts";
 import { useMemo } from "react";
 import { InsightsPanel } from "@/components/InsightsPanel";
+import { bestApplyWeekday } from "@/lib/weekly-goal";
+
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 export const Route = createFileRoute("/_app/analytics")({
   errorComponent: ({ error }) => <RouteError error={error} title="Analytics failed to load" />,
