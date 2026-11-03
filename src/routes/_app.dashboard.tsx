@@ -434,9 +434,12 @@ function DashboardRoute() {
         </div>
         <div className="flex flex-wrap gap-2">
           <OfferComparator key={user?.id ?? "signed-out"} jobs={jobs} />
+          <ReferralDM jobs={jobs} />
           <ExportMenu />
         </div>
       </header>
+
+      <WeeklyGoalCard jobs={jobs} />
 
       <OnboardingChecklist />
       {/* Hunt Agent needs an online database; hidden in free on-device mode */}
