@@ -30,7 +30,8 @@ import { FollowUpRadar } from "@/components/FollowUpRadar";
 
 import { undoableDelete } from "@/lib/undo";
 import { ExportMenu } from "@/components/ExportMenu";
-import { OfferComparator } from "@/components/OfferComparator";
+import { ReferralDM } from "@/components/ReferralDM";
+import { WeeklyGoalCard } from "@/components/WeeklyGoalCard";
 
 
 
