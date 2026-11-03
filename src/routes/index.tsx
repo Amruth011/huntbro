@@ -408,6 +408,7 @@ function Landing() {
             <a href="#faq" className="hover:text-foreground">FAQ</a>
             <Link to="/job-application-tracker" className="hover:text-foreground">Guide</Link>
             <Link to="/free-job-tracker" className="hover:text-foreground">Free job tracker</Link>
+            <Link to="/modern-job-search-guide" className="hover:text-foreground">Modern job search</Link>
             <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
             <Link to="/terms" className="hover:text-foreground">Terms</Link>
           </div>
