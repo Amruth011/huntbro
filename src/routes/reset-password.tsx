@@ -38,7 +38,7 @@ function ResetPasswordPage() {
     if (error) toast.error(error.message.includes("session") ? "This reset link expired — request a new one." : error.message);
     else {
       toast.success("Password updated — you're signed in!");
-      navigate({ to: "/dashboard" });
+      navigate({ to: "/community" });
     }
   };
 

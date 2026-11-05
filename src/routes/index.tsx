@@ -200,7 +200,7 @@ function Landing() {
             <a href="#faq" className="transition hover:text-foreground">FAQ</a>
           </nav>
           {!loading && user ? (
-            <Link to="/dashboard"><Button size="sm">Dashboard <ArrowRight className="ml-1.5 h-3.5 w-3.5" /></Button></Link>
+            <Link to="/community"><Button size="sm">Open feed <ArrowRight className="ml-1.5 h-3.5 w-3.5" /></Button></Link>
           ) : (
             <div className="flex items-center gap-2">
               <Link to="/auth" className="hidden sm:block"><Button variant="ghost" size="sm">Sign in</Button></Link>
@@ -386,7 +386,7 @@ function Landing() {
             </p>
             <div className="mt-8 flex justify-center">
               {!loading && user ? (
-                <Link to="/dashboard"><Button size="lg">Open Dashboard <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
+                <Link to="/community"><Button size="lg">Open HuntBro <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
               ) : (
                 <Link to="/auth"><Button size="lg">Get started <ArrowRight className="ml-2 h-4 w-4" /></Button></Link>
               )}

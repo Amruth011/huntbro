@@ -35,7 +35,7 @@ function AuthPage() {
   const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!loading && user) navigate({ to: "/dashboard" });
+    if (!loading && user) navigate({ to: "/community" });
   }, [user, loading, navigate]);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ function AuthPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
     if (error) toast.error(error.message);
-    else navigate({ to: "/dashboard" });
+    else navigate({ to: "/community" });
   };
 
   const signUp = async () => {
@@ -71,7 +71,7 @@ function AuthPage() {
     if (error) toast.error(error.message);
     else if (data.session) {
       toast.success("Account created — you're signed in!");
-      navigate({ to: "/dashboard" });
+      navigate({ to: "/community" });
     } else {
       toast.success("Check your email and click the confirmation link, then sign in.", { duration: 10000 });
       setActiveTab("signin");
@@ -81,7 +81,7 @@ function AuthPage() {
   const google = async () => {
     setBusy(true);
     const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin + "/dashboard",
+      redirect_uri: window.location.origin + "/community",
     });
     if (result.error) {
       setBusy(false);

@@ -50,6 +50,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
   {
     label: "Pipeline",
     items: [
+      { to: "/community", label: "Feed", icon: MessagesSquare, countKey: null },
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, countKey: null },
       { to: "/jobs/new", label: "Add job", icon: PlusCircle, countKey: "jobs" },
       { to: "/saved", label: "Saved", icon: Bookmark, countKey: "saved" },
@@ -68,7 +69,6 @@ const navGroups: { label: string; items: NavItem[] }[] = [
       { to: "/resumes", label: "Resumes", icon: FileText, countKey: "resumes" },
       { to: "/interview-prep", label: "Interview Prep", icon: FileText, countKey: null },
       { to: "/wins-vents", label: "Wins & Vents", icon: HeartHandshake, countKey: null },
-      { to: "/community", label: "Community", icon: MessagesSquare, countKey: null },
       { to: "/extension", label: "Extension", icon: Chrome, countKey: null },
     ],
   },
@@ -78,9 +78,9 @@ const allItems: NavItem[] = navGroups.flatMap((g) => g.items);
 
 // Primary mobile bottom bar — 4 most-used + "More"
 const mobilePrimary: NavItem[] = [
+  allItems.find((i) => i.to === "/community")!,
   allItems.find((i) => i.to === "/dashboard")!,
   allItems.find((i) => i.to === "/jobs/new")!,
-  allItems.find((i) => i.to === "/saved")!,
   allItems.find((i) => i.to === "/outreach")!,
 ];
 
