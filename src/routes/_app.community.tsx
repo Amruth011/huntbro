@@ -150,6 +150,7 @@ function Community() {
         </div>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title — e.g. 4 rounds then ghosted at…" maxLength={140} />
         <Textarea rows={4} value={content} onChange={(e) => setContent(e.target.value)} placeholder="Share the honest experience. Avoid naming individual people." maxLength={5000} />
+        <p className="-mt-2 text-right text-xs tabular-nums text-muted-foreground">{content.length}/5000</p>
         <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Company (optional)" maxLength={100} />
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <label className="flex items-center gap-2">
@@ -173,7 +174,17 @@ function Community() {
         ))}
       </div>
 
-      {feed.isError && <p className="text-sm text-destructive">Couldn't load the feed.</p>}
+      {feed.isError && <div className="flex items-center gap-2 text-sm text-destructive">Couldn't load the feed.<Button variant="ghost" onClick={() => feed.refetch()}>Retry</Button></div>}
+      {feed.isPending && (
+        <div className="space-y-3" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="animate-pulse space-y-3 rounded-2xl border bg-card p-5">
+              <div className="flex items-center gap-2.5"><div className="h-9 w-9 rounded-full bg-muted" /><div className="h-3 w-32 rounded bg-muted" /></div>
+              <div className="h-4 w-3/4 rounded bg-muted" /><div className="h-3 w-full rounded bg-muted" /><div className="h-3 w-5/6 rounded bg-muted" />
+            </div>
+          ))}
+        </div>
+      )}
       {feed.isSuccess && feed.data.posts.length === 0 && (
         <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No posts yet — be the first to share.</p>
       )}
@@ -208,14 +219,23 @@ function PostCard({ p, userId, rx, commentCount, reacting, onReact, onDelete }: 
     }
   };
   return (
-    <article id={`post-${p.id}`} className="scroll-mt-20 rounded-lg border bg-card p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span className="min-w-0 truncate">{CATS[p.category]} · {p.author_alias}{p.company ? ` · ${p.company}` : ""} · {ago(p.created_at)}</span>
-        {p.user_id === userId && (
-          <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Delete post" onClick={onDelete}><Trash2 className="h-4 w-4" /></Button>
-        )}
+    <article id={`post-${p.id}`} className="scroll-mt-20 rounded-2xl border bg-card p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={p.author_alias} />
+          <div className="min-w-0 text-xs leading-tight">
+            <div className="truncate font-medium text-foreground">{p.author_alias}{p.user_id === userId && <span className="ml-1 text-primary">· you</span>}</div>
+            <div className="truncate text-muted-foreground">{p.company ? `${p.company} · ` : ""}{ago(p.created_at)}</div>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">{CATS[p.category]}</span>
+          {p.user_id === userId && (
+            <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Delete post" onClick={() => { if (confirm("Delete this post?")) onDelete(); }}><Trash2 className="h-4 w-4" /></Button>
+          )}
+        </div>
       </div>
-      <h2 className="mt-1 break-words text-base font-semibold">{p.title}</h2>
+      <h2 className="mt-3 break-words text-base font-semibold sm:text-lg">{p.title}</h2>
       <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed sm:text-sm">{p.content}</p>
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
         <Button variant="secondary" className={cn("h-11 min-w-16 rounded-full px-3 shadow-none motion-safe:active:scale-95", myVote && "bg-primary/10 text-primary")}
@@ -295,9 +315,9 @@ function Comments({ postId, userId }: { postId: string; userId?: string }) {
       {list.isError && <div className="flex items-center gap-2 text-sm text-destructive">Couldn't load comments.<Button variant="ghost" onClick={() => list.refetch()}>Retry</Button></div>}
       {list.isSuccess && list.data.length === 0 && <p className="text-sm text-muted-foreground">No comments yet. Start the conversation.</p>}
       {list.data?.map((c) => (
-        <div key={c.id} className="border-l-2 border-border pl-3 text-sm">
+        <div key={c.id} className="border-l-2 border-primary/20 pl-3 text-sm">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>{c.author_alias} · {ago(c.created_at)}</span>
+            <span className="flex items-center gap-2"><Avatar name={c.author_alias} small /><span className="font-medium text-foreground">{c.author_alias}</span> · {ago(c.created_at)}</span>
             {c.user_id === userId && <Button variant="ghost" size="icon" aria-label="Delete comment" disabled={del.isPending} onClick={() => del.mutate(c.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
           </div>
           <p className="whitespace-pre-wrap break-words leading-relaxed">{c.content}</p>
@@ -311,6 +331,15 @@ function Comments({ postId, userId }: { postId: string; userId?: string }) {
         <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} /> Reply anonymously
       </label>
     </div>
+  );
+}
+
+function Avatar({ name, small }: { name: string; small?: boolean }) {
+  const initials = name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "H";
+  return (
+    <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary", small ? "h-6 w-6 text-[10px]" : "h-9 w-9 text-xs")}>
+      {initials}
+    </span>
   );
 }
 
