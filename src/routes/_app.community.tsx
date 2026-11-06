@@ -60,6 +60,7 @@ function Community() {
   const [alias, setAlias] = useState("");
   const [filter, setFilter] = useState<Category | "all">("all");
   const [composing, setComposing] = useState(false);
+  const [sort, setSort] = useState<"new" | "top">("new");
 
   const feed = useQuery({
     queryKey: ["community", filter],
@@ -189,7 +190,20 @@ function Community() {
         <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No posts yet — be the first to share.</p>
       )}
       <div className="space-y-3">
-        {feed.data?.posts.map((p) => (
+        {feed.data && feed.data.posts.length > 1 && (
+          <div className="flex justify-end gap-1 text-sm">
+            {(["new", "top"] as const).map((s) => (
+              <Button key={s} size="sm" variant={sort === s ? "secondary" : "ghost"} className="rounded-full" aria-pressed={sort === s} onClick={() => setSort(s)}>
+                {s === "new" ? "🆕 New" : "⬆️ Top"}
+              </Button>
+            ))}
+          </div>
+        )}
+        {[...(feed.data?.posts ?? [])].sort((a, b) => {
+          if (sort === "new") return 0;
+          const v = (id: string) => feed.data!.rx.filter((r) => r.post_id === id && r.reaction_type === "relatable").length;
+          return v(b.id) - v(a.id);
+        }).map((p) => (
           <PostCard key={p.id} p={p} userId={user?.id} rx={feed.data?.rx.filter((r) => r.post_id === p.id) ?? []}
             commentCount={feed.data?.counts[p.id] ?? 0}
             reacting={react.isPending && react.variables?.postId === p.id}
