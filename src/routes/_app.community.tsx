@@ -7,7 +7,8 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { MessagesSquare, Trash2, MessageCircle, PenLine, ArrowRight } from "lucide-react";
+import { MessagesSquare, Trash2, MessageCircle, PenLine, ArrowRight, ArrowUp, Share2, SmilePlus, Send } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,8 @@ export const Route = createFileRoute("/_app/community")({
       { name: "description", content: "Honest, anonymous job and workplace stories from fellow hunters. Post, react and talk it through." },
       { property: "og:title", content: "Community — Huntbro" },
       { property: "og:description", content: "Brutally honest job experiences, shared anonymously, discussed openly." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Community,
@@ -73,6 +76,8 @@ function Community() {
         db.from("community_reactions").select("*").in("post_id", ids),
         db.from("community_comments").select("post_id").in("post_id", ids),
       ]);
+      if (r.error) throw r.error;
+      if (c.error) throw c.error;
       const counts: Record<string, number> = {};
       for (const x of (c.data ?? []) as { post_id: string }[]) counts[x.post_id] = (counts[x.post_id] ?? 0) + 1;
       return { posts, rx: (r.data ?? []) as Rx[], counts };
@@ -81,8 +86,9 @@ function Community() {
 
   const post = useMutation({
     mutationFn: async () => {
+      if (!user) throw new Error("Sign in to post");
       const { error } = await db.from("community_posts").insert({
-        user_id: user!.id, category: cat, title: title.trim(), content: content.trim(),
+        user_id: user.id, category: cat, title: title.trim(), content: content.trim(),
         company: company.trim() || null, is_anonymous: anon,
         author_alias: anon ? "Anonymous Hunter" : alias.trim() || "Hunter",
       });
@@ -98,12 +104,14 @@ function Community() {
 
   const react = useMutation({
     mutationFn: async ({ postId, type, mine }: { postId: string; type: Reaction; mine?: Rx }) => {
+      if (!user) throw new Error("Sign in to react");
       const res = mine
         ? await db.from("community_reactions").delete().eq("id", mine.id)
-        : await db.from("community_reactions").insert({ post_id: postId, user_id: user!.id, reaction_type: type });
+        : await db.from("community_reactions").insert({ post_id: postId, user_id: user.id, reaction_type: type });
       if (res.error) throw res.error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["community"] }),
+    onError: (e: Error) => toast.error("Couldn't react: " + e.message),
   });
 
   const remove = useMutation({
@@ -171,8 +179,9 @@ function Community() {
       )}
       <div className="space-y-3">
         {feed.data?.posts.map((p) => (
-          <PostCard key={p.id} p={p} userId={user?.id} rx={feed.data!.rx.filter((r) => r.post_id === p.id)}
-            commentCount={feed.data!.counts[p.id] ?? 0}
+          <PostCard key={p.id} p={p} userId={user?.id} rx={feed.data?.rx.filter((r) => r.post_id === p.id) ?? []}
+            commentCount={feed.data?.counts[p.id] ?? 0}
+            reacting={react.isPending && react.variables?.postId === p.id}
             onReact={(type, mine) => react.mutate({ postId: p.id, type, mine })}
             onDelete={() => remove.mutate(p.id)} />
         ))}
@@ -181,13 +190,25 @@ function Community() {
   );
 }
 
-function PostCard({ p, userId, rx, commentCount, onReact, onDelete }: {
+function PostCard({ p, userId, rx, commentCount, reacting, onReact, onDelete }: {
   p: Post; userId?: string; rx: Rx[]; commentCount: number;
+  reacting: boolean;
   onReact: (t: Reaction, mine?: Rx) => void; onDelete: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const votes = rx.filter((r) => r.reaction_type === "relatable");
+  const myVote = votes.find((r) => r.user_id === userId);
+  const share = async () => {
+    const url = `${window.location.origin}/community#post-${p.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: p.title, url });
+      else { await navigator.clipboard.writeText(url); toast.success("Post link copied"); }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) toast.error("Couldn't share this post");
+    }
+  };
   return (
-    <article className="rounded-2xl border bg-card p-4 sm:p-5">
+    <article id={`post-${p.id}`} className="scroll-mt-20 rounded-lg border bg-card p-4 sm:p-5">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="min-w-0 truncate">{CATS[p.category]} · {p.author_alias}{p.company ? ` · ${p.company}` : ""} · {ago(p.created_at)}</span>
         {p.user_id === userId && (
@@ -196,21 +217,45 @@ function PostCard({ p, userId, rx, commentCount, onReact, onDelete }: {
       </div>
       <h2 className="mt-1 break-words text-base font-semibold">{p.title}</h2>
       <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed sm:text-sm">{p.content}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-1">
-        {(Object.keys(RX) as Reaction[]).map((t) => {
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
+        <Button variant="secondary" className={cn("h-11 min-w-16 rounded-full px-3 shadow-none motion-safe:active:scale-95", myVote && "bg-primary/10 text-primary")}
+          aria-label={myVote ? "Remove upvote" : "Upvote"} aria-pressed={!!myVote} title={myVote ? "Remove upvote" : "Upvote · Relatable"}
+          disabled={!userId || reacting} onClick={() => onReact("relatable", myVote)}>
+          <ArrowUp className="h-5 w-5" /><span className="min-w-3 tabular-nums">{votes.length}</span>
+        </Button>
+        <Button variant="secondary" className="h-11 rounded-full px-3 shadow-none" aria-label={`${open ? "Hide" : "Show"} comments (${commentCount})`}
+          aria-expanded={open} aria-controls={`comments-${p.id}`} onClick={() => setOpen((o) => !o)}>
+          <MessageCircle /><span className="tabular-nums">{commentCount}</span><span className="hidden sm:inline">Comments</span>
+        </Button>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="secondary" className="h-11 rounded-full px-3 shadow-none" aria-label="More reactions" title="More reactions"><SmilePlus /><span className="hidden sm:inline">React</span></Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-auto p-2">
+            <div className="flex gap-1">
+        {(["support", "fire", "helpful"] as Reaction[]).map((t) => {
           const list = rx.filter((r) => r.reaction_type === t);
           const mine = list.find((r) => r.user_id === userId);
           return (
-            <Button key={t} size="sm" variant="ghost" aria-label={t} className={cn("h-10 px-3 sm:h-8 sm:px-2", mine && "bg-primary/10 text-primary")} onClick={() => onReact(t, mine)}>
-              {RX[t]} {list.length || ""}
+            <Button key={t} variant="ghost" aria-label={t} aria-pressed={!!mine} title={t} disabled={!userId || reacting} className={cn("h-11 px-3", mine && "bg-primary/10 text-primary")} onClick={() => onReact(t, mine)}>
+              {RX[t]} <span className="tabular-nums">{list.length}</span>
             </Button>
           );
         })}
-        <Button size="sm" variant="ghost" className="ml-auto h-8" onClick={() => setOpen((o) => !o)}>
-          <MessageCircle className="mr-1 h-4 w-4" /> {commentCount}
+            </div>
+          </PopoverContent>
+        </Popover>
+        <Button variant="ghost" className="ml-auto h-11 rounded-full px-3" aria-label="Share post" onClick={share}>
+          <Share2 /><span className="hidden sm:inline">Share</span>
         </Button>
       </div>
-      {open && <Comments postId={p.id} userId={userId} />}
+      {rx.some((r) => r.reaction_type !== "relatable") && <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
+        {(["support", "fire", "helpful"] as Reaction[]).map((t) => {
+          const count = rx.filter((r) => r.reaction_type === t).length;
+          return count ? <span key={t} title={t}>{RX[t]} {count}</span> : null;
+        })}
+      </div>}
+      {open && <div id={`comments-${p.id}`}><Comments postId={p.id} userId={userId} /></div>}
     </article>
   );
 }
@@ -230,6 +275,7 @@ function Comments({ postId, userId }: { postId: string; userId?: string }) {
   const refresh = () => { qc.invalidateQueries({ queryKey: ["community-comments", postId] }); qc.invalidateQueries({ queryKey: ["community"] }); };
   const add = useMutation({
     mutationFn: async () => {
+      if (!userId) throw new Error("Sign in to comment");
       const { error } = await db.from("community_comments").insert({
         post_id: postId, user_id: userId, content: text.trim(), is_anonymous: anon, author_alias: anon ? "Anonymous Hunter" : "Hunter",
       });
@@ -243,20 +289,23 @@ function Comments({ postId, userId }: { postId: string; userId?: string }) {
     onSuccess: refresh,
   });
   return (
-    <div className="mt-3 space-y-2 border-t pt-3">
+    <div className="mt-4 space-y-4 border-t pt-4">
+      <div className="flex items-center gap-2 text-sm font-medium"><MessageCircle className="h-4 w-4" /> Conversation</div>
+      {list.isPending && <p className="text-sm text-muted-foreground">Loading comments…</p>}
+      {list.isError && <div className="flex items-center gap-2 text-sm text-destructive">Couldn't load comments.<Button variant="ghost" onClick={() => list.refetch()}>Retry</Button></div>}
+      {list.isSuccess && list.data.length === 0 && <p className="text-sm text-muted-foreground">No comments yet. Start the conversation.</p>}
       {list.data?.map((c) => (
-        <div key={c.id} className="rounded-lg bg-muted/40 p-2 text-sm">
+        <div key={c.id} className="border-l-2 border-border pl-3 text-sm">
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>{c.author_alias} · {ago(c.created_at)}</span>
-            {c.user_id === userId && <button aria-label="Delete comment" onClick={() => del.mutate(c.id)}><Trash2 className="h-3.5 w-3.5" /></button>}
+            {c.user_id === userId && <Button variant="ghost" size="icon" aria-label="Delete comment" disabled={del.isPending} onClick={() => del.mutate(c.id)}><Trash2 className="h-3.5 w-3.5" /></Button>}
           </div>
-          <p className="whitespace-pre-wrap">{c.content}</p>
+          <p className="whitespace-pre-wrap break-words leading-relaxed">{c.content}</p>
         </div>
       ))}
-      <div className="flex gap-2">
-        <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add to the conversation…" maxLength={2000}
-          onKeyDown={(e) => { if (e.key === "Enter" && text.trim()) add.mutate(); }} />
-        <Button disabled={!text.trim() || add.isPending} onClick={() => add.mutate()}>Reply</Button>
+      <div className="space-y-2">
+        <Textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Add to the conversation…" aria-label="Your comment" maxLength={2000} />
+        <div className="flex justify-end"><Button className="h-11 rounded-full" disabled={!userId || !text.trim() || add.isPending} onClick={() => add.mutate()}><Send />{add.isPending ? "Sending…" : "Comment"}</Button></div>
       </div>
       <label className="flex items-center gap-2 text-xs text-muted-foreground">
         <input type="checkbox" checked={anon} onChange={(e) => setAnon(e.target.checked)} /> Reply anonymously

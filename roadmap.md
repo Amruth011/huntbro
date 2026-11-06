@@ -1,5 +1,9 @@
 # Offer comparison
 
+# Reddit-style feed controls
+- [x] Replace the emoji-only action row with an upvote count, comments, a reaction picker and sharing, preserving existing account reactions.
+- [ ] Verify signed-in upvotes, comments, sharing and phone layout; blocked by unavailable external-account session. Signed-out phone check has no overflow or page errors but displays loading placeholders.
+
 - [x] Add a two-to-three-offer comparison modal without new paid services; calculation tests and desktop/mobile sample-input checks passed.
 - [ ] Verify selection of an existing application in a real signed-in account; external account session is unavailable to automated checks.
 
