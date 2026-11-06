@@ -61,6 +61,7 @@ function Community() {
   const [filter, setFilter] = useState<Category | "all">("all");
   const [composing, setComposing] = useState(false);
   const [sort, setSort] = useState<"new" | "top">("new");
+  const [q, setQ] = useState("");
 
   const feed = useQuery({
     queryKey: ["community", filter],
@@ -191,7 +192,8 @@ function Community() {
       )}
       <div className="space-y-3">
         {feed.data && feed.data.posts.length > 1 && (
-          <div className="flex justify-end gap-1 text-sm">
+          <div className="flex items-center justify-end gap-1 text-sm">
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search company, role, words…" aria-label="Search posts" className="mr-auto h-9 max-w-xs rounded-full" />
             {(["new", "top"] as const).map((s) => (
               <Button key={s} size="sm" variant={sort === s ? "secondary" : "ghost"} className="rounded-full" aria-pressed={sort === s} onClick={() => setSort(s)}>
                 {s === "new" ? "🆕 New" : "⬆️ Top"}
@@ -199,7 +201,7 @@ function Community() {
             ))}
           </div>
         )}
-        {[...(feed.data?.posts ?? [])].sort((a, b) => {
+        {[...(feed.data?.posts ?? [])].filter((p) => !q.trim() || [p.title, p.content, p.company, p.role].join(" ").toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => {
           if (sort === "new") return 0;
           const v = (id: string) => feed.data!.rx.filter((r) => r.post_id === id && r.reaction_type === "relatable").length;
           return v(b.id) - v(a.id);
