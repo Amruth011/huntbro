@@ -1,13 +1,13 @@
 import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { MessagesSquare, Trash2, MessageCircle, PenLine, ArrowRight, ArrowUp, Share2, SmilePlus, Send } from "lucide-react";
+import { MessagesSquare, Trash2, MessageCircle, PenLine, ArrowRight, ArrowUp, Share2, SmilePlus, Send, Bookmark, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -62,6 +62,17 @@ function Community() {
   const [composing, setComposing] = useState(false);
   const [sort, setSort] = useState<"new" | "top">("new");
   const [q, setQ] = useState("");
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [saved, setSaved] = useState<string[]>([]);
+  useEffect(() => {
+    try { setSaved(JSON.parse(localStorage.getItem("huntbro_saved_feed_posts") || "[]")); } catch { /* ignore */ }
+  }, []);
+  const toggleSave = (id: string) => setSaved((s) => {
+    const next = s.includes(id) ? s.filter((x) => x !== id) : [...s, id];
+    localStorage.setItem("huntbro_saved_feed_posts", JSON.stringify(next));
+    toast.success(s.includes(id) ? "Removed from saved" : "Saved for later");
+    return next;
+  });
 
   const feed = useQuery({
     queryKey: ["community", filter],
@@ -125,6 +136,12 @@ function Community() {
   });
 
   const canPost = title.trim().length > 2 && content.trim().length > 5 && !post.isPending;
+  const needle = q.trim().toLowerCase();
+  const votesOf = (id: string) => feed.data?.rx.filter((r) => r.post_id === id && r.reaction_type === "relatable").length ?? 0;
+  const visible = [...(feed.data?.posts ?? [])]
+    .filter((p) => !savedOnly || saved.includes(p.id))
+    .filter((p) => !needle || [p.title, p.content, p.company, p.role].join(" ").toLowerCase().includes(needle))
+    .sort((a, b) => (sort === "new" ? 0 : votesOf(b.id) - votesOf(a.id)));
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 px-3 py-4 pb-28 sm:px-4 md:py-8">
@@ -170,10 +187,13 @@ function Community() {
 
       <div className="sticky top-0 z-10 -mx-3 flex gap-2 overflow-x-auto bg-background/90 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4">
         {(["all", ...Object.keys(CATS)] as (Category | "all")[]).map((f) => (
-          <Button key={f} size="sm" className="shrink-0 rounded-full" variant={filter === f ? "secondary" : "ghost"} onClick={() => setFilter(f)}>
+          <Button key={f} size="sm" className="shrink-0 rounded-full" variant={!savedOnly && filter === f ? "secondary" : "ghost"} onClick={() => { setSavedOnly(false); setFilter(f); }}>
             {f === "all" ? "For you" : CATS[f]}
           </Button>
         ))}
+        <Button size="sm" className="shrink-0 rounded-full" variant={savedOnly ? "secondary" : "ghost"} aria-pressed={savedOnly} onClick={() => setSavedOnly((v) => !v)}>
+          🔖 Saved{saved.length ? ` (${saved.length})` : ""}
+        </Button>
       </div>
 
       {feed.isError && <div className="flex items-center gap-2 text-sm text-destructive">Couldn't load the feed.<Button variant="ghost" onClick={() => feed.refetch()}>Retry</Button></div>}
@@ -193,7 +213,10 @@ function Community() {
       <div className="space-y-3">
         {feed.data && feed.data.posts.length > 1 && (
           <div className="flex items-center justify-end gap-1 text-sm">
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search company, role, words…" aria-label="Search posts" className="mr-auto h-9 max-w-xs rounded-full" />
+            <div className="relative mr-auto w-full max-w-xs">
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search company, role, words…" aria-label="Search posts" className="h-9 rounded-full pr-9" />
+              {q && <button type="button" aria-label="Clear search" onClick={() => setQ("")} className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary"><X className="h-4 w-4" /></button>}
+            </div>
             {(["new", "top"] as const).map((s) => (
               <Button key={s} size="sm" variant={sort === s ? "secondary" : "ghost"} className="rounded-full" aria-pressed={sort === s} onClick={() => setSort(s)}>
                 {s === "new" ? "🆕 New" : "⬆️ Top"}
@@ -201,12 +224,14 @@ function Community() {
             ))}
           </div>
         )}
-        {[...(feed.data?.posts ?? [])].filter((p) => !q.trim() || [p.title, p.content, p.company, p.role].join(" ").toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => {
-          if (sort === "new") return 0;
-          const v = (id: string) => feed.data!.rx.filter((r) => r.post_id === id && r.reaction_type === "relatable").length;
-          return v(b.id) - v(a.id);
-        }).map((p) => (
-          <PostCard key={p.id} p={p} userId={user?.id} rx={feed.data?.rx.filter((r) => r.post_id === p.id) ?? []}
+        {feed.isSuccess && feed.data.posts.length > 0 && visible.length === 0 && (
+          <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+            {savedOnly && !q.trim() ? "No saved posts yet — tap the bookmark on any post to keep it here." : `No stories match "${q.trim()}".`}
+            {q.trim() && <div><Button variant="ghost" size="sm" className="mt-2" onClick={() => setQ("")}>Clear search</Button></div>}
+          </div>
+        )}
+        {visible.map((p) => (
+          <PostCard key={p.id} p={p} userId={user?.id} saved={saved.includes(p.id)} onSave={() => toggleSave(p.id)} rx={feed.data?.rx.filter((r) => r.post_id === p.id) ?? []}
             commentCount={feed.data?.counts[p.id] ?? 0}
             reacting={react.isPending && react.variables?.postId === p.id}
             onReact={(type, mine) => react.mutate({ postId: p.id, type, mine })}
@@ -217,8 +242,8 @@ function Community() {
   );
 }
 
-function PostCard({ p, userId, rx, commentCount, reacting, onReact, onDelete }: {
-  p: Post; userId?: string; rx: Rx[]; commentCount: number;
+function PostCard({ p, userId, rx, commentCount, reacting, onReact, onDelete, saved, onSave }: {
+  p: Post; userId?: string; rx: Rx[]; commentCount: number; saved: boolean; onSave: () => void;
   reacting: boolean;
   onReact: (t: Reaction, mine?: Rx) => void; onDelete: () => void;
 }) {
@@ -281,7 +306,10 @@ function PostCard({ p, userId, rx, commentCount, reacting, onReact, onDelete }: 
             </div>
           </PopoverContent>
         </Popover>
-        <Button variant="ghost" className="ml-auto h-11 rounded-full px-3" aria-label="Share post" onClick={share}>
+        <Button variant="ghost" className={cn("ml-auto h-11 rounded-full px-3", saved && "text-primary")} aria-label={saved ? "Remove from saved" : "Save post"} aria-pressed={saved} onClick={onSave}>
+          <Bookmark className={cn(saved && "fill-current")} />
+        </Button>
+        <Button variant="ghost" className="h-11 rounded-full px-3" aria-label="Share post" onClick={share}>
           <Share2 /><span className="hidden sm:inline">Share</span>
         </Button>
       </div>
