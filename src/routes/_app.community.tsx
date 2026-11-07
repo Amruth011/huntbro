@@ -28,14 +28,14 @@ export const Route = createFileRoute("/_app/community")({
   component: Community,
 });
 
-type Category = "vent" | "win" | "layoff" | "interview" | "advice" | "general";
+type Category = "vent" | "win" | "layoff" | "interview" | "advice" | "referral" | "general";
 type Reaction = "relatable" | "support" | "fire" | "helpful";
 type Post = { id: string; user_id: string; is_anonymous: boolean; author_alias: string; category: Category; company: string | null; role: string | null; title: string; content: string; created_at: string };
 type Comment = { id: string; post_id: string; user_id: string; author_alias: string; content: string; created_at: string };
 type Rx = { id: string; post_id: string; user_id: string; reaction_type: Reaction };
 
 const CATS: Record<Category, string> = {
-  general: "💬 General", vent: "🌧️ Vent", win: "🚀 Win", layoff: "🛡️ Layoff", interview: "🎯 Interview", advice: "💡 Advice",
+  general: "💬 General", vent: "🌧️ Vent", win: "🚀 Win", layoff: "🛡️ Layoff", interview: "🎯 Interview", advice: "💡 Advice", referral: "🤝 Referral",
 };
 const RX: Record<Reaction, string> = { relatable: "🤝", support: "❤️", fire: "🔥", helpful: "💡" };
 
@@ -167,6 +167,12 @@ function Community() {
             <Button key={k} size="sm" type="button" className="shrink-0" variant={cat === k ? "default" : "outline"} onClick={() => setCat(k)}>{CATS[k]}</Button>
           ))}
         </div>
+        {cat === "referral" && (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" type="button" variant="secondary" onClick={() => { setTitle(`Looking for a referral at ${company || "[Company]"}`); setContent("Role: \nExperience: \nWhy I'm a fit: \nHappy to share my resume in comments."); }}>🙋 Ask for referral</Button>
+            <Button size="sm" type="button" variant="secondary" onClick={() => { setTitle(`Offering referrals at ${company || "[Company]"}`); setContent("Teams hiring: \nRoles: \nComment with your role + experience and I'll reach out."); }}>🎁 Offer referral</Button>
+          </div>
+        )}
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title — e.g. 4 rounds then ghosted at…" maxLength={140} />
         <Textarea rows={4} value={content} onChange={(e) => setContent(e.target.value)} placeholder="Share the honest experience. Avoid naming individual people." maxLength={5000} />
         <p className="-mt-2 text-right text-xs tabular-nums text-muted-foreground">{content.length}/5000</p>
