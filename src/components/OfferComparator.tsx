@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+const DRAFT_KEY = "huntbro_offer_comparator_drafts";
 import { ArrowLeftRight, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -21,6 +23,17 @@ function money(value: number, currency: string) {
 export function OfferComparator({ jobs }: { jobs: Job[] }) {
   const [offers, setOffers] = useState<OfferDraft[]>(() => [newOffer("1"), newOffer("2")]);
   const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
+      if (Array.isArray(saved) && saved.length >= MIN_OFFERS) setOffers(saved);
+    } catch { /* ignore */ }
+    setLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (loaded) localStorage.setItem(DRAFT_KEY, JSON.stringify(offers));
+  }, [offers, loaded]);
   const winners = highestRecurring(offers);
   const mixedCurrencies = new Set(offers.map((offer) => offer.currency)).size > 1;
   const sortedJobs = [...jobs].sort((a, b) => Number(b.status === "Offer") - Number(a.status === "Offer"));
@@ -53,10 +66,13 @@ export function OfferComparator({ jobs }: { jobs: Job[] }) {
           <DialogDescription>Annual cash before tax. Variable bonuses are not guaranteed; equity and employer contributions are excluded.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-          <p className="text-xs text-muted-foreground">What-if comparison · not saved to your account</p>
+          <p className="text-xs text-muted-foreground">Draft auto-saved on this device · not saved to your account</p>
+          <div className="flex gap-2">
+          <Button variant="ghost" size="sm" onClick={() => setOffers([newOffer("1"), newOffer("2")])}>Reset</Button>
           <Button variant="outline" size="sm" disabled={offers.length >= MAX_OFFERS} onClick={() => setOffers((current) => [...current, newOffer(crypto.randomUUID())])}>
             <Plus className="mr-1 h-4 w-4" />Add offer
           </Button>
+          </div>
         </div>
         {mixedCurrencies && <p role="status" className="text-sm text-muted-foreground">Different currencies: totals are shown separately, with no exchange-rate conversion or ranking.</p>}
         <div className="min-h-0 overflow-y-auto">

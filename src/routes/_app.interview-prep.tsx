@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Trash2, Copy } from "lucide-react";
+import { Trash2, Copy, Pencil, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/_app/interview-prep")({
 // Stored in the existing wins_vents table (kind "interview" / "star", content = JSON) — no new database setup.
 const db = supabase as unknown as { from: (t: string) => any };
 type Row = { id: string; kind: string; content: string; company: string | null; created_at: string };
-type Interview = { role: string; date: string; outcome: string; rounds: string; topics: string; questions: string; tips: string; rehire: string };
+type Interview = { role: string; date: string; outcome: string; rounds: string; topics: string; questions: string; tips: string; rehire: string; mastered?: number[] };
 type Star = { title: string; situation: string; task: string; action: string; result: string };
 
 const parse = <T,>(s: string): T | null => { try { return JSON.parse(s) as T; } catch { return null; } };
@@ -43,6 +43,31 @@ function InterviewPrep() {
   const [iv, setIv] = useState<Interview>(EMPTY_I);
   const [st, setSt] = useState<Star>(EMPTY_S);
   const [search, setSearch] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [cheat, setCheat] = useState(false);
+
+  const startEdit = (r: Row) => {
+    if (r.kind === "interview") {
+      const d = parse<Interview>(r.content); if (!d) return;
+      setIv({ ...EMPTY_I, ...d }); setCompany(r.company ?? ""); setTab("vault");
+    } else {
+      const d = parse<Star>(r.content); if (!d) return;
+      setSt({ ...EMPTY_S, ...d }); setTab("star");
+    }
+    setEditingId(r.id); setCheat(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const cancelEdit = () => { setEditingId(null); setIv(EMPTY_I); setSt(EMPTY_S); setCompany(""); };
+
+  const toggleMastered = async (r: Row, idx: number) => {
+    const d = parse<Interview>(r.content); if (!d) return;
+    const m = new Set(d.mastered ?? []);
+    if (m.has(idx)) m.delete(idx); else m.add(idx);
+    const content = JSON.stringify({ ...d, mastered: [...m] });
+    qc.setQueryData<Row[]>(["interview-prep", user?.id], (old) => old?.map((x) => x.id === r.id ? { ...x, content } : x));
+    const { error } = await db.from("wins_vents").update({ content }).eq("id", r.id);
+    if (error) { toast.error("Couldn't update: " + error.message); qc.invalidateQueries({ queryKey: ["interview-prep"] }); }
+  };
 
   const rows = useQuery({
     queryKey: ["interview-prep", user?.id],
@@ -59,12 +84,14 @@ function InterviewPrep() {
       const payload = tab === "vault"
         ? { kind: "interview", content: JSON.stringify(iv), company: company.trim() || null }
         : { kind: "star", content: JSON.stringify(st), company: null };
-      const { error } = await db.from("wins_vents").insert({ user_id: user!.id, ...payload });
+      const { error } = editingId
+        ? await db.from("wins_vents").update(payload).eq("id", editingId)
+        : await db.from("wins_vents").insert({ user_id: user!.id, ...payload });
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success(tab === "vault" ? "Interview saved — future you will thank you" : "STAR story saved");
-      setIv(EMPTY_I); setSt(EMPTY_S); setCompany("");
+      toast.success(editingId ? "Updated" : tab === "vault" ? "Interview saved — future you will thank you" : "STAR story saved");
+      setIv(EMPTY_I); setSt(EMPTY_S); setCompany(""); setEditingId(null);
       qc.invalidateQueries({ queryKey: ["interview-prep"] });
     },
     onError: (e: Error) => toast.error("Couldn't save: " + e.message),
@@ -133,23 +160,66 @@ function InterviewPrep() {
             {field("Result — the outcome, with numbers if possible", <Textarea rows={2} value={st.result} onChange={(e) => setSt({ ...st, result: e.target.value })} />)}
           </>
         )}
-        <Button disabled={!canSave || save.isPending} onClick={() => save.mutate()}>Save</Button>
+        <div className="flex gap-2">
+          <Button disabled={!canSave || save.isPending} onClick={() => save.mutate()}>{editingId ? "Update" : "Save"}</Button>
+          {editingId && <Button variant="outline" onClick={cancelEdit}>Cancel edit</Button>}
+        </div>
       </section>
 
-      <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tab === "vault" ? "Search by company, topic or question…" : "Search stories…"} />
-
-      <div className="space-y-3">
-        {list.length === 0 && <p className="text-sm text-muted-foreground">Nothing saved yet.</p>}
-        {list.map((r) => tab === "vault" ? <InterviewCard key={r.id} r={r} onDelete={() => remove.mutate(r.id)} /> : <StarCard key={r.id} r={r} onDelete={() => remove.mutate(r.id)} />)}
+      <div className="flex gap-2">
+        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tab === "vault" ? "Search by company, topic or question…" : "Search stories…"} />
+        {tab === "vault" && list.length > 0 && (
+          <Button variant={cheat ? "default" : "outline"} onClick={() => setCheat(!cheat)}><FileText className="mr-1 h-4 w-4" />Cheat sheet</Button>
+        )}
       </div>
+
+      {cheat && tab === "vault" ? (
+        <CheatSheet list={list} />
+      ) : (
+        <div className="space-y-3">
+          {list.length === 0 && <p className="text-sm text-muted-foreground">Nothing saved yet.</p>}
+          {list.map((r) => tab === "vault"
+            ? <InterviewCard key={r.id} r={r} onDelete={() => { if (confirm("Delete this interview?")) remove.mutate(r.id); }} onEdit={() => startEdit(r)} onToggle={(i) => toggleMastered(r, i)} />
+            : <StarCard key={r.id} r={r} onDelete={() => { if (confirm("Delete this story?")) remove.mutate(r.id); }} onEdit={() => startEdit(r)} />)}
+        </div>
+      )}
     </div>
   );
 }
 
-function InterviewCard({ r, onDelete }: { r: Row; onDelete: () => void }) {
+function CheatSheet({ list }: { list: Row[] }) {
+  return (
+    <section className="space-y-4 rounded-2xl border bg-card p-5 text-sm">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">📋 Cheat sheet</h2>
+        <Button size="sm" variant="outline" onClick={() => window.print()}>Print</Button>
+      </div>
+      {list.map((r) => {
+        const d = parse<Interview>(r.content); if (!d) return null;
+        const qs = d.questions.split("\n").map((s) => s.trim()).filter(Boolean);
+        const m = new Set(d.mastered ?? []);
+        const todo = qs.filter((_, i) => !m.has(i));
+        return (
+          <div key={r.id} className="border-t pt-3 first:border-t-0 first:pt-0">
+            <h3 className="font-semibold">{r.company}{d.role && ` · ${d.role}`}</h3>
+            {d.rounds && <p><b>Rounds:</b> {d.rounds}</p>}
+            {d.topics && <p><b>Topics:</b> {d.topics}</p>}
+            {todo.length > 0 && <><p className="mt-1 font-medium">Still to practise ({todo.length}/{qs.length}):</p><ul className="list-disc pl-5">{todo.map((q, i) => <li key={i}>{q}</li>)}</ul></>}
+            {qs.length > 0 && todo.length === 0 && <p>✅ All {qs.length} questions mastered</p>}
+            {d.tips && <p><b>Remember:</b> {d.tips}</p>}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+function InterviewCard({ r, onDelete, onEdit, onToggle }: { r: Row; onDelete: () => void; onEdit: () => void; onToggle: (i: number) => void }) {
   const d = parse<Interview>(r.content);
   if (!d) return null;
   const questions = d.questions.split("\n").map((s) => s.trim()).filter(Boolean);
+  const mastered = new Set(d.mastered ?? []);
+  const done = questions.filter((_, i) => mastered.has(i)).length;
   const days = d.rehire ? Math.ceil((new Date(d.rehire).getTime() - Date.now()) / 86400000) : null;
   return (
     <article className="space-y-2 rounded-2xl border bg-card p-5">
@@ -158,7 +228,10 @@ function InterviewCard({ r, onDelete }: { r: Row; onDelete: () => void }) {
           <h3 className="font-semibold">{r.company}{d.role && ` · ${d.role}`}</h3>
           <p className="text-xs text-muted-foreground">{d.date || r.created_at.slice(0, 10)} · {d.outcome}</p>
         </div>
-        <Button size="icon" variant="ghost" onClick={onDelete} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button>
+        <div className="flex">
+          <Button size="icon" variant="ghost" onClick={onEdit} aria-label="Edit"><Pencil className="h-4 w-4" /></Button>
+          <Button size="icon" variant="ghost" onClick={onDelete} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button>
+        </div>
       </div>
       {days !== null && (
         <p className={cn("inline-block rounded-full border px-2 py-0.5 text-xs", days <= 30 ? "border-primary/50 bg-primary/10" : "bg-muted/40")}>
@@ -173,8 +246,17 @@ function InterviewCard({ r, onDelete }: { r: Row; onDelete: () => void }) {
       )}
       {questions.length > 0 && (
         <details className="text-sm">
-          <summary className="cursor-pointer font-medium">{questions.length} question{questions.length > 1 ? "s" : ""} to practise</summary>
-          <ol className="mt-2 list-decimal space-y-1 pl-5">{questions.map((q, i) => <li key={i}>{q}</li>)}</ol>
+          <summary className="cursor-pointer font-medium">{questions.length} question{questions.length > 1 ? "s" : ""} · {done} mastered</summary>
+          <ul className="mt-2 space-y-1">
+            {questions.map((q, i) => (
+              <li key={i}>
+                <label className="flex cursor-pointer items-start gap-2">
+                  <input type="checkbox" className="mt-1 h-4 w-4" checked={mastered.has(i)} onChange={() => onToggle(i)} />
+                  <span className={cn(mastered.has(i) && "text-muted-foreground line-through")}>{q}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
         </details>
       )}
       {d.tips && <p className="text-sm"><b>Next time:</b> {d.tips}</p>}
@@ -182,7 +264,7 @@ function InterviewCard({ r, onDelete }: { r: Row; onDelete: () => void }) {
   );
 }
 
-function StarCard({ r, onDelete }: { r: Row; onDelete: () => void }) {
+function StarCard({ r, onDelete, onEdit }: { r: Row; onDelete: () => void; onEdit: () => void }) {
   const d = parse<Star>(r.content);
   if (!d) return null;
   const text = `Situation: ${d.situation}\nTask: ${d.task}\nAction: ${d.action}\nResult: ${d.result}`;
@@ -192,6 +274,7 @@ function StarCard({ r, onDelete }: { r: Row; onDelete: () => void }) {
         <h3 className="font-semibold">⭐ {d.title}</h3>
         <div className="flex">
           <Button size="icon" variant="ghost" aria-label="Copy" onClick={() => { navigator.clipboard.writeText(text); toast.success("Copied"); }}><Copy className="h-4 w-4" /></Button>
+          <Button size="icon" variant="ghost" onClick={onEdit} aria-label="Edit"><Pencil className="h-4 w-4" /></Button>
           <Button size="icon" variant="ghost" onClick={onDelete} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button>
         </div>
       </div>
