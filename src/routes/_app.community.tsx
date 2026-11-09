@@ -66,6 +66,21 @@ function Community() {
   const [saved, setSaved] = useState<string[]>([]);
   useEffect(() => {
     try { setSaved(JSON.parse(localStorage.getItem("huntbro_saved_feed_posts") || "[]")); } catch { /* ignore */ }
+    try {
+      const draft = sessionStorage.getItem("huntbro_feed_draft");
+      if (draft) {
+        sessionStorage.removeItem("huntbro_feed_draft");
+        const d = JSON.parse(draft) as { title?: string; content?: string; company?: string; category?: Category };
+        setTitle(d.title ?? ""); setContent(d.content ?? ""); setCompany(d.company ?? "");
+        if (d.category) setCat(d.category);
+        setAnon(true); setComposing(true);
+      }
+    } catch { /* ignore */ }
+  }, []);
+  const [focusPost, setFocusPost] = useState<string | null>(null);
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("post") || window.location.hash.replace("#post-", "") || null;
+    if (id) setFocusPost(id);
   }, []);
   const toggleSave = (id: string) => setSaved((s) => {
     const next = s.includes(id) ? s.filter((x) => x !== id) : [...s, id];
@@ -138,6 +153,12 @@ function Community() {
   const canPost = title.trim().length > 2 && content.trim().length > 5 && !post.isPending;
   const needle = q.trim().toLowerCase();
   const votesOf = (id: string) => feed.data?.rx.filter((r) => r.post_id === id && r.reaction_type === "relatable").length ?? 0;
+  useEffect(() => {
+    if (!focusPost || !feed.data) return;
+    const el = document.getElementById(`post-${focusPost}`);
+    if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("ring-2", "ring-primary"); setTimeout(() => el.classList.remove("ring-2", "ring-primary"), 2500); }
+    setFocusPost(null);
+  }, [focusPost, feed.data]);
   const visible = [...(feed.data?.posts ?? [])]
     .filter((p) => !savedOnly || saved.includes(p.id))
     .filter((p) => !needle || [p.title, p.content, p.company, p.role].join(" ").toLowerCase().includes(needle))
@@ -241,23 +262,26 @@ function Community() {
             commentCount={feed.data?.counts[p.id] ?? 0}
             reacting={react.isPending && react.variables?.postId === p.id}
             onReact={(type, mine) => react.mutate({ postId: p.id, type, mine })}
-            onDelete={() => remove.mutate(p.id)} />
+            onDelete={() => remove.mutate(p.id)}
+            onCompany={(c) => { setQ(c); setSavedOnly(false); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
         ))}
       </div>
     </div>
   );
 }
 
-function PostCard({ p, userId, rx, commentCount, reacting, onReact, onDelete, saved, onSave }: {
-  p: Post; userId?: string; rx: Rx[]; commentCount: number; saved: boolean; onSave: () => void;
+function PostCard({ p, userId, rx, commentCount, reacting, onReact, onDelete, saved, onSave, onCompany }: {
+  p: Post; userId?: string; rx: Rx[]; commentCount: number; saved: boolean; onSave: () => void; onCompany: (c: string) => void;
   reacting: boolean;
   onReact: (t: Reaction, mine?: Rx) => void; onDelete: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const long = p.content.length > 420 || p.content.split("\n").length > 8;
   const votes = rx.filter((r) => r.reaction_type === "relatable");
   const myVote = votes.find((r) => r.user_id === userId);
   const share = async () => {
-    const url = `${window.location.origin}/community#post-${p.id}`;
+    const url = `${window.location.origin}/community?post=${p.id}`;
     try {
       if (navigator.share) await navigator.share({ title: p.title, url });
       else { await navigator.clipboard.writeText(url); toast.success("Post link copied"); }
@@ -272,7 +296,7 @@ function PostCard({ p, userId, rx, commentCount, reacting, onReact, onDelete, sa
           <Avatar name={p.author_alias} />
           <div className="min-w-0 text-xs leading-tight">
             <div className="truncate font-medium text-foreground">{p.author_alias}{p.user_id === userId && <span className="ml-1 text-primary">· you</span>}</div>
-            <div className="truncate text-muted-foreground">{p.company ? `${p.company} · ` : ""}{ago(p.created_at)}</div>
+            <div className="truncate text-muted-foreground">{p.company && <><button type="button" onClick={() => onCompany(p.company!)} title={`See all posts about ${p.company}`} className="font-medium text-primary hover:underline">{p.company}</button> · </>}{ago(p.created_at)}</div>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -283,7 +307,8 @@ function PostCard({ p, userId, rx, commentCount, reacting, onReact, onDelete, sa
         </div>
       </div>
       <h2 className="mt-3 break-words text-base font-semibold sm:text-lg">{p.title}</h2>
-      <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed sm:text-sm">{p.content}</p>
+      <p className={cn("mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed sm:text-sm", long && !expanded && "line-clamp-6")}>{p.content}</p>
+      {long && <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-1 text-sm font-medium text-primary hover:underline">{expanded ? "Show less" : "Read more"}</button>}
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
         <Button variant="secondary" className={cn("h-11 min-w-16 rounded-full px-3 shadow-none motion-safe:active:scale-95", myVote && "bg-primary/10 text-primary")}
           aria-label={myVote ? "Remove upvote" : "Upvote"} aria-pressed={!!myVote} title={myVote ? "Remove upvote" : "Upvote · Relatable"}
@@ -374,7 +399,7 @@ function Comments({ postId, userId }: { postId: string; userId?: string }) {
         </div>
       ))}
       <div className="space-y-2">
-        <Textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="Add to the conversation…" aria-label="Your comment" maxLength={2000} />
+        <Textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && text.trim() && userId && !add.isPending) { e.preventDefault(); add.mutate(); } }} placeholder="Add to the conversation… (Ctrl/⌘ + Enter to send)" aria-label="Your comment" maxLength={2000} />
         <div className="flex justify-end"><Button className="h-11 rounded-full" disabled={!userId || !text.trim() || add.isPending} onClick={() => add.mutate()}><Send />{add.isPending ? "Sending…" : "Comment"}</Button></div>
       </div>
       <label className="flex items-center gap-2 text-xs text-muted-foreground">

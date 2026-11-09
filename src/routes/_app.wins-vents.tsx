@@ -1,5 +1,5 @@
 import { RouteError, RouteNotFound } from "@/components/RouteError";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/local-db";
@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { HeartHandshake, Trash2 } from "lucide-react";
+import { HeartHandshake, Trash2, Pencil, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -83,6 +83,20 @@ function WinsVents() {
   const [company, setCompany] = useState("");
   const [filter, setFilter] = useState<Kind | "all">("all");
   const [lastReply, setLastReply] = useState<string | null>(null);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editText, setEditText] = useState("");
+  const [editCompany, setEditCompany] = useState("");
+  const navigate = useNavigate();
+  const shareToFeed = (e: Entry) => {
+    const catMap: Record<Kind, string> = { win: "win", milestone: "win", vent: "vent", struggle: "vent", laidoff: "layoff", learning: "advice", note: "general" };
+    const first = e.content.split("\n")[0].slice(0, 80);
+    sessionStorage.setItem("huntbro_feed_draft", JSON.stringify({
+      title: first.length > 2 ? first : `${KINDS[e.kind].label}${e.company ? ` at ${e.company}` : ""}`,
+      content: e.content, company: e.company ?? "", category: catMap[e.kind],
+    }));
+    toast.success("Opened in Hunter Feed — review, then post anonymously");
+    navigate({ to: "/community" });
+  };
 
   const entries = useQuery({
     queryKey: ["wins-vents", user?.id],
@@ -115,6 +129,15 @@ function WinsVents() {
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["wins-vents"] }),
+  });
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await db.from("wins_vents").update({ content: editText.trim(), company: editCompany.trim() || null }).eq("id", editId);
+      if (error) throw error;
+    },
+    onSuccess: () => { setEditId(null); toast.success("Entry updated"); qc.invalidateQueries({ queryKey: ["wins-vents"] }); },
+    onError: (e: Error) => toast.error("Couldn't update: " + e.message),
   });
 
   const list = (entries.data ?? []).filter((e) => filter === "all" || e.kind === filter);
@@ -154,7 +177,7 @@ function WinsVents() {
 
       <section className="space-y-3">
         <div className="flex flex-wrap gap-2">
-          {(["all", "win", "vent", "learning", "note"] as const).map((f) => (
+          {(["all", ...(Object.keys(KINDS) as Kind[])] as const).map((f) => (
             <Button key={f} size="sm" variant={filter === f ? "secondary" : "ghost"} onClick={() => setFilter(f)}>
               {f === "all" ? "All" : `${KINDS[f].emoji} ${KINDS[f].label}`}
             </Button>
@@ -173,11 +196,30 @@ function WinsVents() {
                 {KINDS[e.kind]?.emoji} {KINDS[e.kind]?.label}
                 {e.company ? ` · ${e.company}` : ""} · {new Date(e.created_at).toLocaleDateString()}
               </span>
-              <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Delete entry" onClick={() => remove.mutate(e.id)}>
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <span className="flex shrink-0 items-center">
+                <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Share to Hunter Feed" title="Share to Hunter Feed (anonymous)" onClick={() => shareToFeed(e)}>
+                  <Share2 className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Edit entry" onClick={() => { setEditId(e.id); setEditText(e.content); setEditCompany(e.company ?? ""); }}>
+                  <Pencil className="h-4 w-4" />
+                </Button>
+                <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Delete entry" onClick={() => { if (confirm("Delete this entry?")) remove.mutate(e.id); }}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </span>
             </div>
-            <p className="mt-2 whitespace-pre-wrap text-sm">{e.content}</p>
+            {editId === e.id ? (
+              <div className="mt-2 space-y-2">
+                <Textarea rows={4} value={editText} onChange={(ev) => setEditText(ev.target.value)} aria-label="Edit entry" />
+                <Input value={editCompany} onChange={(ev) => setEditCompany(ev.target.value)} placeholder="Company (optional)" />
+                <div className="flex gap-2">
+                  <Button size="sm" disabled={!editText.trim() || save.isPending} onClick={() => save.mutate()}>{save.isPending ? "Saving…" : "Save"}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setEditId(null)}>Cancel</Button>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 whitespace-pre-wrap text-sm">{e.content}</p>
+            )}
           </article>
         ))}
       </section>
