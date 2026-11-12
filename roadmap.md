@@ -1,5 +1,11 @@
 # Offer comparison
 
+# Calendar exports and Hunter badges
+- [x] Add .ics and Google Calendar export for interview timeline events and dated vault entries.
+- [x] Add optional anonymous tracker-milestone snapshots on posts, clearly marked self-reported rather than employment verified.
+- [x] Test calendar dates and badge rules; 49 library tests pass and preview build is OK.
+- [ ] Verify calendar downloads and badge posting in a real signed-in account; blocked by unavailable external-account session. Public phone sign-in has no overflow or runtime errors.
+
 # Reddit-style feed controls
 - [x] Replace the emoji-only action row with an upvote count, comments, a reaction picker and sharing, preserving existing account reactions.
 - [ ] Verify signed-in upvotes, comments, sharing and phone layout; blocked by unavailable external-account session. Signed-out phone check has no overflow or page errors but displays loading placeholders.

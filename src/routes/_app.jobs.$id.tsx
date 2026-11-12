@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Mail, Phone, Users, Trophy, XCircle, StickyNote, Trash2, Plus } from "lucide-react";
 import { format } from "date-fns";
+import { InterviewCalendarMenu } from "@/components/InterviewCalendarMenu";
 
 export const Route = createFileRoute("/_app/jobs/$id")({
   errorComponent: ({ error }) => <RouteError error={error} title="Job failed to load" />,
@@ -36,6 +37,7 @@ export const Route = createFileRoute("/_app/jobs/$id")({
       { property: "og:title", content: "Job application timeline & details — Huntbro" },
       { property: "og:description", content: "The full story of one job application: details, status, and a timestamped timeline of every interaction." },
       { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: EditJob,
@@ -214,6 +216,8 @@ function EditJob() {
       </div>
 
       <Timeline
+        company={job.company}
+        role={job.role}
         events={events}
         onAdd={(e) => addEvent.mutate(e)}
         onDelete={(eid) => delEvent.mutate(eid)}
@@ -223,10 +227,14 @@ function EditJob() {
 }
 
 function Timeline({
+  company,
+  role,
   events,
   onAdd,
   onDelete,
 }: {
+  company: string;
+  role: string;
   events: JobEvent[];
   onAdd: (e: { kind: string; title: string; body: string; occurred_at: string }) => void;
   onDelete: (id: string) => void;
@@ -319,6 +327,7 @@ function Timeline({
                     {ev.body}
                   </p>
                 )}
+                {ev.kind === "interview" && <div className="mt-2"><InterviewCalendarMenu event={{ id: ev.id, title: `${company} · ${role} · ${ev.title}`, start: ev.occurred_at, description: ev.body ?? "" }} /></div>}
               </div>
             </li>
           );

@@ -1,4 +1,6 @@
 # Architecture rules
+- Calendar exports use browser-safe RFC 5545 helpers and Google Calendar template links; existing timeline timestamps are timed events and date-only vault entries stay all-day.
+- Optional Hunter badges are self-reported posting-time snapshots encoded in a versioned community content envelope; decode legacy plain text and never expose private job rows or claim employment verification.
 - Feed upvotes reuse the existing relatable reaction so existing engagement is preserved without schema changes; other reactions remain in a picker.
 - Offer comparisons use an ephemeral dashboard modal and browser-safe calculation helpers; no account records are modified or new services required for what-if comparisons.
 - Keep persisted appearance preferences and the pre-paint initialization script in `src/lib/theme.ts` so reloads and interactive controls agree.

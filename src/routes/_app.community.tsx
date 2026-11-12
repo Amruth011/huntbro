@@ -11,6 +11,7 @@ import { MessagesSquare, Trash2, MessageCircle, PenLine, ArrowRight, ArrowUp, Sh
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { hunterBadges, encodeHunterPost, decodeHunterPost } from "@/lib/hunter-badges";
 
 export const Route = createFileRoute("/_app/community")({
   errorComponent: ({ error }) => <RouteError error={error} title="Community failed to load" />,
@@ -58,6 +59,16 @@ function Community() {
   const [company, setCompany] = useState("");
   const [anon, setAnon] = useState(true);
   const [alias, setAlias] = useState("");
+  const [attachBadges, setAttachBadges] = useState(false);
+  const milestones = useQuery({
+    queryKey: ["hunter-badges", user?.id], enabled: !!user,
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await db.from("jobs").select("status,applied_date").eq("user_id", user.id);
+      if (error) throw error;
+      return hunterBadges(data ?? []);
+    },
+  });
   const [filter, setFilter] = useState<Category | "all">("all");
   const [composing, setComposing] = useState(false);
   const [sort, setSort] = useState<"new" | "top">("new");
@@ -116,14 +127,14 @@ function Community() {
     mutationFn: async () => {
       if (!user) throw new Error("Sign in to post");
       const { error } = await db.from("community_posts").insert({
-        user_id: user.id, category: cat, title: title.trim(), content: content.trim(),
+        user_id: user.id, category: cat, title: title.trim(), content: encodeHunterPost(content.trim(), attachBadges ? milestones.data ?? [] : []),
         company: company.trim() || null, is_anonymous: anon,
         author_alias: anon ? "Anonymous Hunter" : alias.trim() || "Hunter",
       });
       if (error) throw error;
     },
     onSuccess: () => {
-      setTitle(""); setContent(""); setCompany(""); setComposing(false);
+      setTitle(""); setContent(""); setCompany(""); setComposing(false); setAttachBadges(false);
       toast.success("Posted to the community");
       qc.invalidateQueries({ queryKey: ["community"] });
     },
@@ -161,7 +172,7 @@ function Community() {
   }, [focusPost, feed.data]);
   const visible = [...(feed.data?.posts ?? [])]
     .filter((p) => !savedOnly || saved.includes(p.id))
-    .filter((p) => !needle || [p.title, p.content, p.company, p.role].join(" ").toLowerCase().includes(needle))
+    .filter((p) => !needle || [p.title, decodeHunterPost(p.content).body, p.company, p.role].join(" ").toLowerCase().includes(needle))
     .sort((a, b) => (sort === "new" ? 0 : votesOf(b.id) - votesOf(a.id)));
 
   return (
@@ -205,6 +216,10 @@ function Community() {
           {!anon && <Input className="max-w-xs" value={alias} onChange={(e) => setAlias(e.target.value)} placeholder="Display name" maxLength={40} />}
         </div>
         <p className="text-xs text-muted-foreground">Public to all HuntBro users. For private notes, use Wins &amp; Vents.</p>
+        {!!milestones.data?.length && <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1 h-4 w-4" checked={attachBadges} onChange={(e) => setAttachBadges(e.target.checked)} />
+          <span>Include Hunter badges<span className="block text-xs text-muted-foreground">{milestones.data.join(" · ")} · Self-reported tracker snapshot. No company or identity shared.</span></span>
+        </label>}
         <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
           <Button variant="ghost" onClick={() => setComposing(false)}>Cancel</Button>
           <Button disabled={!canPost} onClick={() => post.mutate()}>{post.isPending ? "Posting…" : "Post"}</Button>
@@ -277,7 +292,8 @@ function PostCard({ p, userId, rx, commentCount, reacting, onReact, onDelete, sa
 }) {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const long = p.content.length > 420 || p.content.split("\n").length > 8;
+  const story = decodeHunterPost(p.content);
+  const long = story.body.length > 420 || story.body.split("\n").length > 8;
   const votes = rx.filter((r) => r.reaction_type === "relatable");
   const myVote = votes.find((r) => r.user_id === userId);
   const share = async () => {
@@ -296,7 +312,7 @@ function PostCard({ p, userId, rx, commentCount, reacting, onReact, onDelete, sa
           <Avatar name={p.author_alias} />
           <div className="min-w-0 text-xs leading-tight">
             <div className="truncate font-medium text-foreground">{p.author_alias}{p.user_id === userId && <span className="ml-1 text-primary">· you</span>}</div>
-            <div className="truncate text-muted-foreground">{p.company && <><button type="button" onClick={() => onCompany(p.company!)} title={`See all posts about ${p.company}`} className="font-medium text-primary hover:underline">{p.company}</button> · </>}{ago(p.created_at)}</div>
+            <div className="truncate text-muted-foreground">{p.company && <><Button type="button" variant="link" size="sm" onClick={() => { if (p.company) onCompany(p.company); }} title={`See all posts about ${p.company}`} className="h-auto p-0 text-xs">{p.company}</Button> · </>}{ago(p.created_at)}</div>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -307,7 +323,8 @@ function PostCard({ p, userId, rx, commentCount, reacting, onReact, onDelete, sa
         </div>
       </div>
       <h2 className="mt-3 break-words text-base font-semibold sm:text-lg">{p.title}</h2>
-      <p className={cn("mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed sm:text-sm", long && !expanded && "line-clamp-6")}>{p.content}</p>
+      {story.badges.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{story.badges.map((badge) => <span key={badge} className="rounded-md border bg-secondary px-2 py-1 text-xs" title="Self-reported tracker snapshot at posting. Not independently verified employment.">{badge} · self-reported</span>)}</div>}
+      <p className={cn("mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed sm:text-sm", long && !expanded && "line-clamp-6")}>{story.body}</p>
       {long && <button type="button" onClick={() => setExpanded((v) => !v)} className="mt-1 text-sm font-medium text-primary hover:underline">{expanded ? "Show less" : "Read more"}</button>}
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
         <Button variant="secondary" className={cn("h-11 min-w-16 rounded-full px-3 shadow-none motion-safe:active:scale-95", myVote && "bg-primary/10 text-primary")}

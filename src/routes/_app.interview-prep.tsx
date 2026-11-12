@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Trash2, Copy, Pencil, FileText } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { InterviewCalendarMenu } from "@/components/InterviewCalendarMenu";
 
 export const Route = createFileRoute("/_app/interview-prep")({
   errorComponent: ({ error }) => <RouteError error={error} title="Interview Prep failed to load" />,
@@ -20,6 +21,8 @@ export const Route = createFileRoute("/_app/interview-prep")({
       { name: "description", content: "Save interview questions, topics and rounds from every interview, and build STAR stories to practise." },
       { property: "og:title", content: "Interview Prep — Huntbro" },
       { property: "og:description", content: "Turn every interview — cracked or not — into practice for the next one." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: InterviewPrep,
@@ -81,12 +84,13 @@ function InterviewPrep() {
 
   const save = useMutation({
     mutationFn: async () => {
+      if (!user) throw new Error("Sign in to save");
       const payload = tab === "vault"
         ? { kind: "interview", content: JSON.stringify(iv), company: company.trim() || null }
         : { kind: "star", content: JSON.stringify(st), company: null };
       const { error } = editingId
         ? await db.from("wins_vents").update(payload).eq("id", editingId)
-        : await db.from("wins_vents").insert({ user_id: user!.id, ...payload });
+        : await db.from("wins_vents").insert({ user_id: user.id, ...payload });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -260,6 +264,7 @@ function InterviewCard({ r, onDelete, onEdit, onToggle }: { r: Row; onDelete: ()
         </details>
       )}
       {d.tips && <p className="text-sm"><b>Next time:</b> {d.tips}</p>}
+      {d.date && <InterviewCalendarMenu event={{ id: r.id, title: `${r.company ?? "Interview"}${d.role ? ` · ${d.role}` : ""}`, start: d.date, allDay: true, description: d.rounds }} />}
     </article>
   );
 }
