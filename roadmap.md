@@ -1,5 +1,10 @@
 # Offer comparison
 
+# Interview question categories and PDF cheat sheet
+- [ ] Add per-question categories without changing existing saved questions or mastery.
+- [ ] Group unmastered questions on a clean print/PDF sheet without app navigation.
+- [ ] Run question tests and check desktop/mobile printing; real account checks require an external-account session.
+
 # Calendar exports and Hunter badges
 - [x] Add .ics and Google Calendar export for interview timeline events and dated vault entries.
 - [x] Add optional anonymous tracker-milestone snapshots on posts, clearly marked self-reported rather than employment verified.
