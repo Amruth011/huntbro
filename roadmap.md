@@ -1,9 +1,10 @@
 # Offer comparison
 
 # Interview question categories and PDF cheat sheet
-- [ ] Add per-question categories without changing existing saved questions or mastery.
-- [ ] Group unmastered questions on a clean print/PDF sheet without app navigation.
-- [ ] Run question tests and check desktop/mobile printing; real account checks require an external-account session.
+- [x] Add per-question categories without changing existing saved questions or mastery.
+- [x] Group unmastered questions on a clean print/PDF sheet without app navigation.
+- [x] Run question tests: all 53 library tests pass and preview build is OK.
+- [ ] Verify category saves and PDF output in a real account; blocked by unavailable external-account session. Signed-out phone page has no overflow or runtime errors.
 
 # Calendar exports and Hunter badges
 - [x] Add .ics and Google Calendar export for interview timeline events and dated vault entries.

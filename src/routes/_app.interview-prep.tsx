@@ -7,10 +7,12 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Trash2, Copy, Pencil, FileText } from "lucide-react";
+import { Trash2, Copy, Pencil, FileText, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { InterviewCalendarMenu } from "@/components/InterviewCalendarMenu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { QUESTION_CATEGORIES, questionItems, reconcileQuestions, practiceGroups, type QuestionCategory } from "@/lib/interview-questions";
 
 export const Route = createFileRoute("/_app/interview-prep")({
   errorComponent: ({ error }) => <RouteError error={error} title="Interview Prep failed to load" />,
@@ -31,7 +33,7 @@ export const Route = createFileRoute("/_app/interview-prep")({
 // Stored in the existing wins_vents table (kind "interview" / "star", content = JSON) — no new database setup.
 const db = supabase as unknown as { from: (t: string) => any };
 type Row = { id: string; kind: string; content: string; company: string | null; created_at: string };
-type Interview = { role: string; date: string; outcome: string; rounds: string; topics: string; questions: string; tips: string; rehire: string; mastered?: number[] };
+type Interview = { role: string; date: string; outcome: string; rounds: string; topics: string; questions: string; tips: string; rehire: string; mastered?: number[]; questionTags?: QuestionCategory[] };
 type Star = { title: string; situation: string; task: string; action: string; result: string };
 
 const parse = <T,>(s: string): T | null => { try { return JSON.parse(s) as T; } catch { return null; } };
@@ -121,7 +123,7 @@ function InterviewPrep() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
-      <header className="rounded-2xl border bg-card p-6">
+      <header className="interview-no-print rounded-2xl border bg-card p-6">
         <h1 className="text-2xl font-semibold">Interview Prep</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Didn't crack it? That interview still taught you something. Save the rounds, topics and exact questions asked,
@@ -129,13 +131,13 @@ function InterviewPrep() {
         </p>
       </header>
 
-      <div className="flex gap-2">
+      <div className="interview-no-print flex gap-2">
         {([["vault", "📒 Interview Vault"], ["star", "⭐ STAR Stories"]] as const).map(([k, l]) => (
           <Button key={k} variant={tab === k ? "default" : "outline"} size="sm" onClick={() => setTab(k)}>{l}</Button>
         ))}
       </div>
 
-      <section className="space-y-3 rounded-2xl border bg-card p-6">
+      <section className="interview-no-print space-y-3 rounded-2xl border bg-card p-6">
         {tab === "vault" ? (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -151,7 +153,22 @@ function InterviewPrep() {
             </div>
             {field("Interview process / rounds", <Textarea rows={2} value={iv.rounds} onChange={(e) => setIv({ ...iv, rounds: e.target.value })} placeholder="e.g. Online test → 2 technical → manager → HR" />)}
             {field("Topics covered", <Input value={iv.topics} onChange={(e) => setIv({ ...iv, topics: e.target.value })} placeholder="e.g. React, SQL joins, system design (comma separated)" />)}
-            {field("Questions they asked (one per line)", <Textarea rows={5} value={iv.questions} onChange={(e) => setIv({ ...iv, questions: e.target.value })} placeholder={"Explain the virtual DOM\nDesign a URL shortener\nTell me about a conflict with a teammate"} />)}
+            {field("Questions they asked (one per line)", <Textarea rows={5} value={iv.questions} onChange={(e) => setIv(reconcileQuestions(iv, e.target.value))} placeholder={"Explain the virtual DOM\nDesign a URL shortener\nTell me about a conflict with a teammate"} />)}
+            {questionItems(iv).length > 0 && (
+              <div className="space-y-2">
+                <h2 className="text-sm font-medium">Question categories</h2>
+                {questionItems(iv).map((item) => (
+                  <div key={item.index} className="grid min-w-0 items-center gap-2 border-b pb-2 sm:grid-cols-[minmax(0,1fr)_220px]">
+                    <p className="break-words text-sm">{item.index + 1}. {item.text}</p>
+                    <QuestionCategorySelect category={item.category} label={`Category for question ${item.index + 1}`} onChange={(category) => {
+                      const tags = questionItems(iv).map((q) => q.category);
+                      tags[item.index] = category;
+                      setIv({ ...iv, questionTags: tags });
+                    }} />
+                  </div>
+                ))}
+              </div>
+            )}
             {field("What I'd do differently next time", <Textarea rows={2} value={iv.tips} onChange={(e) => setIv({ ...iv, tips: e.target.value })} />)}
           </>
         ) : (
@@ -170,8 +187,8 @@ function InterviewPrep() {
         </div>
       </section>
 
-      <div className="flex gap-2">
-        <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tab === "vault" ? "Search by company, topic or question…" : "Search stories…"} />
+      <div className="interview-no-print flex flex-wrap gap-2">
+        <Input className="min-w-0 flex-1 basis-48" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tab === "vault" ? "Search by company, topic or question…" : "Search stories…"} />
         {tab === "vault" && list.length > 0 && (
           <Button variant={cheat ? "default" : "outline"} onClick={() => setCheat(!cheat)}><FileText className="mr-1 h-4 w-4" />Cheat sheet</Button>
         )}
@@ -193,22 +210,28 @@ function InterviewPrep() {
 
 function CheatSheet({ list }: { list: Row[] }) {
   return (
-    <section className="space-y-4 rounded-2xl border bg-card p-5 text-sm">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">📋 Cheat sheet</h2>
-        <Button size="sm" variant="outline" onClick={() => window.print()}>Print</Button>
+    <section className="interview-cheat-sheet space-y-4 rounded-lg border bg-card p-5 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold">Interview cheat sheet</h2>
+        <Button className="interview-no-print" size="sm" variant="outline" onClick={() => window.print()}><Printer className="mr-2 h-4 w-4" />Print / Save as PDF</Button>
       </div>
       {list.map((r) => {
         const d = parse<Interview>(r.content); if (!d) return null;
-        const qs = d.questions.split("\n").map((s) => s.trim()).filter(Boolean);
-        const m = new Set(d.mastered ?? []);
-        const todo = qs.filter((_, i) => !m.has(i));
+        const qs = questionItems(d);
+        const groups = practiceGroups(d);
+        const todo = qs.filter((q) => !q.mastered);
         return (
-          <div key={r.id} className="border-t pt-3 first:border-t-0 first:pt-0">
+          <div key={r.id} className="interview-cheat-entry break-words border-t pt-3 first:border-t-0 first:pt-0">
             <h3 className="font-semibold">{r.company}{d.role && ` · ${d.role}`}</h3>
+            {d.date && <p className="text-muted-foreground">{d.date} · {d.outcome}</p>}
             {d.rounds && <p><b>Rounds:</b> {d.rounds}</p>}
             {d.topics && <p><b>Topics:</b> {d.topics}</p>}
-            {todo.length > 0 && <><p className="mt-1 font-medium">Still to practise ({todo.length}/{qs.length}):</p><ul className="list-disc pl-5">{todo.map((q, i) => <li key={i}>{q}</li>)}</ul></>}
+            {todo.length > 0 && <><p className="mt-2 font-medium">Still to practise ({todo.length}/{qs.length}):</p>{groups.map((group) => (
+              <div key={group.value} className="interview-question-group mt-2">
+                <h4 className="font-medium">{group.label}</h4>
+                <ul className="list-disc pl-5">{group.questions.map((q) => <li key={q.index}>{q.text}</li>)}</ul>
+              </div>
+            ))}</>}
             {qs.length > 0 && todo.length === 0 && <p>✅ All {qs.length} questions mastered</p>}
             {d.tips && <p><b>Remember:</b> {d.tips}</p>}
           </div>
@@ -218,10 +241,20 @@ function CheatSheet({ list }: { list: Row[] }) {
   );
 }
 
+function QuestionCategorySelect({ category, label, onChange }: { category: QuestionCategory; label: string; onChange: (category: QuestionCategory) => void }) {
+  return <Select value={category} onValueChange={(value) => {
+    const match = QUESTION_CATEGORIES.find((c) => c.value === value);
+    if (match) onChange(match.value);
+  }}>
+    <SelectTrigger aria-label={label}><SelectValue /></SelectTrigger>
+    <SelectContent>{QUESTION_CATEGORIES.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+  </Select>;
+}
+
 function InterviewCard({ r, onDelete, onEdit, onToggle }: { r: Row; onDelete: () => void; onEdit: () => void; onToggle: (i: number) => void }) {
   const d = parse<Interview>(r.content);
   if (!d) return null;
-  const questions = d.questions.split("\n").map((s) => s.trim()).filter(Boolean);
+  const questions = questionItems(d);
   const mastered = new Set(d.mastered ?? []);
   const done = questions.filter((_, i) => mastered.has(i)).length;
   const days = d.rehire ? Math.ceil((new Date(d.rehire).getTime() - Date.now()) / 86400000) : null;
@@ -256,7 +289,7 @@ function InterviewCard({ r, onDelete, onEdit, onToggle }: { r: Row; onDelete: ()
               <li key={i}>
                 <label className="flex cursor-pointer items-start gap-2">
                   <input type="checkbox" className="mt-1 h-4 w-4" checked={mastered.has(i)} onChange={() => onToggle(i)} />
-                  <span className={cn(mastered.has(i) && "text-muted-foreground line-through")}>{q}</span>
+                  <span className="min-w-0 break-words"><span className={cn(mastered.has(i) && "text-muted-foreground line-through")}>{q.text}</span><span className="ml-2 inline-block rounded border bg-muted px-1.5 py-0.5 text-xs">{QUESTION_CATEGORIES.find((c) => c.value === q.category)?.label}</span></span>
                 </label>
               </li>
             ))}

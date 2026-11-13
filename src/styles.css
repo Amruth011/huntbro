@@ -447,3 +447,46 @@ body::after {
   opacity: calc(var(--screen-warmth) * var(--screen-warmth-strength));
   mix-blend-mode: multiply;
 }
+
+/* Only an open interview cheat sheet replaces the app when printing. */
+@media print {
+  body:has(.interview-cheat-sheet) {
+    --background: oklch(1 0 0);
+    --card: oklch(1 0 0);
+    --foreground: oklch(0.16 0 0);
+    --muted-foreground: oklch(0.32 0 0);
+    color: var(--foreground);
+    background: var(--background);
+  }
+  body:has(.interview-cheat-sheet)::after,
+  body:has(.interview-cheat-sheet)::before { display: none !important; }
+  body:has(.interview-cheat-sheet) *:not(:has(.interview-cheat-sheet)):not(.interview-cheat-sheet):not(.interview-cheat-sheet *) { display: none !important; }
+  body:has(.interview-cheat-sheet) *:has(.interview-cheat-sheet) {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--background) !important;
+  }
+  body:has(.interview-cheat-sheet) .interview-no-print { display: none !important; }
+  body:has(.interview-cheat-sheet) .interview-cheat-sheet {
+    position: static;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    color: var(--foreground);
+    font-size: 10pt;
+    line-height: 1.4;
+  }
+  body:has(.interview-cheat-sheet) :is(.interview-cheat-entry h3, .interview-question-group h4) { break-after: avoid; }
+  body:has(.interview-cheat-sheet) .interview-question-group li { break-inside: avoid; }
+}
