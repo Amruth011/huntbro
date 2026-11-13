@@ -28,3 +28,6 @@
 - [ ] Verify signup, sign-in, cross-device readback, sign-out isolation, and recovery using a real account; requires working auth/storage.
 
 Do not replace the working local experience with a nonfunctional login wall or describe signup alone as data sync.
+# Cross-device feed bookmarks
+- [x] Sync saved feed posts through account settings with device fallback; merge tests pass.
+- [ ] Verify on two signed-in devices; blocked by unavailable external-account session.

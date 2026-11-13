@@ -11,6 +11,7 @@ import { MessagesSquare, Trash2, MessageCircle, PenLine, ArrowRight, ArrowUp, Sh
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { mergeBookmarks, toggleBookmark } from "@/lib/feed-bookmarks";
 import { hunterBadges, encodeHunterPost, decodeHunterPost } from "@/lib/hunter-badges";
 
 export const Route = createFileRoute("/_app/community")({
@@ -76,7 +77,16 @@ function Community() {
   const [savedOnly, setSavedOnly] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
   useEffect(() => {
-    try { setSaved(JSON.parse(localStorage.getItem("huntbro_saved_feed_posts") || "[]")); } catch { /* ignore */ }
+    let local: string[] = [];
+    try { local = mergeBookmarks(JSON.parse(localStorage.getItem("huntbro_saved_feed_posts") || "[]")); setSaved(local); } catch { /* ignore */ }
+    supabase.auth.getUser().then(({ data }) => {
+      const remote = data.user?.user_metadata?.saved_feed_posts;
+      if (!data.user) return;
+      const merged = mergeBookmarks(remote, local);
+      setSaved(merged);
+      localStorage.setItem("huntbro_saved_feed_posts", JSON.stringify(merged));
+      if (merged.length !== (Array.isArray(remote) ? remote.length : 0)) void supabase.auth.updateUser({ data: { saved_feed_posts: merged } });
+    }).catch(() => { /* offline: keep device copy */ });
     try {
       const draft = sessionStorage.getItem("huntbro_feed_draft");
       if (draft) {
@@ -94,8 +104,9 @@ function Community() {
     if (id) setFocusPost(id);
   }, []);
   const toggleSave = (id: string) => setSaved((s) => {
-    const next = s.includes(id) ? s.filter((x) => x !== id) : [...s, id];
+    const next = toggleBookmark(s, id);
     localStorage.setItem("huntbro_saved_feed_posts", JSON.stringify(next));
+    if (user) void supabase.auth.updateUser({ data: { saved_feed_posts: next } }).then(({ error }) => { if (error) toast.error("Saved on this device only — will sync later"); });
     toast.success(s.includes(id) ? "Removed from saved" : "Saved for later");
     return next;
   });
