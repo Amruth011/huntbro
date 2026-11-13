@@ -1,12 +1,13 @@
-import { test, expect } from "bun:test";
+import { test } from "node:test";
+import { strict as assert } from "node:assert";
 import { mergeBookmarks, toggleBookmark } from "./feed-bookmarks";
 test("device and account bookmarks merge without duplicates", () => {
-  expect(mergeBookmarks(["a", "b"], ["b", "c"])).toEqual(["a", "b", "c"]);
+  assert.deepEqual(mergeBookmarks(["a", "b"], ["b", "c"]), ["a", "b", "c"]);
 });
 test("missing or corrupt account data keeps device bookmarks", () => {
-  expect(mergeBookmarks(["a"], undefined, "x", [1, null])).toEqual(["a"]);
+  assert.deepEqual(mergeBookmarks(["a"], undefined, "x", [1, null]), ["a"]);
 });
 test("toggle removes a saved post and adds an unsaved one", () => {
-  expect(toggleBookmark(["a", "b"], "a")).toEqual(["b"]);
-  expect(toggleBookmark(["b"], "a")).toEqual(["b", "a"]);
+  assert.deepEqual(toggleBookmark(["a", "b"], "a"), ["b"]);
+  assert.deepEqual(toggleBookmark(["b"], "a"), ["b", "a"]);
 });
