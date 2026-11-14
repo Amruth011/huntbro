@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Trash2, Copy, Pencil, FileText, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { PracticeMode } from "@/components/PracticeMode";
 import { InterviewCalendarMenu } from "@/components/InterviewCalendarMenu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { QUESTION_CATEGORIES, questionItems, reconcileQuestions, practiceGroups, type QuestionCategory } from "@/lib/interview-questions";
@@ -50,6 +51,7 @@ function InterviewPrep() {
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [cheat, setCheat] = useState(false);
+  const [practice, setPractice] = useState(false);
 
   const startEdit = (r: Row) => {
     if (r.kind === "interview") {
@@ -59,7 +61,7 @@ function InterviewPrep() {
       const d = parse<Star>(r.content); if (!d) return;
       setSt({ ...EMPTY_S, ...d }); setTab("star");
     }
-    setEditingId(r.id); setCheat(false);
+    setEditingId(r.id); setCheat(false); setPractice(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const cancelEdit = () => { setEditingId(null); setIv(EMPTY_I); setSt(EMPTY_S); setCompany(""); };
@@ -190,11 +192,16 @@ function InterviewPrep() {
       <div className="interview-no-print flex flex-wrap gap-2">
         <Input className="min-w-0 flex-1 basis-48" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tab === "vault" ? "Search by company, topic or question…" : "Search stories…"} />
         {tab === "vault" && list.length > 0 && (
-          <Button variant={cheat ? "default" : "outline"} onClick={() => setCheat(!cheat)}><FileText className="mr-1 h-4 w-4" />Cheat sheet</Button>
+          <Button variant={cheat ? "default" : "outline"} onClick={() => { setCheat(!cheat); setPractice(false); }}><FileText className="mr-1 h-4 w-4" />Cheat sheet</Button>
+        )}
+        {tab === "vault" && list.length > 0 && (
+          <Button variant={practice ? "default" : "outline"} onClick={() => { setPractice(!practice); setCheat(false); }}>🎯 Practice mode</Button>
         )}
       </div>
 
-      {cheat && tab === "vault" ? (
+      {practice && tab === "vault" ? (
+        <PracticeMode rows={list} onMaster={(r, i) => toggleMastered(r as Row, i)} />
+      ) : cheat && tab === "vault" ? (
         <CheatSheet list={list} />
       ) : (
         <div className="space-y-3">

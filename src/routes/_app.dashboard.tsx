@@ -33,6 +33,7 @@ import { undoableDelete } from "@/lib/undo";
 import { ExportMenu } from "@/components/ExportMenu";
 import { ReferralDM } from "@/components/ReferralDM";
 import { WeeklyGoalCard } from "@/components/WeeklyGoalCard";
+import { PipelineFunnel } from "@/components/PipelineFunnel";
 
 
 
@@ -447,6 +448,7 @@ function DashboardRoute() {
 
       <FollowUpRadar jobs={jobs} />
 
+      <PipelineFunnel jobs={jobs} />
       <InsightsPanel jobs={jobs} limit={2} />
 
 

@@ -75,6 +75,22 @@ function Community() {
   const [sort, setSort] = useState<"new" | "top">("new");
   const [q, setQ] = useState("");
   const [savedOnly, setSavedOnly] = useState(false);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+  useEffect(() => {
+    try {
+      const d = JSON.parse(localStorage.getItem("huntbro_composer_draft") || "null");
+      if (d && (d.title || d.content) && !sessionStorage.getItem("huntbro_feed_draft")) {
+        setTitle(d.title ?? ""); setContent(d.content ?? ""); setCompany(d.company ?? ""); if (d.cat) setCat(d.cat); setComposing(true);
+      }
+    } catch { /* ignore */ }
+    setDraftReady(true);
+  }, []);
+  useEffect(() => {
+    if (!draftReady) return;
+    if (title || content || company) localStorage.setItem("huntbro_composer_draft", JSON.stringify({ title, content, company, cat }));
+    else localStorage.removeItem("huntbro_composer_draft");
+  }, [title, content, company, cat, draftReady]);
   const [saved, setSaved] = useState<string[]>([]);
   useEffect(() => {
     let local: string[] = [];
@@ -183,6 +199,7 @@ function Community() {
   }, [focusPost, feed.data]);
   const visible = [...(feed.data?.posts ?? [])]
     .filter((p) => !savedOnly || saved.includes(p.id))
+    .filter((p) => !verifiedOnly || decodeHunterPost(p.content).badges.length > 0)
     .filter((p) => !needle || [p.title, decodeHunterPost(p.content).body, p.company, p.role].join(" ").toLowerCase().includes(needle))
     .sort((a, b) => (sort === "new" ? 0 : votesOf(b.id) - votesOf(a.id)));
 
@@ -240,12 +257,15 @@ function Community() {
 
       <div className="sticky top-0 z-10 -mx-3 flex gap-2 overflow-x-auto bg-background/90 px-3 py-2 backdrop-blur sm:-mx-4 sm:px-4">
         {(["all", ...Object.keys(CATS)] as (Category | "all")[]).map((f) => (
-          <Button key={f} size="sm" className="shrink-0 rounded-full" variant={!savedOnly && filter === f ? "secondary" : "ghost"} onClick={() => { setSavedOnly(false); setFilter(f); }}>
+          <Button key={f} size="sm" className="shrink-0 rounded-full" variant={!savedOnly && filter === f ? "secondary" : "ghost"} onClick={() => { setSavedOnly(false); setVerifiedOnly(false); setFilter(f); }}>
             {f === "all" ? "For you" : CATS[f]}
           </Button>
         ))}
         <Button size="sm" className="shrink-0 rounded-full" variant={savedOnly ? "secondary" : "ghost"} aria-pressed={savedOnly} onClick={() => setSavedOnly((v) => !v)}>
           🔖 Saved{saved.length ? ` (${saved.length})` : ""}
+        </Button>
+        <Button size="sm" className="shrink-0 rounded-full" variant={verifiedOnly ? "secondary" : "ghost"} aria-pressed={verifiedOnly} onClick={() => setVerifiedOnly((v) => !v)} title="Posts with self-reported Hunter badges">
+          🎖️ Hunters
         </Button>
       </div>
 
