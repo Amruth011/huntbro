@@ -234,8 +234,15 @@ function Community() {
           </div>
         )}
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title — e.g. 4 rounds then ghosted at…" maxLength={140} />
-        <Textarea rows={4} value={content} onChange={(e) => setContent(e.target.value)} placeholder="Share the honest experience. Avoid naming individual people." maxLength={5000} />
-        <p className="-mt-2 text-right text-xs tabular-nums text-muted-foreground">{content.length}/5000</p>
+        <Textarea id="feed-composer-body" rows={4} value={content} onChange={(e) => setContent(e.target.value)} placeholder="Share the honest experience. Avoid naming individual people." maxLength={5000} />
+        <div className="-mt-2 flex items-center justify-between gap-2">
+          <Button size="sm" type="button" variant="outline" title="Select a company or name in your text, then tap to hide it" onClick={() => {
+            const el = document.getElementById("feed-composer-body") as HTMLTextAreaElement | null;
+            if (!el || el.selectionStart === el.selectionEnd) { toast("Select the words you want to hide first"); return; }
+            setContent(content.slice(0, el.selectionStart) + "[Redacted]" + content.slice(el.selectionEnd));
+          }}>🛡️ Redact selection</Button>
+          <p className="text-right text-xs tabular-nums text-muted-foreground">{content.length}/5000</p>
+        </div>
         <Input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Company (optional)" maxLength={100} />
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <label className="flex items-center gap-2">

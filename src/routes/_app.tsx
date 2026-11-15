@@ -47,31 +47,24 @@ type NavItem = {
 };
 
 const navGroups: { label: string; items: NavItem[] }[] = [
-  {
-    label: "Pipeline",
-    items: [
+  { label: "Hunter Feed", items: [
       { to: "/community", label: "Feed", icon: MessagesSquare, countKey: null },
+      { to: "/wins-vents", label: "Wins & Vents", icon: HeartHandshake, countKey: null },
+  ] },
+  { label: "Job Tracker", items: [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, countKey: null },
       { to: "/jobs/new", label: "Add job", icon: PlusCircle, countKey: "jobs" },
       { to: "/saved", label: "Saved", icon: Bookmark, countKey: "saved" },
-    ],
-  },
-  {
-    label: "Outreach",
-    items: [
-      { to: "/outreach", label: "Outreach", icon: Building2, countKey: "outreach" },
-    ],
-  },
-  {
-    label: "Insights",
-    items: [
       { to: "/analytics", label: "Analytics", icon: BarChart3, countKey: null },
-      { to: "/resumes", label: "Resumes", icon: FileText, countKey: "resumes" },
+  ] },
+  { label: "Interview Prep", items: [
       { to: "/interview-prep", label: "Interview Prep", icon: FileText, countKey: null },
-      { to: "/wins-vents", label: "Wins & Vents", icon: HeartHandshake, countKey: null },
+      { to: "/resumes", label: "Resumes", icon: FileText, countKey: "resumes" },
+  ] },
+  { label: "Outreach", items: [
+      { to: "/outreach", label: "Outreach", icon: Building2, countKey: "outreach" },
       { to: "/extension", label: "Extension", icon: Chrome, countKey: null },
-    ],
-  },
+  ] },
 ];
 
 const allItems: NavItem[] = navGroups.flatMap((g) => g.items);
