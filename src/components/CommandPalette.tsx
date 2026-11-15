@@ -42,6 +42,9 @@ type Props = {
 };
 
 const NAV_ACTIONS = [
+  { to: "/community", label: "Hunter Feed", icon: Send, keywords: "community posts stories referral" },
+  { to: "/interview-prep", label: "Interview Prep", icon: FileText, keywords: "questions practice cheat sheet star" },
+  { to: "/wins-vents", label: "Wins & Vents", icon: MessageSquareText, keywords: "journal mood diary" },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, keywords: "home overview" },
   { to: "/jobs/new", label: "Add job", icon: PlusCircle, keywords: "new create application" },
   { to: "/saved", label: "Saved jobs", icon: Bookmark, keywords: "bookmarks later" },
