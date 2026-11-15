@@ -11,6 +11,7 @@ import { MessagesSquare, Trash2, MessageCircle, PenLine, ArrowRight, ArrowUp, Sh
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { DailyRoutine } from "@/components/DailyRoutine";
 import { mergeBookmarks, toggleBookmark } from "@/lib/feed-bookmarks";
 import { hunterBadges, encodeHunterPost, decodeHunterPost } from "@/lib/hunter-badges";
 
@@ -213,6 +214,7 @@ function Community() {
         </div>
       </header>
 
+      <DailyRoutine />
       <HuntPulse />
 
       {!composing ? (

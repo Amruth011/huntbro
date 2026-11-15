@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { markRoutine } from "@/lib/daily-routine";
 import { QUESTION_CATEGORIES, questionItems, type QuestionNotes } from "@/lib/interview-questions";
 
 type Row = { id: string; content: string; company: string | null };
@@ -30,7 +31,7 @@ export function PracticeMode({ rows, onMaster }: { rows: Row[]; onMaster: (r: Ro
     return () => clearTimeout(t);
   }, [left, reveal, card]);
 
-  const next = () => setI((n) => n + 1);
+  const next = () => { markRoutine("practice"); setI((n) => n + 1); };
   return (
     <section className="space-y-4 rounded-lg border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap gap-2">
@@ -62,7 +63,7 @@ export function PracticeMode({ rows, onMaster }: { rows: Row[]; onMaster: (r: Ro
           )}
           <div className="flex flex-wrap gap-2">
             {!reveal && <Button variant="outline" onClick={() => setReveal(true)}>Reveal my notes</Button>}
-            <Button onClick={() => { onMaster(card.row, card.index); setRound((r) => r + 1); }}>✅ Mastered</Button>
+            <Button onClick={() => { markRoutine("practice"); onMaster(card.row, card.index); setRound((r) => r + 1); if (card.row.id.startsWith("sample-")) setI((n) => n + 1); }}>✅ Mastered</Button>
             <Button variant="secondary" onClick={next}>🔁 Practise again</Button>
           </div>
         </div>

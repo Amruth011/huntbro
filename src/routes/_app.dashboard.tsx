@@ -27,6 +27,8 @@ import { TodayStrip } from "@/components/TodayStrip";
 import { OnboardingChecklist } from "@/components/OnboardingChecklist";
 import { InsightsPanel } from "@/components/InsightsPanel";
 import { FollowUpRadar } from "@/components/FollowUpRadar";
+import { DailyRoutine } from "@/components/DailyRoutine";
+import { markRoutine } from "@/lib/daily-routine";
 
 import { OfferComparator } from "@/components/OfferComparator";
 import { undoableDelete } from "@/lib/undo";
@@ -446,6 +448,8 @@ function DashboardRoute() {
       {/* Hunt Agent needs an online database; hidden in free on-device mode */}
       <TodayStrip />
 
+      <DailyRoutine />
+      <MarkFollowup />
       <FollowUpRadar jobs={jobs} />
 
       <PipelineFunnel jobs={jobs} />
@@ -737,4 +741,9 @@ function DashboardRoute() {
       </Dialog>
     </div>
   );
+}
+
+function MarkFollowup() {
+  useEffect(() => { markRoutine("followup"); }, []);
+  return null;
 }

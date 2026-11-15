@@ -1,5 +1,5 @@
 import { RouteError, RouteNotFound } from "@/components/RouteError";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/local-db";
@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Trash2, Copy, Pencil, FileText, Printer } from "lucide-react";
+import { Trash2, Copy, Pencil, FileText, Printer, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PracticeMode } from "@/components/PracticeMode";
@@ -36,6 +36,11 @@ const db = supabase as unknown as { from: (t: string) => any };
 type Row = { id: string; kind: string; content: string; company: string | null; created_at: string };
 type Interview = { role: string; date: string; outcome: string; rounds: string; topics: string; questions: string; tips: string; rehire: string; mastered?: number[]; questionTags?: QuestionCategory[] };
 type Star = { title: string; situation: string; task: string; action: string; result: string };
+
+const SAMPLE_ROWS: Row[] = [
+  { id: "sample-1", kind: "interview", company: "Sample · Product company", created_at: "2026-01-01", content: JSON.stringify({ role: "Software Engineer", date: "", outcome: "Starter set", rounds: "Online test → DSA → System design → HR", topics: "Arrays, Hashing, APIs, Behavioural", questions: "Tell me about yourself.\nFind two numbers in an array that add up to a target.\nDesign a URL shortener.\nDescribe a conflict with a teammate and how you resolved it.\nWhy do you want to leave your current role?", tips: "Use STAR for behavioural answers; think aloud in coding rounds.", rehire: "" }) },
+  { id: "sample-2", kind: "interview", company: "Sample · Any role", created_at: "2026-01-01", content: JSON.stringify({ role: "Common questions", date: "", outcome: "Starter set", rounds: "Recruiter screen → Manager round", topics: "Motivation, Strengths, Salary", questions: "What is your biggest strength and weakness?\nWhere do you see yourself in 3 years?\nWhat are your salary expectations?\nTell me about a failure and what you learned.", tips: "Research the company; prepare 2 questions to ask them.", rehire: "" }) },
+];
 
 const parse = <T,>(s: string): T | null => { try { return JSON.parse(s) as T; } catch { return null; } };
 const EMPTY_I: Interview = { role: "", date: "", outcome: "Not selected", rounds: "", topics: "", questions: "", tips: "", rehire: "" };
@@ -191,21 +196,21 @@ function InterviewPrep() {
 
       <div className="interview-no-print flex flex-wrap gap-2">
         <Input className="min-w-0 flex-1 basis-48" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tab === "vault" ? "Search by company, topic or question…" : "Search stories…"} />
-        {tab === "vault" && list.length > 0 && (
+        {tab === "vault" && (
           <Button variant={cheat ? "default" : "outline"} onClick={() => { setCheat(!cheat); setPractice(false); }}><FileText className="mr-1 h-4 w-4" />Cheat sheet</Button>
         )}
-        {tab === "vault" && list.length > 0 && (
+        {tab === "vault" && (
           <Button variant={practice ? "default" : "outline"} onClick={() => { setPractice(!practice); setCheat(false); }}>🎯 Practice mode</Button>
         )}
       </div>
 
       {practice && tab === "vault" ? (
-        <PracticeMode rows={list} onMaster={(r, i) => toggleMastered(r as Row, i)} />
+        <>{list.length === 0 && <p className="text-xs text-muted-foreground">Starter questions — save your own interview to practise your real ones.</p>}<PracticeMode rows={list.length ? list : SAMPLE_ROWS} onMaster={(r, i) => { if (!r.id.startsWith("sample-")) toggleMastered(r as Row, i); }} /></>
       ) : cheat && tab === "vault" ? (
-        <CheatSheet list={list} />
+        <CheatSheet list={list.length ? list : SAMPLE_ROWS} />
       ) : (
         <div className="space-y-3">
-          {list.length === 0 && <p className="text-sm text-muted-foreground">Nothing saved yet.</p>}
+          {list.length === 0 && <p className="text-sm text-muted-foreground">Nothing saved yet.{tab === "vault" && " Try Practice mode or Cheat sheet with starter questions."}</p>}
           {list.map((r) => tab === "vault"
             ? <InterviewCard key={r.id} r={r} onDelete={() => { if (confirm("Delete this interview?")) remove.mutate(r.id); }} onEdit={() => startEdit(r)} onToggle={(i) => toggleMastered(r, i)} />
             : <StarCard key={r.id} r={r} onDelete={() => { if (confirm("Delete this story?")) remove.mutate(r.id); }} onEdit={() => startEdit(r)} />)}
@@ -264,6 +269,14 @@ function InterviewCard({ r, onDelete, onEdit, onToggle }: { r: Row; onDelete: ()
   const questions = questionItems(d);
   const mastered = new Set(d.mastered ?? []);
   const done = questions.filter((_, i) => mastered.has(i)).length;
+  const navigate = useNavigate();
+  const share = () => {
+    const qs = questions.map((q) => `• ${q.text}`).join("\n");
+    const content = [d.role && `Role: ${d.role}`, d.rounds && `Process: ${d.rounds}`, d.topics && `Topics: ${d.topics}`, qs && `Questions asked:\n${qs}`, d.tips && `Tip: ${d.tips}`].filter(Boolean).join("\n\n");
+    sessionStorage.setItem("huntbro_feed_draft", JSON.stringify({ title: `Interview experience${d.role ? ` · ${d.role}` : ""}`, content, company: "", category: "interview" }));
+    toast.success("Draft ready — company name left out for privacy. Review before posting.");
+    navigate({ to: "/community" });
+  };
   const days = d.rehire ? Math.ceil((new Date(d.rehire).getTime() - Date.now()) / 86400000) : null;
   return (
     <article className="space-y-2 rounded-2xl border bg-card p-5">
@@ -273,6 +286,7 @@ function InterviewCard({ r, onDelete, onEdit, onToggle }: { r: Row; onDelete: ()
           <p className="text-xs text-muted-foreground">{d.date || r.created_at.slice(0, 10)} · {d.outcome}</p>
         </div>
         <div className="flex">
+          <Button size="icon" variant="ghost" onClick={share} aria-label="Share to Hunter Feed"><Share2 className="h-4 w-4" /></Button>
           <Button size="icon" variant="ghost" onClick={onEdit} aria-label="Edit"><Pencil className="h-4 w-4" /></Button>
           <Button size="icon" variant="ghost" onClick={onDelete} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button>
         </div>
