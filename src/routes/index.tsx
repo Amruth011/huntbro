@@ -246,7 +246,7 @@ function Landing() {
             )}
           </div>
           <ul className="mx-auto mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
-            {["Private by default", "Yours, always", "Built for focus"].map((t) => (
+            {["100% free, no paywall", "No ads, data never sold", "Export your data anytime", "Anonymous community posts"].map((t) => (
               <li key={t} className="inline-flex items-center gap-1.5">
                 <Check className="h-3.5 w-3.5" /> {t}
               </li>
