@@ -55,6 +55,10 @@ export const Route = createFileRoute("/_app/outreach")({
   notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
+      { property: "og:title", content: "Outreach — Huntbro" },
+      { property: "og:description", content: "Companies and people to reach out to." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Outreach — Huntbro" },
       { name: "description", content: "Companies and people to reach out to." },
     ],

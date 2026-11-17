@@ -37,6 +37,10 @@ export const Route = createFileRoute("/_app/jobs/new")({
   validateSearch: searchSchema,
   head: () => ({
     meta: [
+      { property: "og:title", content: "Add job — Huntbro" },
+      { property: "og:description", content: "Add a new job application." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Add job — Huntbro" },
       { name: "description", content: "Add a new job application." },
     ],

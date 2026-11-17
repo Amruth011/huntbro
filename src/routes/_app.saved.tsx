@@ -31,6 +31,10 @@ export const Route = createFileRoute("/_app/saved")({
     typeof search.apply === "string" ? { apply: search.apply } : {},
   head: () => ({
     meta: [
+      { property: "og:title", content: "Saved jobs — Huntbro" },
+      { property: "og:description", content: "Save job links and titles to apply to later, with optional reminders." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Saved jobs — Huntbro" },
       { name: "description", content: "Save job links and titles to apply to later, with optional reminders." },
     ],

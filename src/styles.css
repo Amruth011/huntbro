@@ -449,6 +449,15 @@ body::after {
 }
 
 /* Only an open interview cheat sheet replaces the app when printing. */
+@layer base {
+  .walkthrough-dialog[class~="bg-background"],
+  .dark .walkthrough-dialog[class~="bg-background"] {
+    background: var(--background) !important;
+    border-color: var(--border);
+    backdrop-filter: none;
+  }
+}
+
 @media print {
   body:has(.interview-cheat-sheet) {
     --background: oklch(1 0 0);

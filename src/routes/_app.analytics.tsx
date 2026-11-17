@@ -15,6 +15,8 @@ export const Route = createFileRoute("/_app/analytics")({
   errorComponent: ({ error }) => <RouteError error={error} title="Analytics failed to load" />,
   notFoundComponent: () => <RouteNotFound />,
   head: () => ({ meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     { title: "Analytics & Salary Benchmarking — Huntbro" },
     { name: "description", content: "Application funnel, response rate, time-to-reply, best resume versions, top sources, and salary benchmarking across roles." },
     { property: "og:title", content: "Analytics & Salary Benchmarking — Huntbro" },

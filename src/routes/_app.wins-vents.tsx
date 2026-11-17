@@ -16,6 +16,8 @@ export const Route = createFileRoute("/_app/wins-vents")({
   notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Wins & Vents — Huntbro" },
       { name: "description", content: "A private space to celebrate job-hunt wins, vent the hard days, and keep your lessons." },
       { property: "og:title", content: "Wins & Vents — Huntbro" },

@@ -10,6 +10,10 @@ export const Route = createFileRoute("/_app/extension")({
   notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
+      { property: "og:title", content: "Browser extension — Huntbro" },
+      { property: "og:description", content: "Install the Huntbro browser extension to save jobs from any page." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Browser extension — Huntbro" },
       { name: "description", content: "Install the Huntbro browser extension to save jobs from any page." },
     ],

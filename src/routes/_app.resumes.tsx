@@ -18,7 +18,11 @@ import { EmptyState } from "@/components/EmptyState";
 export const Route = createFileRoute("/_app/resumes")({
   errorComponent: ({ error }) => <RouteError error={error} title="Resumes failed to load" />,
   notFoundComponent: () => <RouteNotFound />,
-  head: () => ({ meta: [{ title: "Resumes — Huntbro" }, { name: "description", content: "Manage your resume and cover letter versions." }] }),
+  head: () => ({ meta: [
+      { property: "og:title", content: "Resumes — Huntbro" },
+      { property: "og:description", content: "Manage your resume and cover letter versions." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },{ title: "Resumes — Huntbro" }, { name: "description", content: "Manage your resume and cover letter versions." }] }),
   component: Resumes,
 });
 

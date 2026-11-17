@@ -14,6 +14,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider } from "@/lib/auth";
 import { Toaster } from "@/components/ui/sonner";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { WalkthroughProvider } from "@/components/Walkthrough";
 
 function NotFoundComponent() {
   return (
@@ -79,8 +80,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Huntbro — Track every job application, interview & offer" },
       { name: "twitter:description", content: "Huntbro is the job hunt command center: track applications, log every email/call/interview on a per-job timeline, see your application funnel, response rate, best resumes, and benchmark expected vs offered CTC." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/83444aa8-f92a-4270-a319-12c2193e3a28" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/83444aa8-f92a-4270-a319-12c2193e3a28" },
       { name: "theme-color", content: "#fbfbfb" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -178,7 +177,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <Outlet />
+        <WalkthroughProvider><Outlet /></WalkthroughProvider>
         <Toaster />
       </AuthProvider>
     </QueryClientProvider>

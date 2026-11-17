@@ -32,7 +32,11 @@ const channelIcon = (c: string) => {
 export const Route = createFileRoute("/_app/templates")({
   errorComponent: ({ error }) => <RouteError error={error} title="Templates failed to load" />,
   notFoundComponent: () => <RouteNotFound />,
-  head: () => ({ meta: [{ title: "Message Templates — Huntbro" }, { name: "description", content: "Reusable cold email, LinkedIn, Instagram and Twitter/X templates." }] }),
+  head: () => ({ meta: [
+      { property: "og:title", content: "Message Templates — Huntbro" },
+      { property: "og:description", content: "Reusable cold email, LinkedIn, Instagram and Twitter/X templates." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },{ title: "Message Templates — Huntbro" }, { name: "description", content: "Reusable cold email, LinkedIn, Instagram and Twitter/X templates." }] }),
   component: TemplatesPage,
 });
 

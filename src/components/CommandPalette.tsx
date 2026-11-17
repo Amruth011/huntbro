@@ -29,12 +29,14 @@ import {
   ChevronLeft,
   XCircle,
   Trophy,
+  Play,
 } from "lucide-react";
 import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 import { celebrateOffer } from "@/lib/celebrate";
 import { STATUSES, type Job } from "@/lib/jobs-shared";
+import { useWalkthrough } from "@/components/Walkthrough";
 
 type Props = {
   open: boolean;
@@ -58,6 +60,7 @@ const NAV_ACTIONS = [
 type JobLite = Pick<Job, "id" | "role" | "company" | "status">;
 
 export function CommandPalette({ open, onOpenChange }: Props) {
+  const openWalkthrough = useWalkthrough();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const qc = useQueryClient();
@@ -256,6 +259,9 @@ export function CommandPalette({ open, onOpenChange }: Props) {
         <CommandSeparator />
 
         <CommandGroup heading="Actions">
+          <CommandItem value="watch walkthrough product tour guide video help" onSelect={() => run(openWalkthrough)}>
+            <Play className="mr-2 h-4 w-4" /> Watch HuntBro walkthrough
+          </CommandItem>
           <CommandItem
             value="add new job application"
             onSelect={() => run(() => navigate({ to: "/jobs/new" }))}

@@ -17,6 +17,10 @@ export const Route = createFileRoute("/auth")({
   notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
+      { property: "og:title", content: "Sign in — Huntbro" },
+      { property: "og:description", content: "Sign in or create your Huntbro account." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Sign in — Huntbro" },
       { name: "description", content: "Sign in or create your Huntbro account." },
     ],

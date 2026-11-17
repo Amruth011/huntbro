@@ -30,6 +30,7 @@ import { useReminderNotifications } from "@/hooks/use-reminder-notifications";
 import { NotificationBell } from "@/components/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { InstallAppButton } from "@/components/InstallAppButton";
+import { WalkthroughButton } from "@/components/Walkthrough";
 
 export const Route = createFileRoute("/_app")({
   errorComponent: ({ error }) => <RouteError error={error} />,
@@ -193,6 +194,7 @@ function UserFooter({
 }) {
   return (
     <div className="border-t border-border/60 p-3">
+      <WalkthroughButton />
       <div className="mb-2 empty:hidden">
         <InstallAppButton />
       </div>
@@ -320,6 +322,7 @@ function AppLayout() {
           </Link>
         </div>
         <div className="flex items-center gap-1">
+          <WalkthroughButton compact />
           <Button
             variant="ghost"
             size="icon"

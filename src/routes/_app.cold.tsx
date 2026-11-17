@@ -34,6 +34,10 @@ export const Route = createFileRoute("/_app/cold")({
   notFoundComponent: () => <RouteNotFound />,
   head: () => ({
     meta: [
+      { property: "og:title", content: "Cold Outreach — Huntbro" },
+      { property: "og:description", content: "Log cold emails and LinkedIn messages." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { title: "Cold Outreach — Huntbro" },
       { name: "description", content: "Log cold emails and LinkedIn messages." },
     ],

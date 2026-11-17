@@ -19,8 +19,10 @@ import {
   Users,
   Zap,
   Check,
+  Play,
 } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { WalkthroughPlayer, useWalkthrough } from "@/components/Walkthrough";
 
 const SITE_URL = "https://huntbro.lovable.app";
 
@@ -97,13 +99,9 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "Track every job application. Log every interaction. See your funnel, response rate, and offered vs expected CTC." },
       { property: "og:url", content: SITE_URL + "/" },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: SITE_URL + "/og-image.jpg" },
-      { property: "og:image:width", content: "1200" },
-      { property: "og:image:height", content: "630" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Huntbro — Job application tracker with timeline, funnel & salary benchmarking" },
       { name: "twitter:description", content: "Track every job application. Log every interaction. See your funnel, response rate, and offered vs expected CTC." },
-      { name: "twitter:image", content: SITE_URL + "/og-image.jpg" },
     ],
     links: [{ rel: "canonical", href: SITE_URL + "/" }],
     scripts: [
@@ -168,6 +166,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Landing() {
+  const openWalkthrough = useWalkthrough();
   const { user, loading } = useAuth();
   const [scrolled, setScrolled] = useState(false);
 
@@ -239,11 +238,11 @@ function Landing() {
                 <Link to="/auth">
                   <Button size="lg">Get started <ArrowRight className="ml-2 h-4 w-4" /></Button>
                 </Link>
-                <a href="#how-it-works">
-                  <Button size="lg" variant="ghost">See how it works</Button>
-                </a>
               </>
             )}
+            <Button size="lg" variant="outline" onClick={openWalkthrough}>
+              <Play className="mr-2 h-4 w-4" /> Watch walkthrough
+            </Button>
           </div>
           <ul className="mx-auto mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
             {["100% free, no paywall", "No ads, data never sold", "Export your data anytime", "Anonymous community posts"].map((t) => (
@@ -317,6 +316,9 @@ function Landing() {
             <p className="mt-3 text-muted-foreground">
               From the first application to a signed offer — every step is tracked, timestamped, and analyzed.
             </p>
+          </div>
+          <div className="mx-auto mt-8 max-w-4xl">
+            <WalkthroughPlayer />
           </div>
           <ol className="mt-12 grid gap-5 md:grid-cols-3">
             {STEPS.map((s, i) => (

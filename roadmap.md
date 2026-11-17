@@ -1,5 +1,10 @@
 # Offer comparison
 
+# Walkthrough video
+- [x] Add shared video player and modal with landing-page, desktop, phone, and quick-search access.
+- [ ] Render the four-chapter sample-data video and captions.
+- [ ] Verify playback, chapter seeking, closing, and phone/desktop layout.
+
 # Interview question categories and PDF cheat sheet
 - [x] Add per-question categories without changing existing saved questions or mastery.
 - [x] Group unmastered questions on a clean print/PDF sheet without app navigation.
