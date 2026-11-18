@@ -2,6 +2,8 @@ import { createContext, useContext, useRef, useState, type ReactNode } from "rea
 import { Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import walkthroughVideo from "@/assets/huntbro-walkthrough.mp4.asset.json";
+import walkthroughPoster from "@/assets/huntbro-walkthrough.jpg.asset.json";
 
 const chapters = [
   { title: "Hunter Feed", time: 0, stamp: "0:00" },
@@ -44,7 +46,7 @@ export function WalkthroughPlayer() {
         controls
         playsInline
         preload="none"
-        poster="/media/huntbro-walkthrough.jpg"
+        poster={walkthroughPoster.url}
         aria-label="HuntBro sample walkthrough video"
         onError={() => setFailed(true)}
         onLoadedMetadata={() => {
@@ -55,7 +57,7 @@ export function WalkthroughPlayer() {
           setActive(Math.min(3, Math.floor(time / 20)));
         }}
       >
-        <source src="/media/huntbro-walkthrough.mp4" type="video/mp4" onError={() => setFailed(true)} />
+        <source src={walkthroughVideo.url} type="video/mp4" onError={() => setFailed(true)} />
         <track kind="captions" src="/media/huntbro-walkthrough.vtt" srcLang="en" label="English" />
       </video>
       {failed && (
