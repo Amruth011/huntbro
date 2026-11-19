@@ -2,7 +2,7 @@ import { createContext, useContext, useRef, useState, type ReactNode } from "rea
 import { Play, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import walkthroughVideo from "@/assets/huntbro-walkthrough.mp4.asset.json";
+import walkthroughVideo from "@/assets/huntbro-walkthrough-sound.mp4.asset.json";
 import walkthroughPoster from "@/assets/huntbro-walkthrough.jpg.asset.json";
 
 const chapters = [
