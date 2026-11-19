@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { DailyRoutine } from "@/components/DailyRoutine";
+import { CompanyScoreboard } from "@/components/CompanyScoreboard";
 import { mergeBookmarks, toggleBookmark } from "@/lib/feed-bookmarks";
 import { hunterBadges, encodeHunterPost, decodeHunterPost } from "@/lib/hunter-badges";
 
@@ -216,6 +217,7 @@ function Community() {
 
       <DailyRoutine />
       <HuntPulse />
+      <CompanyScoreboard posts={feed.data?.posts ?? []} onPick={(c) => { setFilter("all"); setQ(c); }} />
 
       {!composing ? (
         <button type="button" onClick={() => setComposing(true)}

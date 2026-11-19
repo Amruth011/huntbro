@@ -46,12 +46,17 @@ function PublicDemo() {
           </Button>
         </div>
         <p className="text-sm text-muted-foreground">
-          This is a demo of an opportunity tracking dashboard built with Lovable.
-          The data below is hard-coded — your real applications are private and require sign-in.
+          Explore HuntBro with sample applications — nothing here is saved.
+          Your real applications stay private behind sign-in.
         </p>
       </header>
 
       <OpportunityDashboard opportunities={DEMO} readOnly />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
+        <p className="text-sm">Like it? Track your own job hunt free — no paywall, export anytime.</p>
+        <Button asChild><Link to="/auth">Sign up free</Link></Button>
+      </div>
     </div>
   );
 }

@@ -243,6 +243,9 @@ function Landing() {
             <Button size="lg" variant="outline" onClick={openWalkthrough}>
               <Play className="mr-2 h-4 w-4" /> Watch walkthrough
             </Button>
+            <Link to="/public">
+              <Button size="lg" variant="ghost">Try live demo — no sign-up</Button>
+            </Link>
           </div>
           <ul className="mx-auto mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
             {["100% free, no paywall", "No ads, data never sold", "Export your data anytime", "Anonymous community posts"].map((t) => (
@@ -334,6 +337,22 @@ function Landing() {
               </li>
             ))}
           </ol>
+        </section>
+
+        {/* Browser extension */}
+        <section id="extension" className="mt-28 scroll-mt-24">
+          <div className="glass-strong mx-auto max-w-3xl rounded-3xl p-6 md:p-8">
+            <h2 className="text-2xl font-semibold md:text-3xl">Save jobs from any site in one click</h2>
+            <p className="mt-2 text-sm text-muted-foreground">Free browser extension for Chrome, Brave, Edge, Opera and Arc on computers. Phones: use paste-a-link inside HuntBro.</p>
+            <ol className="mt-5 grid gap-3 text-sm sm:grid-cols-3">
+              {["Download and unzip the file", "Open chrome://extensions and turn on Developer mode", "Click Load unpacked and pick the unzipped folder"].map((t, i) => (
+                <li key={t} className="rounded-2xl glass p-4"><span className="font-semibold">Step {i + 1}.</span> {t}</li>
+              ))}
+            </ol>
+            <a href="/huntbro-extension.zip" download className="mt-5 inline-block">
+              <Button size="lg">Download extension (free)</Button>
+            </a>
+          </div>
         </section>
 
         {/* Features */}
