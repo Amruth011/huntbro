@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { Trash2, FileText, Upload, Link as LinkIcon, ClipboardPaste, Download, ExternalLink } from "lucide-react";
 import { undoableDelete } from "@/lib/undo";
 import { EmptyState } from "@/components/EmptyState";
+import { AtsMatcher } from "@/components/AtsMatcher";
 
 export const Route = createFileRoute("/_app/resumes")({
   errorComponent: ({ error }) => <RouteError error={error} title="Resumes failed to load" />,
@@ -156,6 +157,8 @@ function Resumes() {
         <h1 className="text-2xl font-semibold">Resumes & cover letters</h1>
         <p className="text-sm text-muted-foreground">Resumes & cover letters — upload files, paste text, or link to externally hosted versions.</p>
       </div>
+
+      <AtsMatcher />
 
       <form
         className="space-y-4 rounded-xl border border-border bg-card p-5"
