@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
+import { NegotiationScripts } from "@/components/NegotiationScripts";
 import { WORK_MODES, type Job } from "@/lib/jobs-shared";
 import { highestRecurring, MAX_OFFERS, MIN_OFFERS, newOffer, offerTotals, type OfferDraft } from "@/lib/offer-comparison";
 
@@ -124,6 +125,7 @@ export function OfferComparator({ jobs }: { jobs: Job[] }) {
               );
             })}
           </div>
+          <NegotiationScripts offers={offers} />
         </div>
         <div className="flex justify-end border-t pt-3"><Button variant="outline" onClick={() => setOffers([newOffer("1"), newOffer("2")])}>Reset comparison</Button></div>
       </DialogContent>
