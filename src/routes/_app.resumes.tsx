@@ -158,7 +158,7 @@ function Resumes() {
         <p className="text-sm text-muted-foreground">Resumes & cover letters — upload files, paste text, or link to externally hosted versions.</p>
       </div>
 
-      <AtsMatcher />
+      <AtsMatcher resumes={resumes} />
 
       <form
         className="space-y-4 rounded-xl border border-border bg-card p-5"

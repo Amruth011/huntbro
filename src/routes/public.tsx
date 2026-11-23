@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { OpportunityDashboard, type Opportunity } from "@/components/OpportunityDashboard";
 import { Button } from "@/components/ui/button";
+import { PipelineFunnel } from "@/components/PipelineFunnel";
+import type { Job } from "@/lib/jobs-shared";
 
 export const Route = createFileRoute("/public")({
   head: () => ({
@@ -51,6 +53,7 @@ function PublicDemo() {
         </p>
       </header>
 
+      <PipelineFunnel jobs={DEMO as unknown as Job[]} />
       <OpportunityDashboard opportunities={DEMO} readOnly />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">

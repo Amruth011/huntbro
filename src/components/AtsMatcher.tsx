@@ -3,7 +3,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { atsMatch } from "@/lib/ats-match";
 
-export function AtsMatcher() {
+export function AtsMatcher({ resumes = [] }: { resumes?: { id: string; name: string; content_text: string | null }[] }) {
+  const withText = resumes.filter((d) => d.content_text?.trim());
   const [jd, setJd] = useState("");
   const [resume, setResume] = useState("");
   const r = useMemo(() => atsMatch(jd, resume), [jd, resume]);
@@ -17,7 +18,13 @@ export function AtsMatcher() {
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5"><Label htmlFor="ats-jd">Job description</Label>
           <Textarea id="ats-jd" rows={7} value={jd} onChange={(e) => setJd(e.target.value)} placeholder="Paste the job posting…" /></div>
-        <div className="space-y-1.5"><Label htmlFor="ats-cv">Your resume text</Label>
+        <div className="space-y-1.5"><div className="flex items-center justify-between gap-2"><Label htmlFor="ats-cv">Your resume text</Label>
+            {withText.length > 0 && (
+              <select aria-label="Use a saved resume" className="rounded-md border border-input bg-background px-2 py-1 text-xs" value="" onChange={(e) => { const d = withText.find((x) => x.id === e.target.value); if (d) setResume(d.content_text ?? ""); }}>
+                <option value="">Use saved resume…</option>
+                {withText.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            )}</div>
           <Textarea id="ats-cv" rows={7} value={resume} onChange={(e) => setResume(e.target.value)} placeholder="Paste your resume…" /></div>
       </div>
       {ready && (
