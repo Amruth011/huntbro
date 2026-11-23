@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { OpportunityDashboard, type Opportunity } from "@/components/OpportunityDashboard";
 import { Button } from "@/components/ui/button";
 import { PipelineFunnel } from "@/components/PipelineFunnel";
+import { AtsMatcher } from "@/components/AtsMatcher";
+import { OfferComparator } from "@/components/OfferComparator";
 import type { Job } from "@/lib/jobs-shared";
 
 export const Route = createFileRoute("/public")({
@@ -55,6 +57,11 @@ function PublicDemo() {
 
       <PipelineFunnel jobs={DEMO as unknown as Job[]} />
       <OpportunityDashboard opportunities={DEMO} readOnly />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
+        <p className="text-sm">Got two offers? Compare pay, perks and commute side by side.</p>
+        <OfferComparator jobs={DEMO as unknown as Job[]} />
+      </div>
+      <AtsMatcher resumes={[{ id: "demo", name: "Sample resume", content_text: "Software engineer with 3 years of React, TypeScript and Node.js. Built REST APIs, CI/CD pipelines and AWS Lambda services. Strong in system design and SQL." }]} />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
         <p className="text-sm">Like it? Track your own job hunt free — no paywall, export anytime.</p>
