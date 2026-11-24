@@ -1,0 +1,25 @@
+import { Link } from "@tanstack/react-router";
+import { FileSearch, GraduationCap, Handshake, MoreHorizontal } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import type { Job } from "@/lib/jobs-shared";
+import { canNegotiateOffer } from "@/lib/job-workflow";
+
+export function JobWorkflowMenu({ job }: { job: Pick<Job, "id" | "company" | "role" | "status"> }) {
+  return (
+    <div onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0" title="Job tools" aria-label={`Job tools for ${job.company} · ${job.role}`}><MoreHorizontal className="h-4 w-4" /></Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="max-w-[calc(100vw-2rem)]">
+          <DropdownMenuLabel className="max-w-64 truncate">{job.company} · {job.role}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild><Link to="/jobs/$id" params={{ id: job.id }} search={{ tool: "ats" }}><FileSearch className="mr-2 h-4 w-4" />Match resume</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild><Link to="/interview-prep" search={{ job: job.id }}><GraduationCap className="mr-2 h-4 w-4" />Prepare for interview</Link></DropdownMenuItem>
+          {canNegotiateOffer(job) && <DropdownMenuItem asChild><Link to="/jobs/$id" params={{ id: job.id }} search={{ tool: "offer" }}><Handshake className="mr-2 h-4 w-4" />Review &amp; negotiate offer</Link></DropdownMenuItem>}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}

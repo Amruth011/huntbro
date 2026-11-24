@@ -23,10 +23,13 @@ import {
 import { Mail, Phone, Users, Trophy, XCircle, StickyNote, Trash2, Plus } from "lucide-react";
 import { format } from "date-fns";
 import { InterviewCalendarMenu } from "@/components/InterviewCalendarMenu";
+import { JobWorkflowTools } from "@/components/JobWorkflowTools";
 
 export const Route = createFileRoute("/_app/jobs/$id")({
   errorComponent: ({ error }) => <RouteError error={error} title="Job failed to load" />,
   notFoundComponent: () => <RouteNotFound />,
+  validateSearch: (search: Record<string, unknown>): { tool?: "ats" | "offer" } =>
+    search["tool"] === "ats" || search["tool"] === "offer" ? { tool: search["tool"] } : {},
   head: () => ({
     meta: [
       { title: "Job application timeline & details — Huntbro" },
@@ -54,33 +57,45 @@ const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
 
 function EditJob() {
   const { id } = Route.useParams();
+  const { tool } = Route.useSearch();
   const { user } = useAuth();
   const navigate = useNavigate();
   const qc = useQueryClient();
 
-  const { data: docs = [] } = useQuery({
-    queryKey: ["resumes", user?.id],
+  const docsQuery = useQuery({
+    queryKey: ["job-workflow-resumes", user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("resumes")
-        .select("id,name,kind,file_name")
+        .select("id,name,kind,file_name,content_text")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as { id: string; name: string; kind: string; file_name: string | null }[];
+      return data as { id: string; name: string; kind: string; file_name: string | null; content_text: string | null }[];
     },
     enabled: !!user,
   });
+  const docs = docsQuery.data ?? [];
   const resumes = docs.filter((d) => d.kind === "resume");
   const coverLetters = docs.filter((d) => d.kind === "cover_letter");
 
   const { data: job, isLoading } = useQuery({
-    queryKey: ["job", id],
+    queryKey: ["job", user?.id, id],
     queryFn: async () => {
       const { data, error } = await supabase.from("jobs").select("*").eq("id", id).single();
       if (error) throw error;
       return data as Job;
     },
     enabled: !!user,
+  });
+
+  const { data: comparisonJobs = [] } = useQuery({
+    queryKey: ["jobs", user?.id],
+    enabled: !!user && tool === "offer",
+    queryFn: async () => {
+      const { data, error } = await supabase.from("jobs").select("*").order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as Job[];
+    },
   });
 
   const { data: events = [] } = useQuery({
@@ -204,6 +219,8 @@ function EditJob() {
           Edit details and log every interaction for the full story.
         </p>
       </div>
+
+      <JobWorkflowTools job={job} resumes={resumes} jobs={comparisonJobs} resumesPending={docsQuery.isPending} resumesError={docsQuery.isError} retryResumes={() => { void docsQuery.refetch(); }} tool={tool} onToolChange={(next) => { void navigate({ to: "/jobs/$id", params: { id }, search: next ? { tool: next } : {}, replace: true }); }} />
 
       <div className="rounded-xl border border-border bg-card p-5">
         <JobForm

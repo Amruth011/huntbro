@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
+import { JobWorkflowMenu } from "@/components/JobWorkflowMenu";
 
 import { ExternalLink, Search, Pencil, Trash2, Plus } from "lucide-react";
 import {
@@ -348,6 +349,7 @@ export function OpportunityDashboard({
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     )}
+                    {!readOnly && onEdit && <JobWorkflowMenu job={o} />}
                   </div>
                 </div>
 
@@ -524,6 +526,7 @@ export function OpportunityDashboard({
                   {!readOnly && (
                     <td className="px-3 py-2 text-right">
                       <div className="inline-flex gap-1">
+                        {onEdit && <JobWorkflowMenu job={o} />}
                         {onEdit && (
                           <Button variant="ghost" size="icon" onClick={() => onEdit(o.id)} aria-label="Edit">
                             <Pencil className="h-4 w-4" />

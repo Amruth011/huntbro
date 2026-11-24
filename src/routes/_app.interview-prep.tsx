@@ -1,6 +1,6 @@
 import { RouteError, RouteNotFound } from "@/components/RouteError";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
@@ -14,10 +14,14 @@ import { PracticeMode } from "@/components/PracticeMode";
 import { InterviewCalendarMenu } from "@/components/InterviewCalendarMenu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { QUESTION_CATEGORIES, questionItems, reconcileQuestions, practiceGroups, type QuestionCategory } from "@/lib/interview-questions";
+import { linkedInterview } from "@/lib/job-workflow";
+import type { Job } from "@/lib/jobs-shared";
 
 export const Route = createFileRoute("/_app/interview-prep")({
   errorComponent: ({ error }) => <RouteError error={error} title="Interview Prep failed to load" />,
   notFoundComponent: () => <RouteNotFound />,
+  validateSearch: (search: Record<string, unknown>): { job?: string } =>
+    typeof search["job"] === "string" && search["job"].trim() ? { job: search["job"] } : {},
   head: () => ({
     meta: [
       { title: "Interview Prep — Huntbro" },
@@ -34,7 +38,7 @@ export const Route = createFileRoute("/_app/interview-prep")({
 // Stored in the existing wins_vents table (kind "interview" / "star", content = JSON) — no new database setup.
 const db = supabase as unknown as { from: (t: string) => any };
 type Row = { id: string; kind: string; content: string; company: string | null; created_at: string };
-type Interview = { role: string; date: string; outcome: string; rounds: string; topics: string; questions: string; tips: string; rehire: string; mastered?: number[]; questionTags?: QuestionCategory[] };
+type Interview = { role: string; date: string; outcome: string; rounds: string; topics: string; questions: string; tips: string; rehire: string; jobId?: string; mastered?: number[]; questionTags?: QuestionCategory[] };
 type Star = { title: string; situation: string; task: string; action: string; result: string };
 
 const SAMPLE_ROWS: Row[] = [
@@ -48,6 +52,8 @@ const EMPTY_S: Star = { title: "", situation: "", task: "", action: "", result: 
 
 function InterviewPrep() {
   const { user } = useAuth();
+  const { job: sourceJobId } = Route.useSearch();
+  const handledJob = useRef<string | null>(null);
   const qc = useQueryClient();
   const [tab, setTab] = useState<"vault" | "star">("vault");
   const [company, setCompany] = useState("");
@@ -69,7 +75,7 @@ function InterviewPrep() {
     setEditingId(r.id); setCheat(false); setPractice(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const cancelEdit = () => { setEditingId(null); setIv(EMPTY_I); setSt(EMPTY_S); setCompany(""); };
+  const cancelEdit = () => { setEditingId(null); setIv(sourceJob.data ? { ...EMPTY_I, jobId: sourceJob.data.id, role: sourceJob.data.role, outcome: "Waiting" } : EMPTY_I); setSt(EMPTY_S); setCompany(sourceJob.data?.company ?? ""); };
 
   const toggleMastered = async (r: Row, idx: number) => {
     const d = parse<Interview>(r.content); if (!d) return;
@@ -90,6 +96,29 @@ function InterviewPrep() {
       return (data ?? []) as Row[];
     },
   });
+
+  const sourceJob = useQuery({
+    queryKey: ["job", user?.id, sourceJobId],
+    enabled: !!user && !!sourceJobId,
+    queryFn: async () => {
+      if (!sourceJobId) throw new Error("No application selected");
+      const { data, error } = await supabase.from("jobs").select("*").eq("id", sourceJobId).single();
+      if (error) throw error;
+      return data as Job;
+    },
+  });
+  useEffect(() => {
+    if (!sourceJobId) { handledJob.current = null; return; }
+    const job = sourceJob.data;
+    if (!job || !rows.isSuccess || handledJob.current === job.id) return;
+    const existing = linkedInterview(job, rows.data.filter((row) => row.kind === "interview"));
+    const saved = existing ? parse<Interview>(existing.content) : null;
+    setCompany(existing?.company ?? job.company);
+    setIv(saved ? { ...EMPTY_I, ...saved, jobId: job.id } : { ...EMPTY_I, role: job.role, jobId: job.id, outcome: "Waiting" });
+    setEditingId(existing?.id ?? null);
+    setTab("vault"); setCheat(false); setPractice(false);
+    handledJob.current = job.id;
+  }, [sourceJobId, sourceJob.data, rows.data, rows.isSuccess]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -122,7 +151,9 @@ function InterviewPrep() {
   const list = (rows.data ?? []).filter((r) => (tab === "vault" ? r.kind === "interview" : r.kind === "star"))
     .filter((r) => !q || (r.company ?? "").toLowerCase().includes(q) || r.content.toLowerCase().includes(q));
 
-  const canSave = tab === "vault" ? !!company.trim() && !!(iv.questions.trim() || iv.topics.trim()) : !!st.title.trim() && !!st.action.trim();
+  const contextPending = !!sourceJobId && (sourceJob.isPending || rows.isPending);
+  const contextFailed = !!sourceJobId && (sourceJob.isError || rows.isError);
+  const canSave = !contextPending && !contextFailed && (tab === "vault" ? !!company.trim() && !!(iv.questions.trim() || iv.topics.trim()) : !!st.title.trim() && !!st.action.trim());
 
   const field = (label: string, el: React.ReactNode) => (
     <label className="block space-y-1 text-sm"><span className="font-medium">{label}</span>{el}</label>
@@ -138,6 +169,11 @@ function InterviewPrep() {
         </p>
       </header>
 
+      {sourceJobId && <div className="interview-no-print space-y-2 border-l-2 border-primary pl-4">
+        {contextPending ? <p role="status" className="text-sm text-muted-foreground">Loading application and saved interview notes…</p> : contextFailed ? <div role="alert" className="space-y-2"><p className="text-sm">Couldn't load this application or its interview notes.</p><Button size="sm" variant="outline" onClick={() => { void sourceJob.refetch(); void rows.refetch(); }}>Try again</Button></div> : <p className="break-words text-sm font-medium">{sourceJob.data?.company} · {sourceJob.data?.role}{editingId ? " · Saved interview" : " · New interview"}</p>}
+        <Button asChild variant="link" size="sm" className="h-auto px-0"><Link to="/jobs/$id" params={{ id: sourceJobId }}>Back to application</Link></Button>
+      </div>}
+
       <div className="interview-no-print flex gap-2">
         {([["vault", "📒 Interview Vault"], ["star", "⭐ STAR Stories"]] as const).map(([k, l]) => (
           <Button key={k} variant={tab === k ? "default" : "outline"} size="sm" onClick={() => setTab(k)}>{l}</Button>
@@ -145,6 +181,7 @@ function InterviewPrep() {
       </div>
 
       <section className="interview-no-print space-y-3 rounded-2xl border bg-card p-6">
+        <fieldset disabled={contextPending || contextFailed} className="space-y-3">
         {tab === "vault" ? (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -192,6 +229,7 @@ function InterviewPrep() {
           <Button disabled={!canSave || save.isPending} onClick={() => save.mutate()}>{editingId ? "Update" : "Save"}</Button>
           {editingId && <Button variant="outline" onClick={cancelEdit}>Cancel edit</Button>}
         </div>
+        </fieldset>
       </section>
 
       <div className="interview-no-print flex flex-wrap gap-2">

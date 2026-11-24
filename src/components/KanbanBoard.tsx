@@ -5,6 +5,7 @@ import { GripVertical, Pencil, Check, X } from "lucide-react";
 import { playNotificationSound } from "@/lib/notification-sounds";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { JobWorkflowMenu } from "@/components/JobWorkflowMenu";
 
 type JobPatch = Partial<Pick<Job, "role" | "company" | "status">>;
 
@@ -152,8 +153,9 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
                     <p className="truncate text-sm font-medium leading-tight">{job.role}</p>
                     <p className="truncate text-xs text-muted-foreground">{job.company}</p>
                   </button>
+                  <JobWorkflowMenu job={job} />
                   {(job.location || job.work_mode) && (
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
+                    <span className="col-span-2 text-[10px] text-muted-foreground">
                       {job.work_mode || job.location}
                     </span>
                   )}
@@ -355,6 +357,7 @@ export function KanbanBoard({ jobs, onStatusChange, onEditJob }: Props) {
                         </button>
                       )}
                     </div>
+                    <div className="mt-1 flex justify-end"><JobWorkflowMenu job={job} /></div>
                   </div>
                 );
               })}

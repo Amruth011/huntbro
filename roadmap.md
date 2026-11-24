@@ -1,5 +1,10 @@
 # Offer comparison
 
+# Connected job workflow
+- [ ] Add job-card shortcuts for resume matching, interview preparation, and offer negotiation.
+- [ ] Prefill only recorded job/resume details; retain linked interview notes and existing comparison drafts.
+- [ ] Verify the connected flow, missing-data states, keyboard access, and phone/desktop layouts.
+
 # Walkthrough video
 - [x] Add shared video player and modal with landing-page, desktop, phone, and quick-search access.
 - [ ] Render the four-chapter sample-data video and captions.

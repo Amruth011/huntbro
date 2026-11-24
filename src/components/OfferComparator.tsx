@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { NegotiationScripts } from "@/components/NegotiationScripts";
 import { WORK_MODES, type Job } from "@/lib/jobs-shared";
 import { highestRecurring, MAX_OFFERS, MIN_OFFERS, newOffer, offerTotals, type OfferDraft } from "@/lib/offer-comparison";
+import { offerFromJob } from "@/lib/job-workflow";
 
 function money(value: number, currency: string) {
   try {
@@ -21,20 +22,25 @@ function money(value: number, currency: string) {
   }
 }
 
-export function OfferComparator({ jobs }: { jobs: Job[] }) {
-  const [offers, setOffers] = useState<OfferDraft[]>(() => [newOffer("1"), newOffer("2")]);
-  const [open, setOpen] = useState(false);
+export function OfferComparator({ jobs, initialJobId, controlledOpen, onOpenChange }: { jobs: Job[]; initialJobId?: string; controlledOpen?: boolean; onOpenChange?: (open: boolean) => void }) {
+  const initialJob = jobs.find((job) => job.id === initialJobId);
+  const freshOffers = () => [initialJob ? offerFromJob("1", initialJob) : newOffer("1"), newOffer("2")];
+  const draftKey = initialJob ? `${DRAFT_KEY}:${initialJob.user_id}:${initialJob.id}` : DRAFT_KEY;
+  const [offers, setOffers] = useState<OfferDraft[]>(freshOffers);
+  const [localOpen, setLocalOpen] = useState(false);
+  const open = controlledOpen ?? localOpen;
+  const setOpen = (value: boolean) => { setLocalOpen(value); onOpenChange?.(value); };
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null");
-      if (Array.isArray(saved) && saved.length >= MIN_OFFERS) setOffers(saved);
+      const saved = JSON.parse(localStorage.getItem(draftKey) || "null");
+      if (Array.isArray(saved) && saved.length >= MIN_OFFERS && saved.length <= MAX_OFFERS) setOffers(saved);
     } catch { /* ignore */ }
     setLoaded(true);
-  }, []);
+  }, [draftKey]);
   useEffect(() => {
-    if (loaded) localStorage.setItem(DRAFT_KEY, JSON.stringify(offers));
-  }, [offers, loaded]);
+    if (loaded) { try { localStorage.setItem(draftKey, JSON.stringify(offers)); } catch { /* Storage may be unavailable. */ } }
+  }, [offers, loaded, draftKey]);
   const winners = highestRecurring(offers);
   const mixedCurrencies = new Set(offers.map((offer) => offer.currency)).size > 1;
   const sortedJobs = [...jobs].sort((a, b) => Number(b.status === "Offer") - Number(a.status === "Offer"));
@@ -49,17 +55,13 @@ export function OfferComparator({ jobs }: { jobs: Job[] }) {
       patch(id, { ...newOffer(id) });
       return;
     }
-    // Existing CTC is a package, not a confirmed base/bonus breakdown.
-    patch(id, {
-      ...newOffer(id), jobId, company: job.company, role: job.role,
-      currency: job.ctc_currency || "INR", workMode: job.work_mode || "",
-    });
+    patch(id, offerFromJob(id, job));
   }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline"><ArrowLeftRight className="mr-2 h-4 w-4" />Compare offers</Button>
+        <Button variant="outline"><ArrowLeftRight className="mr-2 h-4 w-4" />{initialJob ? "Review & negotiate offer" : "Compare offers"}</Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-5xl flex-col overflow-hidden p-4 sm:p-6">
         <DialogHeader className="pr-6">
@@ -69,7 +71,7 @@ export function OfferComparator({ jobs }: { jobs: Job[] }) {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
           <p className="text-xs text-muted-foreground">Draft auto-saved on this device · not saved to your account</p>
           <div className="flex gap-2">
-          <Button variant="ghost" size="sm" onClick={() => setOffers([newOffer("1"), newOffer("2")])}>Reset</Button>
+          <Button variant="ghost" size="sm" onClick={() => setOffers(freshOffers())}>Reset</Button>
           <Button variant="outline" size="sm" disabled={offers.length >= MAX_OFFERS} onClick={() => setOffers((current) => [...current, newOffer(crypto.randomUUID())])}>
             <Plus className="mr-1 h-4 w-4" />Add offer
           </Button>
@@ -127,7 +129,7 @@ export function OfferComparator({ jobs }: { jobs: Job[] }) {
           </div>
           <NegotiationScripts offers={offers} />
         </div>
-        <div className="flex justify-end border-t pt-3"><Button variant="outline" onClick={() => setOffers([newOffer("1"), newOffer("2")])}>Reset comparison</Button></div>
+        <div className="flex justify-end border-t pt-3"><Button variant="outline" onClick={() => setOffers(freshOffers())}>Reset comparison</Button></div>
       </DialogContent>
     </Dialog>
   );
