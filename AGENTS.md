@@ -1,6 +1,6 @@
 # Architecture rules
 - The product walkthrough uses a shared dialog provider, CDN asset pointers for its static sample-data MP4/poster, and native playback with chapter seeking; validate the complete MP4 before uploading to prevent truncated releases without adding database or auth dependencies.
-- Interview question tags and mastery share the existing vault JSON; reconcile them by question text on edits to preserve legacy notes, and isolate open cheat sheets with print-only CSS without new services.
+- Interview question tags and mastery share the existing vault JSON; reconcile them by question text on edits, use explicit idempotent ratings across vault/flashcard/timed practice, keep sample ratings session-only, and isolate cheat sheets with print-only CSS without new services.
 - Calendar exports use browser-safe RFC 5545 helpers and Google Calendar template links; existing timeline timestamps are timed events and date-only vault entries stay all-day.
 - Optional Hunter badges are self-reported posting-time snapshots encoded in a versioned community content envelope; decode legacy plain text and never expose private job rows or claim employment verification.
 - Feed upvotes reuse the existing relatable reaction so existing engagement is preserved without schema changes; other reactions remain in a picker.

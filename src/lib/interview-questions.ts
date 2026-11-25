@@ -38,3 +38,12 @@ export function practiceGroups(notes: QuestionNotes) {
     questions: questions.filter((item) => item.category === category.value),
   })).filter((group) => group.questions.length > 0);
 }
+
+// Ratings are explicit, not toggles: repeating “Got it” must never undo mastery.
+export function rateQuestion<T extends QuestionNotes>(notes: T, index: number, mastered: boolean): T {
+  const items = questionItems(notes);
+  if (!Number.isInteger(index) || !items.some((item) => item.index === index)) return notes;
+  const next = new Set(items.filter((item) => item.mastered).map((item) => item.index));
+  if (mastered) next.add(index); else next.delete(index);
+  return { ...notes, mastered: [...next].sort((a, b) => a - b) };
+}

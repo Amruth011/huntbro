@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { PracticeMode } from "@/components/PracticeMode";
 import { InterviewCalendarMenu } from "@/components/InterviewCalendarMenu";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { QUESTION_CATEGORIES, questionItems, reconcileQuestions, practiceGroups, type QuestionCategory } from "@/lib/interview-questions";
+import { QUESTION_CATEGORIES, questionItems, reconcileQuestions, practiceGroups, rateQuestion, type QuestionCategory } from "@/lib/interview-questions";
 import { linkedInterview } from "@/lib/job-workflow";
 import type { Job } from "@/lib/jobs-shared";
 
@@ -63,6 +63,7 @@ function InterviewPrep() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [cheat, setCheat] = useState(false);
   const [practice, setPractice] = useState(false);
+  const ratingPending = useRef(false);
 
   const startEdit = (r: Row) => {
     if (r.kind === "interview") {
@@ -77,14 +78,29 @@ function InterviewPrep() {
   };
   const cancelEdit = () => { setEditingId(null); setIv(sourceJob.data ? { ...EMPTY_I, jobId: sourceJob.data.id, role: sourceJob.data.role, outcome: "Waiting" } : EMPTY_I); setSt(EMPTY_S); setCompany(sourceJob.data?.company ?? ""); };
 
-  const toggleMastered = async (r: Row, idx: number) => {
-    const d = parse<Interview>(r.content); if (!d) return;
-    const m = new Set(d.mastered ?? []);
-    if (m.has(idx)) m.delete(idx); else m.add(idx);
-    const content = JSON.stringify({ ...d, mastered: [...m] });
-    qc.setQueryData<Row[]>(["interview-prep", user?.id], (old) => old?.map((x) => x.id === r.id ? { ...x, content } : x));
-    const { error } = await db.from("wins_vents").update({ content }).eq("id", r.id);
-    if (error) { toast.error("Couldn't update: " + error.message); qc.invalidateQueries({ queryKey: ["interview-prep"] }); }
+  const setMastered = async (r: { id: string; content: string }, idx: number, mastered: boolean) => {
+    if (!user || ratingPending.current) return false;
+    const latest = qc.getQueryData<Row[]>(["interview-prep", user.id])?.find((row) => row.id === r.id);
+    if (!latest) return false;
+    const d = parse<Interview>(latest.content); if (!d) return false;
+    const next = rateQuestion(d, idx, mastered);
+    if (next === d) return false;
+    const content = JSON.stringify(next);
+    ratingPending.current = true;
+    try {
+      const { data, error } = await db.from("wins_vents").update({ content }).eq("id", r.id).eq("user_id", user.id).select("id").single();
+      if (error || !data) throw new Error(error?.message ?? "Interview no longer available");
+      qc.setQueryData<Row[]>(["interview-prep", user.id], (old) => old?.map((x) => x.id === r.id ? { ...x, content } : x));
+      if (editingId === r.id) setIv((old) => ({ ...old, mastered: next.mastered ?? [] }));
+      return true;
+    } catch {
+      toast.error("Couldn't save the rating. Try again.");
+      return false;
+    } finally { ratingPending.current = false; }
+  };
+  const toggleMastered = (r: Row, idx: number) => {
+    const d = parse<Interview>(r.content);
+    if (d) void setMastered(r, idx, !(d.mastered ?? []).includes(idx));
   };
 
   const rows = useQuery({
@@ -243,7 +259,7 @@ function InterviewPrep() {
       </div>
 
       {practice && tab === "vault" ? (
-        <>{list.length === 0 && <p className="text-xs text-muted-foreground">Starter questions — save your own interview to practise your real ones.</p>}<PracticeMode rows={list.length ? list : SAMPLE_ROWS} onMaster={(r, i) => { if (!r.id.startsWith("sample-")) toggleMastered(r as Row, i); }} /></>
+        rows.isPending ? <p role="status">Loading your questions…</p> : rows.isError ? <div role="alert" className="space-y-2"><p>Couldn't load your questions.</p><Button variant="outline" onClick={() => void rows.refetch()}>Try again</Button></div> : <PracticeMode rows={list.length || q || rows.data?.some((r) => r.kind === "interview") ? list : SAMPLE_ROWS} sample={!q && !rows.data?.some((r) => r.kind === "interview")} onRate={setMastered} />
       ) : cheat && tab === "vault" ? (
         <CheatSheet list={list.length ? list : SAMPLE_ROWS} />
       ) : (

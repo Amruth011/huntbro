@@ -1,70 +1,133 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, RotateCcw, Check, Layers, Timer, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { markRoutine } from "@/lib/daily-routine";
-import { QUESTION_CATEGORIES, questionItems, type QuestionNotes } from "@/lib/interview-questions";
+import { QUESTION_CATEGORIES } from "@/lib/interview-questions";
+import { interviewFlashcards, filterFlashcards, type PracticeRow } from "@/lib/interview-flashcards";
 
-type Row = { id: string; content: string; company: string | null };
-type Notes = QuestionNotes & { tips?: string; topics?: string };
 const SECONDS = 120;
 
-export function PracticeMode({ rows, onMaster }: { rows: Row[]; onMaster: (r: Row, index: number) => void }) {
+export function PracticeMode({ rows, onRate, sample = false }: {
+  rows: PracticeRow[];
+  onRate: (row: PracticeRow, index: number, mastered: boolean) => Promise<boolean>;
+  sample?: boolean;
+}) {
+  const [mode, setMode] = useState<"flashcards" | "timed">("flashcards");
   const [company, setCompany] = useState("all");
   const [cat, setCat] = useState("all");
-  const [i, setI] = useState(0);
+  const [status, setStatus] = useState("practice");
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [left, setLeft] = useState(SECONDS);
-  const [reveal, setReveal] = useState(false);
-  const [round, setRound] = useState(0);
-
-  const deck = useMemo(() => rows.flatMap((r) => {
-    let d: Notes | null = null; try { d = JSON.parse(r.content); } catch { /* skip */ }
-    if (!d?.questions) return [];
-    return questionItems(d).filter((q) => !q.mastered).map((q) => ({ ...q, row: r, notes: d! }));
-  }).filter((q) => (company === "all" || q.row.company === company) && (cat === "all" || q.category === cat)), [rows, company, cat, round]);
+  const [paused, setPaused] = useState(false);
+  const [revealedKey, setRevealedKey] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
+  const [sampleRatings, setSampleRatings] = useState<Record<string, boolean>>({});
+  const savingRef = useRef(false);
+  const flipRef = useRef<HTMLButtonElement>(null);
+  const allCards = useMemo(() => interviewFlashcards(rows).map((card) => sample && card.key in sampleRatings
+    ? { ...card, mastered: sampleRatings[card.key] ?? false } : card), [rows, sample, sampleRatings]);
+  const deck = filterFlashcards(allCards, company, cat, status);
   const companies = [...new Set(rows.map((r) => r.company).filter(Boolean))] as string[];
-  const card = deck[i % Math.max(deck.length, 1)];
+  const position = Math.max(0, deck.findIndex((card) => card.key === selectedKey));
+  const card = deck[position];
+  const reveal = !!card && revealedKey === card.key;
+  const masteredCount = allCards.filter((item) => item.mastered).length;
 
-  useEffect(() => { setLeft(SECONDS); setReveal(false); }, [i, company, cat]);
+  useEffect(() => { setLeft(SECONDS); setPaused(false); }, [card?.key, mode, company, cat, status]);
   useEffect(() => {
-    if (!card || reveal || left <= 0) return;
+    if (mode !== "timed" || !card || reveal || paused || left <= 0) return;
     const t = setTimeout(() => setLeft((s) => s - 1), 1000);
     return () => clearTimeout(t);
-  }, [left, reveal, card]);
+  }, [left, reveal, card?.key, mode, paused]);
 
-  const next = () => { markRoutine("practice"); setI((n) => n + 1); };
+  const resetCard = () => { setSelectedKey(null); setRevealedKey(null); setError(false); };
+  const move = (direction: number) => {
+    setSelectedKey(deck[(position + direction + deck.length) % deck.length]?.key ?? null);
+    setRevealedKey(null); setError(false);
+  };
+  const rate = async (mastered: boolean) => {
+    if (!card || !reveal || savingRef.current) return;
+    savingRef.current = true; setSaving(true); setError(false);
+    const nextKey = deck[(position + 1) % deck.length]?.key ?? null;
+    try {
+      const saved = sample ? true : await onRate(card.row, card.index, mastered);
+      if (!saved) { setError(true); return; }
+      if (sample) setSampleRatings((old) => ({ ...old, [card.key]: mastered }));
+      markRoutine("practice");
+      setSelectedKey(nextKey); setRevealedKey(null);
+      flipRef.current?.focus();
+    } catch { setError(true); }
+    finally { savingRef.current = false; setSaving(false); }
+  };
+
   return (
-    <section className="space-y-4 rounded-lg border bg-card p-4 sm:p-5">
-      <div className="flex flex-wrap gap-2">
-        <Select value={company} onValueChange={(v) => { setCompany(v); setI(0); }}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+    <section aria-label="Interview practice" className="space-y-4 border-t pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label="Practice format" className="flex gap-1">
+          <Button aria-pressed={mode === "flashcards"} variant={mode === "flashcards" ? "default" : "outline"} onClick={() => { setMode("flashcards"); setRevealedKey(null); }} disabled={saving} className="min-h-11"><Layers />Flashcards</Button>
+          <Button aria-pressed={mode === "timed"} variant={mode === "timed" ? "default" : "outline"} onClick={() => { setMode("timed"); setRevealedKey(null); }} disabled={saving} className="min-h-11"><Timer />Timed</Button>
+        </div>
+        <p role="status" className="text-sm text-muted-foreground">{masteredCount} of {allCards.length} mastered{sample ? " · Sample session" : ""}</p>
+      </div>
+      <div className="grid min-w-0 gap-2 sm:grid-cols-3">
+        <Select value={company} disabled={saving} onValueChange={(v) => { setCompany(v); resetCard(); }}>
+          <SelectTrigger aria-label="Filter flashcards by company" className="min-h-11 w-full min-w-0"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">All companies</SelectItem>{companies.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
         </Select>
-        <Select value={cat} onValueChange={(v) => { setCat(v); setI(0); }}>
-          <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+        <Select value={cat} disabled={saving} onValueChange={(v) => { setCat(v); resetCard(); }}>
+          <SelectTrigger aria-label="Filter flashcards by category" className="min-h-11 w-full min-w-0"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">All categories</SelectItem>{QUESTION_CATEGORIES.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+        </Select>
+        <Select value={status} disabled={saving} onValueChange={(v) => { setStatus(v); resetCard(); }}>
+          <SelectTrigger aria-label="Filter flashcards by mastery" className="min-h-11 w-full min-w-0"><SelectValue /></SelectTrigger>
+          <SelectContent><SelectItem value="practice">Needs practice</SelectItem><SelectItem value="mastered">Mastered</SelectItem><SelectItem value="all">All questions</SelectItem></SelectContent>
         </Select>
       </div>
       {!card ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">No questions left to practise here. 🎉 Add questions to an interview or pick another filter.</p>
+        <div className="space-y-3 py-8 text-center">
+          <h3 className="font-medium">{allCards.length && masteredCount === allCards.length && status === "practice" ? "All questions mastered" : "No questions in this selection"}</h3>
+          <Button variant="outline" className="min-h-11" onClick={() => { setCompany("all"); setCat("all"); setStatus("all"); resetCard(); }}>Review all questions</Button>
+        </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>{(i % deck.length) + 1} / {deck.length} · {card.row.company ?? "Interview"}</span>
-            <span className={left <= 15 ? "font-semibold text-destructive tabular-nums" : "tabular-nums"}>{left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Time's up"}</span>
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0 break-words text-sm text-muted-foreground">{card.row.company ?? "Interview"}{card.notes.role && ` · ${card.notes.role}`}</p>
+            <span className="shrink-0 text-sm tabular-nums">{position + 1} / {deck.length}</span>
           </div>
-          <div className="h-1.5 rounded-full bg-muted"><div className="h-1.5 rounded-full bg-primary transition-all" style={{ width: `${(left / SECONDS) * 100}%` }} /></div>
-          <p className="min-h-24 text-lg font-medium leading-snug sm:text-xl">{card.text}</p>
-          <p className="text-xs text-muted-foreground">Answer out loud before revealing your notes.</p>
-          {reveal && (
-            <div className="space-y-1 rounded-md border bg-muted/40 p-3 text-sm">
-              {card.notes.topics && <p><b>Topics:</b> {card.notes.topics}</p>}
-              {card.notes.tips ? <p><b>Your notes:</b> {card.notes.tips}</p> : <p className="text-muted-foreground">No notes saved for this interview.</p>}
+          {mode === "timed" && <div className="flex items-center justify-between border-b pb-2">
+            <span role="timer" className="text-sm font-medium tabular-nums">{left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Time’s up"}</span>
+            <Button variant="ghost" size="icon" className="h-11 w-11" aria-label={paused ? "Resume timer" : "Pause timer"} title={paused ? "Resume timer" : "Pause timer"} disabled={reveal || left <= 0} onClick={() => setPaused(!paused)}>{paused ? <Play /> : <Pause />}</Button>
+          </div>}
+          <article aria-label="Current flashcard" className="min-h-72 space-y-4 rounded-lg border bg-card p-5 sm:p-6">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+              <span className="rounded border bg-muted px-2 py-1">{QUESTION_CATEGORIES.find((c) => c.value === card.category)?.label}</span>
+              {card.mastered && <span className="flex items-center gap-1"><Check className="h-3 w-3" />Mastered</span>}
             </div>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {!reveal && <Button variant="outline" onClick={() => setReveal(true)}>Reveal my notes</Button>}
-            <Button onClick={() => { markRoutine("practice"); onMaster(card.row, card.index); setRound((r) => r + 1); if (card.row.id.startsWith("sample-")) setI((n) => n + 1); }}>✅ Mastered</Button>
-            <Button variant="secondary" onClick={next}>🔁 Practise again</Button>
+            <h3 className="break-words text-lg font-semibold leading-relaxed sm:text-xl">{card.text}</h3>
+            <div id="flashcard-notes" aria-live="polite" className="min-h-28 space-y-3 text-sm">
+              {reveal ? <>
+                <p className="font-medium">Your interview notes</p>
+                <p className="whitespace-pre-wrap break-words text-muted-foreground">{card.notes.tips || "No notes saved for this interview."}</p>
+                {card.notes.topics && <p className="break-words"><span className="font-medium">Topics: </span>{card.notes.topics}</p>}
+              </> : card.category === "behavioral" ? <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-muted-foreground">
+                <dt className="font-medium">Situation</dt><dd>What was happening?</dd>
+                <dt className="font-medium">Task</dt><dd>What was your responsibility?</dd>
+                <dt className="font-medium">Action</dt><dd>What did you do?</dd>
+                <dt className="font-medium">Result</dt><dd>What changed?</dd>
+              </dl> : null}
+            </div>
+            <Button ref={flipRef} variant="outline" className="min-h-11 w-full" aria-expanded={reveal} aria-controls="flashcard-notes" disabled={saving} onClick={() => setRevealedKey(reveal ? null : card.key)}><RotateCcw />{reveal ? "Back to question" : "Flip to notes"}</Button>
+          </article>
+          {error && <p role="alert" className="text-sm text-destructive">Rating wasn’t saved. Your question is still here; try again.</p>}
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" disabled={!reveal || saving} className="min-h-11 px-2" onClick={() => void rate(false)}><RotateCcw />Review again</Button>
+            <Button disabled={!reveal || saving} className="min-h-11 px-2" onClick={() => void rate(true)}><Check />{saving ? "Saving…" : "Got it"}</Button>
+          </div>
+          <div className="flex items-center justify-between">
+            <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Previous question" title="Previous question" disabled={saving || deck.length < 2} onClick={() => move(-1)}><ArrowLeft /></Button>
+            <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Next question" title="Next question" disabled={saving || deck.length < 2} onClick={() => move(1)}><ArrowRight /></Button>
           </div>
         </div>
       )}
