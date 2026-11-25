@@ -25,6 +25,7 @@ export function PracticeMode({ rows, onRate, sample = false }: {
   const [error, setError] = useState(false);
   const [sampleRatings, setSampleRatings] = useState<Record<string, boolean>>({});
   const savingRef = useRef(false);
+  const returnFocus = useRef(false);
   const flipRef = useRef<HTMLButtonElement>(null);
   const allCards = useMemo(() => interviewFlashcards(rows).map((card) => sample && card.key in sampleRatings
     ? { ...card, mastered: sampleRatings[card.key] ?? false } : card), [rows, sample, sampleRatings]);
@@ -35,6 +36,12 @@ export function PracticeMode({ rows, onRate, sample = false }: {
   const reveal = !!card && revealedKey === card.key;
   const masteredCount = allCards.filter((item) => item.mastered).length;
 
+  useEffect(() => {
+    if (!saving && returnFocus.current) {
+      returnFocus.current = false;
+      flipRef.current?.focus();
+    }
+  }, [saving]);
   useEffect(() => { setLeft(SECONDS); setPaused(false); }, [card?.key, mode, company, cat, status]);
   useEffect(() => {
     if (mode !== "timed" || !card || reveal || paused || left <= 0) return;
@@ -57,7 +64,8 @@ export function PracticeMode({ rows, onRate, sample = false }: {
       if (sample) setSampleRatings((old) => ({ ...old, [card.key]: mastered }));
       markRoutine("practice");
       setSelectedKey(nextKey); setRevealedKey(null);
-      flipRef.current?.focus();
+      setLeft(SECONDS); setPaused(false);
+      returnFocus.current = true;
     } catch { setError(true); }
     finally { savingRef.current = false; setSaving(false); }
   };
@@ -88,7 +96,7 @@ export function PracticeMode({ rows, onRate, sample = false }: {
       {!card ? (
         <div className="space-y-3 py-8 text-center">
           <h3 className="font-medium">{allCards.length && masteredCount === allCards.length && status === "practice" ? "All questions mastered" : "No questions in this selection"}</h3>
-          <Button variant="outline" className="min-h-11" onClick={() => { setCompany("all"); setCat("all"); setStatus("all"); resetCard(); }}>Review all questions</Button>
+          <Button ref={flipRef} variant="outline" className="min-h-11" onClick={() => { setCompany("all"); setCat("all"); setStatus("all"); resetCard(); }}>Review all questions</Button>
         </div>
       ) : (
         <div className="space-y-4">

@@ -1,9 +1,9 @@
 # Offer comparison
 
 # Interview flashcards
-- [ ] Upgrade existing practice with untimed flashcards, notes, STAR cues, and company/category filters.
-- [ ] Share explicit mastery ratings with vault and cheat sheet; retain notes and handle failed saves.
-- [ ] Verify saved-question practice, reload persistence, keyboard access, and phone/desktop layouts.
+- [x] Upgrade existing practice with untimed flashcards, notes, STAR cues, and company/category filters.
+- [x] Share explicit mastery ratings with vault and cheat sheet; retain notes and handle failed saves.
+- [x] Verify real-account practice, second-browser readback, reload persistence, completion, keyboard access, phone/desktop light/dark layouts, and sample privacy; 79 tests pass.
 
 # Connected job workflow
 - [ ] Add job-card shortcuts for resume matching, interview preparation, and offer negotiation.
