@@ -10,3 +10,7 @@
 
 - Feed bookmarks sync via auth user metadata (`saved_feed_posts`) merged with localStorage, avoiding new tables on the free backend.
 - Job workflow shortcuts pass only application IDs in route search; read private job/resume context through the existing authenticated client and keep interview links in vault JSON so notes reopen without a new schema or service.
+- Job outreach reads only the authenticated application's ID and saves editable, unsent contact drafts with application links in existing notes; no new schema or sending service is required.
+- Interview sharing uses an explicit selection and privacy-review dialog before the existing anonymous composer handoff; exclude private notes and links, and never claim contact redaction guarantees anonymity.
+- Public playground samples are browser-safe literals and never read or overwrite account data or offer draft storage, keeping visitor experiments separate from real work.
+- Enhance the existing weekly goal rather than duplicating it; label UTC boundaries and recorded-stage insights, and preserve a streak during an unfinished current week.

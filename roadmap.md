@@ -1,5 +1,12 @@
 # Offer comparison
 
+# Four practical upgrades
+- [ ] Connect application shortcuts to editable outreach drafts and account-saved contacts.
+- [ ] Upgrade interview sharing with question selection, company opt-in, privacy review, and anonymous drafts.
+- [ ] Improve demo data and add one-click keyword-match and offer samples without saving demo data.
+- [ ] Enhance the existing weekly goal with accurate streaks and clearly labeled historical insights.
+- [ ] Test rules and verify saved-account flows plus mobile/desktop demo layouts.
+
 # Interview flashcards
 - [x] Upgrade existing practice with untimed flashcards, notes, STAR cues, and company/category filters.
 - [x] Share explicit mastery ratings with vault and cheat sheet; retain notes and handle failed saves.

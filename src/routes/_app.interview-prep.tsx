@@ -7,7 +7,8 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Trash2, Copy, Pencil, FileText, Printer, Share2 } from "lucide-react";
+import { Trash2, Copy, Pencil, FileText, Printer } from "lucide-react";
+import { InterviewShare } from "@/components/InterviewShare";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { PracticeMode } from "@/components/PracticeMode";
@@ -323,14 +324,6 @@ function InterviewCard({ r, onDelete, onEdit, onToggle }: { r: Row; onDelete: ()
   const questions = questionItems(d);
   const mastered = new Set(d.mastered ?? []);
   const done = questions.filter((_, i) => mastered.has(i)).length;
-  const navigate = useNavigate();
-  const share = () => {
-    const qs = questions.map((q) => `• ${q.text}`).join("\n");
-    const content = [d.role && `Role: ${d.role}`, d.rounds && `Process: ${d.rounds}`, d.topics && `Topics: ${d.topics}`, qs && `Questions asked:\n${qs}`, d.tips && `Tip: ${d.tips}`].filter(Boolean).join("\n\n");
-    sessionStorage.setItem("huntbro_feed_draft", JSON.stringify({ title: `Interview experience${d.role ? ` · ${d.role}` : ""}`, content, company: "", category: "interview" }));
-    toast.success("Draft ready — company name left out for privacy. Review before posting.");
-    navigate({ to: "/community" });
-  };
   const days = d.rehire ? Math.ceil((new Date(d.rehire).getTime() - Date.now()) / 86400000) : null;
   return (
     <article className="space-y-2 rounded-2xl border bg-card p-5">
@@ -340,7 +333,7 @@ function InterviewCard({ r, onDelete, onEdit, onToggle }: { r: Row; onDelete: ()
           <p className="text-xs text-muted-foreground">{d.date || r.created_at.slice(0, 10)} · {d.outcome}</p>
         </div>
         <div className="flex">
-          <Button size="icon" variant="ghost" onClick={share} aria-label="Share to Hunter Feed"><Share2 className="h-4 w-4" /></Button>
+          <InterviewShare company={r.company ?? ""} role={d.role} rounds={d.rounds} questions={questions.map((q) => q.text)} />
           <Button size="icon" variant="ghost" onClick={onEdit} aria-label="Edit"><Pencil className="h-4 w-4" /></Button>
           <Button size="icon" variant="ghost" onClick={onDelete} aria-label="Delete"><Trash2 className="h-4 w-4" /></Button>
         </div>

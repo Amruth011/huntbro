@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Target, Pencil, Check } from "lucide-react";
+import { Target, Pencil, Check, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
 import type { Job } from "@/lib/jobs-shared";
-import { weekProgress, getGoal, setGoal, DEFAULT_GOAL, GOAL_MAX } from "@/lib/weekly-goal";
+import { weekProgress, weekStreak, bestApplyWeekday, responseRateBySource, getGoal, setGoal, DEFAULT_GOAL, GOAL_MAX } from "@/lib/weekly-goal";
 import { cn } from "@/lib/utils";
 
 function Ring({ pct, done }: { pct: number; done: boolean }) {
@@ -35,6 +35,9 @@ export function WeeklyGoalCard({ jobs }: { jobs: Job[] }) {
   useEffect(() => { setGoalState(getGoal(user?.id)); }, [user?.id]);
 
   const progress = useMemo(() => weekProgress(jobs, goal, new Date()), [jobs, goal]);
+  const streak = weekStreak(jobs, goal, new Date());
+  const busiestDay = bestApplyWeekday(jobs, new Date());
+  const sources = responseRateBySource(jobs);
 
   const commit = () => {
     const n = Number(draft);
@@ -84,6 +87,12 @@ export function WeeklyGoalCard({ jobs }: { jobs: Job[] }) {
           <p className={cn("mt-1 text-sm text-muted-foreground", progress.done && "text-foreground")}>{nudge}</p>
         </div>
       </div>
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-3 text-sm">
+        <span className="flex items-center gap-1.5 font-medium"><Flame className="h-4 w-4 text-primary" />{streak} week{streak === 1 ? "" : "s"} at target</span>
+        {busiestDay !== null && <span className="text-muted-foreground">Most applications: {(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"])[busiestDay]} · past weeks</span>}
+        <span className="text-xs text-muted-foreground">Mon–Sun UTC · streak recalculated at current target</span>
+      </div>
+      {!!sources.length && <details className="mt-3 text-sm"><summary className="cursor-pointer font-medium">Recorded responses by source</summary><ul className="mt-2 space-y-2">{sources.map((source) => <li key={source.source} className="flex flex-wrap justify-between gap-2"><span className="break-words">{source.source}</span><span className="tabular-nums text-muted-foreground">{source.responses}/{source.sent} · {source.rate}%</span></li>)}</ul><p className="mt-2 text-xs text-muted-foreground">Based on recorded application stages, not verified replies. Your busiest day is not evidence of a better chance of success.</p></details>}
     </section>
   );
 }

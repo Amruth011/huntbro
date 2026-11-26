@@ -1,10 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { OpportunityDashboard, type Opportunity } from "@/components/OpportunityDashboard";
 import { Button } from "@/components/ui/button";
-import { PipelineFunnel } from "@/components/PipelineFunnel";
 import { AtsMatcher } from "@/components/AtsMatcher";
 import { OfferComparator } from "@/components/OfferComparator";
-import type { Job } from "@/lib/jobs-shared";
+import { SAMPLE_JD, SAMPLE_RESUME } from "@/lib/demo-samples";
 
 export const Route = createFileRoute("/public")({
   head: () => ({
@@ -25,7 +24,7 @@ export const Route = createFileRoute("/public")({
   ),
 });
 
-const now = Date.now();
+const now = Date.UTC(2026, 10, 26);
 const day = 24 * 60 * 60 * 1000;
 
 const DEMO: Opportunity[] = [
@@ -37,7 +36,7 @@ const DEMO: Opportunity[] = [
   { id: "6", role: "Product Designer", company: "Pied Piper", url: "https://example.com/pp", source: "LinkedIn", status: "Rejected — R1", category: "Full-time", created_at: new Date(now - 20 * day).toISOString() },
   { id: "7", role: "DevOps Trainee", company: "Massive Dynamic", url: "https://example.com/md", source: "Campus / College", status: "Applied", category: "Training", created_at: new Date(now - 25 * day).toISOString() },
   { id: "8", role: "Mobile Engineer", company: "Stark Industries", url: "https://example.com/stark", source: "Naukri", status: "Screening", category: "Full-time", created_at: new Date(now - 30 * day).toISOString() },
-];
+].map((job, index) => ({ ...job, location: ["Bengaluru, India", "Hyderabad, India", "Pune, India", "Remote", "Remote", "Mumbai, India", "Chennai, India", "New Delhi, India"][index] ?? "Remote", work_mode: index % 3 === 0 ? "Hybrid" : index % 3 === 1 ? "Remote" : "Onsite", resume_name: "Sample · Engineering resume", resume_id: "sample-resume", applied_date: job.created_at.slice(0, 10) }));
 
 function PublicDemo() {
   return (
@@ -50,18 +49,17 @@ function PublicDemo() {
           </Button>
         </div>
         <p className="text-sm text-muted-foreground">
-          Explore HuntBro with sample applications — nothing here is saved.
+          Explore HuntBro with fictional sample applications — nothing here is saved.
           Your real applications stay private behind sign-in.
         </p>
       </header>
 
-      <PipelineFunnel jobs={DEMO as unknown as Job[]} />
       <OpportunityDashboard opportunities={DEMO} readOnly />
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y py-4">
         <p className="text-sm">Got two offers? Compare pay, perks and commute side by side.</p>
-        <OfferComparator jobs={DEMO as unknown as Job[]} />
+        <OfferComparator jobs={[]} demo />
       </div>
-      <AtsMatcher resumes={[{ id: "demo", name: "Sample resume", content_text: "Software engineer with 3 years of React, TypeScript and Node.js. Built REST APIs, CI/CD pipelines and AWS Lambda services. Strong in system design and SQL." }]} />
+      <AtsMatcher resumes={[{ id: "demo", name: "Sample resume", content_text: SAMPLE_RESUME }]} sample={{ jobDescription: SAMPLE_JD, resume: SAMPLE_RESUME }} />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
         <p className="text-sm">Like it? Track your own job hunt free — no paywall, export anytime.</p>

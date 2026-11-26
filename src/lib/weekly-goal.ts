@@ -1,5 +1,4 @@
 import type { Job } from "./jobs-shared.ts";
-import { isNoResponse } from "./jobs-shared.ts";
 
 /** Monday 00:00 UTC of the week containing `d`. */
 export function startOfWeekUTC(d: Date): Date {
@@ -47,7 +46,7 @@ export function jobsAppliedThisWeek(jobs: Job[], ref: Date): Job[] {
   return jobs.filter((j) => {
     if (!j.applied_date) return false;
     const d = new Date(j.applied_date);
-    return !Number.isNaN(d.getTime()) && d >= weekStart && d < nextWeek;
+    return !Number.isNaN(d.getTime()) && d >= weekStart && d < nextWeek && d <= ref;
   });
 }
 
@@ -72,23 +71,17 @@ export function weekProgress(jobs: Job[], goal: number, ref: Date): WeekProgress
   };
 }
 
-/** Consecutive weeks (including the one containing `ref`, going backwards)
- *  where the weekly goal was met. Current week counts only if already done. */
+/** Consecutive goal-met weeks. An unfinished current week preserves the
+ * previous streak; a missed completed week breaks it. */
 export function weekStreak(jobs: Job[], goal: number, ref: Date): number {
   const g = normalizeGoal(goal);
   let streak = 0;
   let cursor = startOfWeekUTC(ref);
-  for (let i = 0; i < 12; i++) {
-    const weekJobs = jobs.filter((j) => {
-      if (!j.applied_date) return false;
-      const d = new Date(j.applied_date);
-      return !Number.isNaN(d.getTime()) && d >= cursor && d < new Date(cursor.getTime() + WEEK_MS);
-    });
-    if (weekJobs.length >= g) {
-      streak++;
-    } else if (i > 0 || weekJobs.length < g) {
-      break;
-    }
+  if (jobsAppliedThisWeek(jobs, ref).length < g) cursor = new Date(cursor.getTime() - WEEK_MS);
+  for (let i = 0; i <= jobs.length; i++) {
+    const end = new Date(Math.min(ref.getTime(), cursor.getTime() + WEEK_MS - 1));
+    if (jobsAppliedThisWeek(jobs, end).length < g) break;
+    streak++;
     cursor = new Date(cursor.getTime() - WEEK_MS);
   }
   return streak;
@@ -112,14 +105,16 @@ export function bestApplyWeekday(jobs: Job[], ref: Date): number | null {
   return counts[best] === 0 ? null : best;
 }
 
-/** Response rate per source (anything not Applied/Ghosted counts as a response). */
+/** Recorded responses only. Withdrawals, unknown states and undated saves
+ * are not evidence of a recruiter response. */
 export function responseRateBySource(jobs: Job[]): { source: string; sent: number; responses: number; rate: number }[] {
   const map = new Map<string, { sent: number; responses: number }>();
   for (const j of jobs) {
+    if (!j.applied_date || Number.isNaN(new Date(j.applied_date).getTime())) continue;
     const src = (j.source ?? "").trim() || "Other";
     const e = map.get(src) ?? { sent: 0, responses: 0 };
     e.sent++;
-    if (!isNoResponse(j.status)) e.responses++;
+    if (["Screening", "Interview", "Interview R1", "Interview R2", "Final Round", "Offer", "Joined", "Offer Declined", "Fired / Laid Off"].includes(j.status) || j.status.startsWith("Rejected")) e.responses++;
     map.set(src, e);
   }
   return Array.from(map, ([source, e]) => ({

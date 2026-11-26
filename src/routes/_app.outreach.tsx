@@ -1,6 +1,8 @@
 import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { ErrorState } from "@/components/ErrorState";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { JobOutreach } from "@/components/JobOutreach";
+import type { Job } from "@/lib/jobs-shared";
 import { CardListSkeleton } from "@/components/Skeletons";
 import { OutreachTabs } from "@/components/OutreachTabs";
 import { BUILT_IN_TEMPLATES, CHANNELS, PURPOSES } from "@/lib/built-in-templates";
@@ -51,6 +53,7 @@ import { undoableDelete } from "@/lib/undo";
 import { EmptyState } from "@/components/EmptyState";
 
 export const Route = createFileRoute("/_app/outreach")({
+  validateSearch: (search: Record<string, unknown>): { job?: string } => typeof search["job"] === "string" && search["job"].trim() ? { job: search["job"] } : {},
   errorComponent: ({ error }) => <RouteError error={error} title="Outreach failed to load" />,
   notFoundComponent: () => <RouteNotFound />,
   head: () => ({
@@ -183,6 +186,19 @@ function fill(text: string, vars: Record<string, string>) {
 
 function OutreachPage() {
   const { user } = useAuth();
+  const { job: sourceJobId } = Route.useSearch();
+  const navigate = useNavigate();
+  const closeJobDraft = () => { void navigate({ to: "/outreach", search: {}, replace: true }); };
+  const sourceJob = useQuery({
+    queryKey: ["outreach-job", user?.id, sourceJobId],
+    enabled: !!user && !!sourceJobId,
+    queryFn: async () => {
+      if (!user || !sourceJobId) throw new Error("No application selected");
+      const { data, error } = await supabase.from("jobs").select("*").eq("id", sourceJobId).eq("user_id", user.id).single();
+      if (error) throw error;
+      return data as Job;
+    },
+  });
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -531,6 +547,9 @@ function OutreachPage() {
   return (
     <div className="space-y-6 pb-20 md:pb-0">
       <OutreachTabs />
+      {sourceJobId && sourceJob.isPending && <p role="status" className="text-sm text-muted-foreground">Loading application for outreach…</p>}
+      {sourceJobId && sourceJob.isError && <div role="alert" className="flex flex-wrap items-center gap-3 border p-4"><p>Couldn't load this application.</p><Button variant="outline" onClick={() => { void sourceJob.refetch(); }}>Try again</Button><Button variant="ghost" onClick={closeJobDraft}>Dismiss</Button></div>}
+      {sourceJobId && sourceJob.data && <JobOutreach key={sourceJobId} job={sourceJob.data} onClose={closeJobDraft} />}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight md:text-3xl">

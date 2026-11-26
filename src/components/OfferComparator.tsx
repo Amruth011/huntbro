@@ -13,6 +13,7 @@ import { NegotiationScripts } from "@/components/NegotiationScripts";
 import { WORK_MODES, type Job } from "@/lib/jobs-shared";
 import { highestRecurring, MAX_OFFERS, MIN_OFFERS, newOffer, offerTotals, type OfferDraft } from "@/lib/offer-comparison";
 import { offerFromJob } from "@/lib/job-workflow";
+import { sampleOffers } from "@/lib/demo-samples";
 
 function money(value: number, currency: string) {
   try {
@@ -22,7 +23,7 @@ function money(value: number, currency: string) {
   }
 }
 
-export function OfferComparator({ jobs, initialJobId, controlledOpen, onOpenChange }: { jobs: Job[]; initialJobId?: string; controlledOpen?: boolean; onOpenChange?: (open: boolean) => void }) {
+export function OfferComparator({ jobs, initialJobId, controlledOpen, onOpenChange, demo = false }: { jobs: Job[]; initialJobId?: string; controlledOpen?: boolean; onOpenChange?: (open: boolean) => void; demo?: boolean }) {
   const initialJob = jobs.find((job) => job.id === initialJobId);
   const freshOffers = () => [initialJob ? offerFromJob("1", initialJob) : newOffer("1"), newOffer("2")];
   const draftKey = initialJob ? `${DRAFT_KEY}:${initialJob.user_id}:${initialJob.id}` : DRAFT_KEY;
@@ -32,15 +33,16 @@ export function OfferComparator({ jobs, initialJobId, controlledOpen, onOpenChan
   const setOpen = (value: boolean) => { setLocalOpen(value); onOpenChange?.(value); };
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
+    if (demo) return;
     try {
       const saved = JSON.parse(localStorage.getItem(draftKey) || "null");
       if (Array.isArray(saved) && saved.length >= MIN_OFFERS && saved.length <= MAX_OFFERS) setOffers(saved);
     } catch { /* ignore */ }
     setLoaded(true);
-  }, [draftKey]);
+  }, [draftKey, demo]);
   useEffect(() => {
-    if (loaded) { try { localStorage.setItem(draftKey, JSON.stringify(offers)); } catch { /* Storage may be unavailable. */ } }
-  }, [offers, loaded, draftKey]);
+    if (loaded && !demo) { try { localStorage.setItem(draftKey, JSON.stringify(offers)); } catch { /* Storage may be unavailable. */ } }
+  }, [offers, loaded, draftKey, demo]);
   const winners = highestRecurring(offers);
   const mixedCurrencies = new Set(offers.map((offer) => offer.currency)).size > 1;
   const sortedJobs = [...jobs].sort((a, b) => Number(b.status === "Offer") - Number(a.status === "Offer"));
@@ -69,8 +71,9 @@ export function OfferComparator({ jobs, initialJobId, controlledOpen, onOpenChan
           <DialogDescription>Annual cash before tax. Variable bonuses are not guaranteed; equity and employer contributions are excluded.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-          <p className="text-xs text-muted-foreground">Draft auto-saved on this device · not saved to your account</p>
-          <div className="flex gap-2">
+          <p className="text-xs text-muted-foreground">{demo ? "Sample playground · changes are not saved" : "Draft auto-saved on this device · not saved to your account"}</p>
+          <div className="flex flex-wrap gap-2">
+          {demo && <Button variant="outline" size="sm" onClick={() => setOffers(sampleOffers())}>Load sample offers</Button>}
           <Button variant="ghost" size="sm" onClick={() => setOffers(freshOffers())}>Reset</Button>
           <Button variant="outline" size="sm" disabled={offers.length >= MAX_OFFERS} onClick={() => setOffers((current) => [...current, newOffer(crypto.randomUUID())])}>
             <Plus className="mr-1 h-4 w-4" />Add offer

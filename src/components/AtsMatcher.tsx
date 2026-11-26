@@ -4,8 +4,10 @@ import { Label } from "@/components/ui/label";
 import { atsMatch } from "@/lib/ats-match";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { linkedResumeText, type WorkflowResume } from "@/lib/job-workflow";
+import { Button } from "@/components/ui/button";
+import { FlaskConical } from "lucide-react";
 
-export function AtsMatcher({ resumes = [], initialJobDescription = "", initialResumeId = null, embedded = false }: { resumes?: WorkflowResume[]; initialJobDescription?: string; initialResumeId?: string | null; embedded?: boolean }) {
+export function AtsMatcher({ resumes = [], initialJobDescription = "", initialResumeId = null, embedded = false, sample }: { resumes?: WorkflowResume[]; initialJobDescription?: string; initialResumeId?: string | null; embedded?: boolean; sample?: { jobDescription: string; resume: string } }) {
   const withText = resumes.filter((d) => d.content_text?.trim());
   const [jd, setJd] = useState(initialJobDescription);
   const [resume, setResume] = useState(() => linkedResumeText({ resume_id: initialResumeId }, resumes));
@@ -17,6 +19,7 @@ export function AtsMatcher({ resumes = [], initialJobDescription = "", initialRe
       <div>
         <h2 className="text-lg font-semibold">Resume keyword match</h2>
         <p className="text-sm text-muted-foreground">Keyword overlap, not an ATS pass probability. This comparison runs on your device.</p>
+        {sample && <Button variant="outline" size="sm" className="mt-3" onClick={() => { setJd(sample.jobDescription); setResume(sample.resume); setSelectedResume("manual"); }}><FlaskConical className="mr-2 h-4 w-4" />Load sample JD &amp; resume</Button>}
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5"><Label htmlFor="ats-jd">Job description</Label>

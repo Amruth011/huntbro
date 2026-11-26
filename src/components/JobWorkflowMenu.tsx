@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { FileSearch, GraduationCap, Handshake, MoreHorizontal } from "lucide-react";
+import { FileSearch, GraduationCap, Handshake, MoreHorizontal, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { Job } from "@/lib/jobs-shared";
@@ -17,6 +17,7 @@ export function JobWorkflowMenu({ job }: { job: Pick<Job, "id" | "company" | "ro
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild><Link to="/jobs/$id" params={{ id: job.id }} search={{ tool: "ats" }}><FileSearch className="mr-2 h-4 w-4" />Match resume</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/interview-prep" search={{ job: job.id }}><GraduationCap className="mr-2 h-4 w-4" />Prepare for interview</Link></DropdownMenuItem>
+          <DropdownMenuItem asChild><Link to="/outreach" search={{ job: job.id }}><Send className="mr-2 h-4 w-4" />Reach out / Follow-up</Link></DropdownMenuItem>
           {canNegotiateOffer(job) && <DropdownMenuItem asChild><Link to="/jobs/$id" params={{ id: job.id }} search={{ tool: "offer" }}><Handshake className="mr-2 h-4 w-4" />Review &amp; negotiate offer</Link></DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
