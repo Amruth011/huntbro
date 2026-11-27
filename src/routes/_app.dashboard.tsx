@@ -1,11 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { celebrateOffer, shouldCelebrate } from "@/lib/celebrate";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { toast } from "sonner";
-import { Sparkles, Loader2, Quote } from "lucide-react";
+import { Sparkles, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { JOB_TYPES, SOURCES, STATUSES, type Job } from "@/lib/jobs-shared";
@@ -23,12 +23,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { TodayStrip } from "@/components/TodayStrip";
 import { OnboardingChecklist } from "@/components/OnboardingChecklist";
 import { InsightsPanel } from "@/components/InsightsPanel";
-import { FollowUpRadar } from "@/components/FollowUpRadar";
-import { DailyRoutine } from "@/components/DailyRoutine";
-import { markRoutine } from "@/lib/daily-routine";
+import { ActionCenter } from "@/components/ActionCenter";
 
 import { OfferComparator } from "@/components/OfferComparator";
 import { undoableDelete } from "@/lib/undo";
@@ -74,42 +71,6 @@ const opportunitySchema = z.object({
   source: z.string().optional(),
   status: z.string().min(1),
 });
-
-const QUOTES = [
-  { text: "Every application is a step closer to the offer you deserve.", author: "Huntbro" },
-  { text: "Rejection is just data. Keep iterating, keep showing up.", author: "Huntbro" },
-  { text: "The best time to follow up was yesterday. The next best time is today.", author: "Huntbro" },
-  { text: "One right conversation can change your whole trajectory.", author: "Huntbro" },
-  { text: "Your next role is already out there. Let's go find it.", author: "Huntbro" },
-];
-
-function HeroQuote() {
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setIndex((i) => (i + 1) % QUOTES.length), 8000);
-    return () => clearInterval(id);
-  }, []);
-  return (
-    <section className="glass-strong rounded-xl border p-5 sm:p-6">
-      <div className="flex items-start gap-3">
-        <Quote className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
-        <div>
-          <p className="text-base font-medium leading-relaxed sm:text-lg">{QUOTES[index].text}</p>
-          <p className="mt-2 text-xs text-muted-foreground">— {QUOTES[index].author}</p>
-        </div>
-      </div>
-      <div className="mt-4 flex gap-1.5">
-        {QUOTES.map((_, i) => (
-          <span
-            key={i}
-            className={`h-1.5 rounded-full transition-all duration-300 ${i === index ? "w-6 bg-foreground" : "w-1.5 bg-muted-foreground/30"}`}
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
 
 function jobToOpportunity(j: Job): Opportunity {
   return {
@@ -442,21 +403,8 @@ function DashboardRoute() {
         </div>
       </header>
 
-      <WeeklyGoalCard jobs={jobs} />
-
       <OnboardingChecklist />
-      {/* Hunt Agent needs an online database; hidden in free on-device mode */}
-      <TodayStrip />
-
-      <DailyRoutine />
-      <MarkFollowup />
-      <FollowUpRadar jobs={jobs} />
-
-      <PipelineFunnel jobs={jobs} />
-      <InsightsPanel jobs={jobs} limit={2} />
-
-
-
+      <ActionCenter jobs={jobs} loading={isLoading} />
 
       <section className="rounded-lg border bg-card p-4">
         <div className="flex items-center gap-2 text-sm font-medium">
@@ -550,8 +498,11 @@ function DashboardRoute() {
         })()}
       </Tabs>
 
-
-
+      <div className="grid gap-4 lg:grid-cols-3">
+        <WeeklyGoalCard jobs={jobs} />
+        <PipelineFunnel jobs={jobs} />
+        <InsightsPanel jobs={jobs} limit={2} />
+      </div>
 
       {/* Quick-add review dialog */}
       <Dialog open={quickOpen} onOpenChange={setQuickOpen}>
@@ -743,7 +694,4 @@ function DashboardRoute() {
   );
 }
 
-function MarkFollowup() {
-  useEffect(() => { markRoutine("followup"); }, []);
-  return null;
-}
+

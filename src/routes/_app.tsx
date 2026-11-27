@@ -45,7 +45,11 @@ type NavItem = {
   label: string;
   icon: typeof LayoutDashboard;
   countKey: CountKey | null;
+  /** Extra paths that belong to this entry (sub-views of one hub). */
+  also?: string[];
 };
+
+const isItemActive = (item: NavItem, path: string) => path === item.to || !!item.also?.includes(path);
 
 const navGroups: { label: string; items: NavItem[] }[] = [
   { label: "Hunter Feed", items: [
@@ -63,7 +67,7 @@ const navGroups: { label: string; items: NavItem[] }[] = [
       { to: "/resumes", label: "Resumes", icon: FileText, countKey: "resumes" },
   ] },
   { label: "Outreach", items: [
-      { to: "/outreach", label: "Outreach", icon: Building2, countKey: "outreach" },
+      { to: "/outreach", label: "Outreach", icon: Building2, countKey: "outreach", also: ["/cold", "/templates"] },
       { to: "/extension", label: "Extension", icon: Chrome, countKey: null },
   ] },
 ];
@@ -153,7 +157,7 @@ function NavList({
             {group.label}
           </div>
           {group.items.map((item) => {
-            const active = currentPath === item.to;
+            const active = isItemActive(item, currentPath);
             const n = item.countKey ? counts?.[item.countKey] ?? 0 : 0;
             return (
               <Link
@@ -354,7 +358,7 @@ function AppLayout() {
       <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-border/60 glass-strong pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="grid grid-cols-5">
           {mobilePrimary.map((item) => {
-            const active = location.pathname === item.to;
+            const active = isItemActive(item, location.pathname);
             const n = item.countKey ? counts?.[item.countKey] ?? 0 : 0;
             return (
               <Link

@@ -50,9 +50,9 @@ const NAV_ACTIONS = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, keywords: "home overview" },
   { to: "/jobs/new", label: "Add job", icon: PlusCircle, keywords: "new create application" },
   { to: "/saved", label: "Saved jobs", icon: Bookmark, keywords: "bookmarks later" },
-  { to: "/outreach", label: "Outreach targets", icon: Building2, keywords: "companies contacts" },
-  { to: "/cold", label: "Cold mail", icon: Send, keywords: "email dm" },
-  { to: "/templates", label: "Templates", icon: MessageSquareText, keywords: "messages snippets" },
+  { to: "/outreach", label: "Outreach · Contacts", icon: Building2, keywords: "companies contacts targets people" },
+  { to: "/cold", label: "Outreach · Sent mail", icon: Send, keywords: "cold email dm log messages" },
+  { to: "/templates", label: "Outreach · Templates", icon: MessageSquareText, keywords: "messages snippets" },
   { to: "/analytics", label: "Analytics", icon: BarChart3, keywords: "stats charts funnel" },
   { to: "/resumes", label: "Resumes", icon: FileText, keywords: "cv files" },
 ] as const;

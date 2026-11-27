@@ -14,3 +14,6 @@
 - Interview sharing uses an explicit selection and privacy-review dialog before the existing anonymous composer handoff; exclude private notes and links, and never claim contact redaction guarantees anonymity.
 - Public playground samples are browser-safe literals and never read or overwrite account data or offer draft storage, keeping visitor experiments separate from real work.
 - Enhance the existing weekly goal rather than duplicating it; label UTC boundaries and recorded-stage insights, and preserve a streak during an unfinished current week.
+- The dashboard has one Action Center (follow-ups, interviews, open offers, daily routine) above the job list; routine steps are marked only by real actions, and stats cards sit below the pipeline so applications stay near the top.
+- Outreach is one hub across /outreach, /cold and /templates with a shared tab header and a sidebar entry active on all three, keeping existing URLs working.
+- Resume text is read from PDF/TXT files in the browser with on-demand pdf.js and saved to `content_text`, so keyword matching needs no paste and no server work.

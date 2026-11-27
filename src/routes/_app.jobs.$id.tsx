@@ -67,10 +67,10 @@ function EditJob() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("resumes")
-        .select("id,name,kind,file_name,content_text")
+        .select("id,name,kind,file_name,file_path,content_text")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as { id: string; name: string; kind: string; file_name: string | null; content_text: string | null }[];
+      return data as { id: string; name: string; kind: string; file_name: string | null; file_path: string | null; content_text: string | null }[];
     },
     enabled: !!user,
   });

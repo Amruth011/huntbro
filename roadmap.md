@@ -1,3 +1,10 @@
+# Cohesion pass
+- [x] Merge Today, Daily Routine and Follow-up Radar into one dashboard Action Center; move stats below the job list.
+- [x] Make Outreach one hub (shared tabs with counts, sidebar and quick-search grouping).
+- [x] Read PDF/TXT resume text on upload and when picked in keyword matching.
+- [x] Remove unused Hunt Agent code, template example and rotating quote.
+- [x] Verify dashboard, outreach and resume flows in the browser (test account, desktop + phone).
+
 # Offer comparison
 
 # Four practical upgrades

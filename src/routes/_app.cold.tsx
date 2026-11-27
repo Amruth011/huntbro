@@ -285,7 +285,7 @@ function ColdPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight md:text-3xl">
-            <Send className="h-6 w-6 text-primary" /> Cold Outreach
+            <Send className="h-6 w-6 text-primary" /> Sent mail
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Log every cold email, LinkedIn DM, and hiring message you send.

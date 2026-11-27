@@ -15,6 +15,7 @@ import { Trash2, FileText, Upload, Link as LinkIcon, ClipboardPaste, Download, E
 import { undoableDelete } from "@/lib/undo";
 import { EmptyState } from "@/components/EmptyState";
 import { AtsMatcher } from "@/components/AtsMatcher";
+import { canReadText, extractResumeText } from "@/lib/pdf-text";
 
 export const Route = createFileRoute("/_app/resumes")({
   errorComponent: ({ error }) => <RouteError error={error} title="Resumes failed to load" />,
@@ -86,6 +87,11 @@ function Resumes() {
         if (upErr) throw upErr;
         file_path = path;
         file_name = file.name;
+        // Read PDF/text resumes on this device so keyword matching works without copy-pasting.
+        if (canReadText(file.name, file.type)) {
+          try { content_text = await extractResumeText(file, file.name); }
+          catch { toast.message("File saved. Its text couldn't be read — paste it in the keyword match box when needed."); }
+        }
       } else if (tab === "paste") {
         if (!content.trim()) throw new Error("Paste some content");
         content_text = content;
@@ -200,7 +206,7 @@ function Resumes() {
               accept=".pdf,.doc,.docx,.txt,.md,.rtf"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
-            <p className="mt-1 text-xs text-muted-foreground">PDF, DOC, DOCX, TXT, MD, RTF — up to ~20MB.</p>
+            <p className="mt-1 text-xs text-muted-foreground">PDF, DOC, DOCX, TXT, MD, RTF — up to ~20MB. Text in PDF and TXT files is read on your device for keyword matching.</p>
           </TabsContent>
 
           <TabsContent value="paste" className="pt-3">

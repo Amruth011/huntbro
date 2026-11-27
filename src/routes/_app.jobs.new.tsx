@@ -8,7 +8,7 @@ import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { JobForm, emptyJob, type JobFormData } from "@/components/JobForm";
 import { extractJobFromInput } from "@/lib/extract-job.functions";
-import { normalizeRoleKey, normalizeCompanyKey } from "@/lib/agents/hunt-shared";
+import { normalizeRoleKey, normalizeCompanyKey } from "@/lib/job-keys";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";

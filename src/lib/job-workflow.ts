@@ -1,7 +1,7 @@
 import type { Job } from "@/lib/jobs-shared";
 import { newOffer, type OfferDraft } from "@/lib/offer-comparison";
 
-export type WorkflowResume = { id: string; name: string; content_text: string | null };
+export type WorkflowResume = { id: string; name: string; content_text: string | null; file_path?: string | null; file_name?: string | null };
 
 export function canNegotiateOffer(job: Pick<Job, "status">): boolean {
   return job.status === "Offer";

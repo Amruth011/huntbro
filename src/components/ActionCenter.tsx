@@ -1,0 +1,187 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { Bell, CalendarClock, Check, ChevronDown, Clock, Copy, Trophy } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/lib/local-db";
+import { useAuth } from "@/lib/auth";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import type { Job } from "@/lib/jobs-shared";
+import { buildActionSummary } from "@/lib/action-center";
+import { followUpMessage } from "@/lib/follow-up";
+import { ROUTINE_TASKS, EVENT, loadRoutine, saveRoutine, toggleTask, markRoutine, type RoutineTask } from "@/lib/daily-routine";
+
+const SNOOZE_KEY = "huntbro-followup-snooze";
+type Panel = "followups" | "interviews" | "offers";
+
+/** Single "what needs me today?" card: follow-ups, interviews, offers and the 3-step routine. */
+export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?: boolean }) {
+  const { user } = useAuth();
+  const [snoozed, setSnoozed] = useState<Record<string, number>>({});
+  const [routine, setRoutine] = useState<RoutineTask[]>([]);
+  const [open, setOpen] = useState<Panel | null>(null);
+
+  useEffect(() => {
+    try { setSnoozed(JSON.parse(localStorage.getItem(SNOOZE_KEY) || "{}")); } catch { /* ignore */ }
+    const sync = () => setRoutine(loadRoutine());
+    sync();
+    window.addEventListener(EVENT, sync);
+    return () => window.removeEventListener(EVENT, sync);
+  }, []);
+
+  const { data: savedDue = [] } = useQuery({
+    queryKey: ["action-center-saved", user?.id],
+    enabled: !!user,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const nowIso = new Date().toISOString();
+      const { data, error } = await supabase
+        .from("saved_jobs")
+        .select("id,title,company")
+        .or(`reminder_at.lte.${nowIso},deadline_at.lte.${nowIso}`)
+        .eq("status", "Saved")
+        .limit(20);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const s = useMemo(() => buildActionSummary(jobs, new Date(), snoozed), [jobs, snoozed]);
+  const followCount = s.followUps.length + savedDue.length;
+  const total = followCount + s.interviews.length + s.offers.length;
+
+  function snooze(id: string) {
+    const next = { ...snoozed, [id]: Date.now() + 7 * 86_400_000 };
+    setSnoozed(next);
+    localStorage.setItem(SNOOZE_KEY, JSON.stringify(next));
+    markRoutine("followup");
+    toast.success("Marked as followed up — we'll check again in 7 days");
+  }
+  async function copy(j: (typeof s.followUps)[number]) {
+    try {
+      await navigator.clipboard.writeText(followUpMessage(j.role, j.company, j.days));
+      markRoutine("followup");
+      toast.success("Follow-up message copied — paste it in your email");
+    } catch {
+      toast.error("Couldn't copy — your browser blocked clipboard access");
+    }
+  }
+
+  const tiles: { key: Panel; label: string; n: number; icon: typeof Bell; tone: string }[] = [
+    { key: "followups", label: "Follow-ups", n: followCount, icon: CalendarClock, tone: "text-amber-600 bg-amber-500/10" },
+    { key: "interviews", label: "Interviews", n: s.interviews.length, icon: Bell, tone: "text-sky-600 bg-sky-500/10" },
+    { key: "offers", label: "Offers to decide", n: s.offers.length, icon: Trophy, tone: "text-emerald-600 bg-emerald-500/10" },
+  ];
+  const doneCount = routine.length;
+
+  return (
+    <section aria-labelledby="action-center-title" className="rounded-xl border bg-card p-3 sm:p-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2">
+        <h2 id="action-center-title" className="truncate text-sm font-semibold">Today</h2>
+        <p className="text-xs text-muted-foreground">
+          {loading ? "Checking your applications…" : total === 0 ? "All caught up" : `${total} item${total === 1 ? "" : "s"} need you`}
+        </p>
+      </div>
+
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        {tiles.map((t) => {
+          const Icon = t.icon;
+          const expanded = open === t.key;
+          return (
+            <button
+              key={t.key}
+              type="button"
+              aria-expanded={expanded}
+              aria-controls="action-center-panel"
+              disabled={t.n === 0}
+              onClick={() => setOpen(expanded ? null : t.key)}
+              className={cn(
+                "flex min-w-0 items-center gap-2 rounded-lg border bg-background px-2 py-2 text-left transition-colors sm:px-3",
+                t.n > 0 ? "hover:border-primary/50 hover:bg-primary/5" : "cursor-default opacity-60",
+                expanded && "border-primary/60 bg-primary/5",
+              )}
+            >
+              <span className={cn("hidden h-8 w-8 shrink-0 items-center justify-center rounded-md sm:inline-flex", t.tone)}>
+                <Icon className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-semibold leading-tight tabular-nums">{t.n}</span>
+                <span className="block truncate text-xs text-muted-foreground">{t.label}</span>
+              </span>
+              {t.n > 0 && <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-180")} />}
+            </button>
+          );
+        })}
+      </div>
+
+      {open && (
+        <div id="action-center-panel" className="mt-2 rounded-lg border bg-background p-2">
+          {open === "followups" && (
+            <ul className="divide-y">
+              {s.followUps.slice(0, 5).map((j) => (
+                <li key={j.id} className="grid grid-cols-1 gap-2 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  <Link to="/jobs/$id" params={{ id: j.id }} className="min-w-0 hover:underline">
+                    <span className="block truncate text-sm font-medium">{j.role} · {j.company}</span>
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3 w-3" />No reply for {j.days} days</span>
+                  </Link>
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => void copy(j)}><Copy className="mr-1 h-3.5 w-3.5" />Copy follow-up</Button>
+                    <Button size="sm" variant="ghost" onClick={() => snooze(j.id)}>Followed up</Button>
+                  </div>
+                </li>
+              ))}
+              {s.followUps.length > 5 && <li className="py-2 text-xs text-muted-foreground">+{s.followUps.length - 5} more waiting</li>}
+              {savedDue.length > 0 && (
+                <li className="py-2 text-sm">
+                  <Link to="/saved" className="font-medium text-primary hover:underline">
+                    {savedDue.length} saved job{savedDue.length === 1 ? " has a" : "s have"} reminder or deadline due →
+                  </Link>
+                </li>
+              )}
+            </ul>
+          )}
+          {(open === "interviews" || open === "offers") && (
+            <ul className="divide-y">
+              {(open === "interviews" ? s.interviews : s.offers).slice(0, 6).map((j) => (
+                <li key={j.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2">
+                  <Link to="/jobs/$id" params={{ id: j.id }} className="min-w-0 hover:underline">
+                    <span className="block truncate text-sm font-medium">{j.role} · {j.company}</span>
+                    <span className="text-xs text-muted-foreground">{j.status}</span>
+                  </Link>
+                  {open === "interviews" ? (
+                    <Button asChild size="sm" variant="outline"><Link to="/interview-prep">Prep</Link></Button>
+                  ) : (
+                    <Button asChild size="sm" variant="outline"><Link to="/jobs/$id" params={{ id: j.id }} search={{ tool: "offer" }}>Negotiate</Link></Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      <div className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Daily hunt routine">
+        <span className="mr-1 text-xs font-medium text-muted-foreground">Routine {doneCount}/3</span>
+        {ROUTINE_TASKS.map((t) => {
+          const on = routine.includes(t.key);
+          return (
+            <button
+              key={t.key}
+              type="button"
+              aria-pressed={on}
+              onClick={() => saveRoutine(toggleTask(routine, t.key))}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors",
+                on ? "border-primary/50 bg-primary/10 text-foreground" : "hover:bg-muted",
+              )}
+            >
+              <Check className={cn("h-3 w-3", on ? "text-primary" : "text-muted-foreground/50")} />
+              <span className={cn(on && "line-through")}>{t.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
