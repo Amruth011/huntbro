@@ -17,3 +17,5 @@
 - The dashboard has one Action Center (follow-ups, interviews, open offers, daily routine) above the job list; routine steps are marked only by real actions, and stats cards sit below the pipeline so applications stay near the top.
 - Outreach is one hub across /outreach, /cold and /templates with a shared tab header and a sidebar entry active on all three, keeping existing URLs working.
 - Resume text is read from PDF/TXT files in the browser with on-demand pdf.js and saved to `content_text`, so keyword matching needs no paste and no server work.
+- The dashboard shows exactly one funnel (`PipelineFunnel`, inside `OpportunityDashboard` next to the heatmap) so stats never disagree; the daily routine lives only in the Action Center, and the Hunter Feed shows community content, not private job widgets.
+- Resumes sit in the Job Tracker nav group (application asset, not interview prep); private-only pages carry a `private` nav flag that renders a lock label.

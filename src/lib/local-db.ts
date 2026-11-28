@@ -213,6 +213,11 @@ const storage = {
         for (const p of paths) await fileOp("readwrite", (s) => s.delete(k(p))).catch(() => {});
         return { data: null, error: null };
       },
+      async download(path: string) {
+        const blob = (await fileOp("readonly", (s) => s.get(k(path))).catch(() => null)) as Blob | null;
+        if (!blob) return { data: null, error: { message: "File not found on this device" } };
+        return { data: blob, error: null };
+      },
       async createSignedUrl(path: string, _s: number) {
         const blob = (await fileOp("readonly", (s) => s.get(k(path))).catch(() => null)) as Blob | null;
         if (!blob) return { data: null, error: { message: "File not found on this device" } };

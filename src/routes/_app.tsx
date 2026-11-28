@@ -16,7 +16,7 @@ import {
   MoreHorizontal,
   Search,
   Chrome,
-  HeartHandshake, MessagesSquare,
+  HeartHandshake, MessagesSquare, ScrollText, Lock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/Logo";
@@ -47,6 +47,8 @@ type NavItem = {
   countKey: CountKey | null;
   /** Extra paths that belong to this entry (sub-views of one hub). */
   also?: string[];
+  /** Shown next to entries only the owner can see. */
+  private?: boolean;
 };
 
 const isItemActive = (item: NavItem, path: string) => path === item.to || !!item.also?.includes(path);
@@ -54,17 +56,17 @@ const isItemActive = (item: NavItem, path: string) => path === item.to || !!item
 const navGroups: { label: string; items: NavItem[] }[] = [
   { label: "Hunter Feed", items: [
       { to: "/community", label: "Feed", icon: MessagesSquare, countKey: null },
-      { to: "/wins-vents", label: "Wins & Vents", icon: HeartHandshake, countKey: null },
+      { to: "/wins-vents", label: "Wins & Vents", icon: HeartHandshake, countKey: null, private: true },
   ] },
   { label: "Job Tracker", items: [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, countKey: null },
       { to: "/jobs/new", label: "Add job", icon: PlusCircle, countKey: "jobs" },
       { to: "/saved", label: "Saved", icon: Bookmark, countKey: "saved" },
+      { to: "/resumes", label: "Resumes", icon: ScrollText, countKey: "resumes" },
       { to: "/analytics", label: "Analytics", icon: BarChart3, countKey: null },
   ] },
   { label: "Interview Prep", items: [
       { to: "/interview-prep", label: "Interview Prep", icon: FileText, countKey: null },
-      { to: "/resumes", label: "Resumes", icon: FileText, countKey: "resumes" },
   ] },
   { label: "Outreach", items: [
       { to: "/outreach", label: "Outreach", icon: Building2, countKey: "outreach", also: ["/cold", "/templates"] },
@@ -179,6 +181,11 @@ function NavList({
                   )}
                 />
                 <span className="flex-1 truncate">{item.label}</span>
+                {item.private ? (
+                  <span title="Only you can see this" className={cn("inline-flex shrink-0 items-center gap-1 text-[10px] font-medium", active ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                    <Lock className="h-3 w-3" aria-hidden />Private
+                  </span>
+                ) : null}
                 {item.countKey ? <CountBadge n={n} active={active} /> : null}
               </Link>
             );

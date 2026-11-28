@@ -60,3 +60,10 @@ Do not replace the working local experience with a nonfunctional login wall or d
 # Cross-device feed bookmarks
 - [x] Sync saved feed posts through account settings with device fallback; merge tests pass.
 - [ ] Verify on two signed-in devices; blocked by unavailable external-account session.
+
+## Declutter pass
+- [x] One dashboard funnel
+- [x] Feed shows posts first (no private widgets)
+- [x] Local resume reading never crashes
+- [x] Resumes under Job Tracker; Wins & Vents marked Private
+- [x] Browser check of dashboard, feed, nav (desktop + mobile)

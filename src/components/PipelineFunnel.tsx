@@ -1,10 +1,20 @@
 import { Filter, Ghost } from "lucide-react";
-import type { Job } from "@/lib/jobs-shared";
 import { pipelineFunnel, pct } from "@/lib/pipeline-funnel";
 
-export function PipelineFunnel({ jobs }: { jobs: Job[] }) {
+/** The dashboard's single funnel: stages reached, ghost rate and the biggest drop-off. */
+export function PipelineFunnel({ jobs }: { jobs: { status: string }[] }) {
   const f = pipelineFunnel(jobs);
-  if (f.applied === 0) return null;
+  if (f.applied === 0) {
+    return (
+      <section className="glass rounded-xl border p-4 space-y-2">
+        <div className="flex items-center gap-2">
+          <Filter className="h-4 w-4 text-primary" />
+          <h2 className="text-sm font-semibold">Pipeline funnel</h2>
+        </div>
+        <p className="text-sm text-muted-foreground">Add your first application to see how many reach screening, interviews and offers.</p>
+      </section>
+    );
+  }
   const stages = [
     { label: "Applied", n: f.applied, prev: f.applied },
     { label: "Screening", n: f.screening, prev: f.applied },

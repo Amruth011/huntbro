@@ -7,11 +7,10 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { MessagesSquare, Trash2, MessageCircle, PenLine, ArrowRight, ArrowUp, Share2, SmilePlus, Send, Bookmark, X } from "lucide-react";
+import { MessagesSquare, Trash2, MessageCircle, PenLine, ArrowUp, Share2, SmilePlus, Send, Bookmark, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { DailyRoutine } from "@/components/DailyRoutine";
 import { CompanyScoreboard } from "@/components/CompanyScoreboard";
 import { mergeBookmarks, toggleBookmark } from "@/lib/feed-bookmarks";
 import { hunterBadges, encodeHunterPost, decodeHunterPost } from "@/lib/hunter-badges";
@@ -215,8 +214,6 @@ function Community() {
         </div>
       </header>
 
-      <DailyRoutine />
-      <HuntPulse />
       <CompanyScoreboard posts={feed.data?.posts ?? []} onPick={(c) => { setFilter("all"); setQ(c); }} />
 
       {!composing ? (
@@ -474,35 +471,5 @@ function Avatar({ name, small }: { name: string; small?: boolean }) {
     <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary", small ? "h-6 w-6 text-[10px]" : "h-9 w-9 text-xs")}>
       {initials}
     </span>
-  );
-}
-
-function HuntPulse() {
-  const { user } = useAuth();
-  const q = useQuery({
-    queryKey: ["hunt-pulse", user?.id],
-    enabled: !!user,
-    staleTime: 60_000,
-    queryFn: async () => {
-      const { data } = await db.from("jobs").select("status,applied_date");
-      const jobs = (data ?? []) as { status: string | null; applied_date: string | null }[];
-      const now = new Date();
-      const monday = new Date(now); monday.setUTCHours(0, 0, 0, 0);
-      monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
-      const week = jobs.filter((j) => j.applied_date && new Date(j.applied_date) >= monday).length;
-      const active = jobs.filter((j) => !/reject|ghost|withdraw|offer/i.test(j.status ?? "")).length;
-      return { total: jobs.length, week, active };
-    },
-  });
-  const d = q.data;
-  return (
-    <Link to="/dashboard" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border bg-primary/5 p-3 active:scale-[0.99]">
-      <div className="flex min-w-0 gap-4 overflow-x-auto text-sm">
-        <span className="shrink-0"><b>{d?.week ?? "–"}</b> <span className="text-muted-foreground">this week</span></span>
-        <span className="shrink-0"><b>{d?.active ?? "–"}</b> <span className="text-muted-foreground">active</span></span>
-        <span className="shrink-0"><b>{d?.total ?? "–"}</b> <span className="text-muted-foreground">tracked</span></span>
-      </div>
-      <span className="flex shrink-0 items-center text-sm font-medium text-primary">My jobs <ArrowRight className="ml-1 h-4 w-4" /></span>
-    </Link>
   );
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { JobWorkflowMenu } from "@/components/JobWorkflowMenu";
+import { PipelineFunnel } from "@/components/PipelineFunnel";
 
 import { ExternalLink, Search, Pencil, Trash2, Plus } from "lucide-react";
 import {
@@ -198,7 +199,7 @@ export function OpportunityDashboard({
 
       {/* Funnel + Heatmap */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <FunnelWidget opportunities={opportunities} />
+        <PipelineFunnel jobs={opportunities} />
         <HeatmapWidget
           opportunities={opportunities}
           pickedDate={pickedDate}
@@ -574,83 +575,13 @@ function Th({
   );
 }
 
-// ---------- Funnel widget ----------
+// ---------- Shared status sets ----------
 const POST_OFFER = ["Offer", "Joined", "Offer Declined", "Fired / Laid Off"];
-const SCREENING_REACHED = new Set([
-  "Screening", "Rejected — Screening",
-  "Interview R1", "Interview R2", "Final Round", "Interview",
-  "Rejected — R1", "Rejected — R2", "Rejected — Final",
-  ...POST_OFFER,
-]);
-const INTERVIEW_REACHED = new Set([
-  "Interview R1", "Interview R2", "Final Round", "Interview",
-  "Rejected — R1", "Rejected — R2", "Rejected — Final",
-  ...POST_OFFER,
-]);
 const APPLIED_ANY = new Set([
   "Applied", "Screening", "Interview R1", "Interview R2", "Final Round",
   "Interview", ...POST_OFFER, "Rejected — Direct", "Rejected — Screening",
   "Rejected — R1", "Rejected — R2", "Rejected — Final", "Withdrew", "Ghosted",
 ]);
-
-function FunnelWidget({ opportunities }: { opportunities: Opportunity[] }) {
-  const applied = opportunities.filter((o) => APPLIED_ANY.has(o.status)).length;
-  const screening = opportunities.filter((o) => SCREENING_REACHED.has(o.status)).length;
-  const interview = opportunities.filter((o) => INTERVIEW_REACHED.has(o.status)).length;
-  const offer = opportunities.filter((o) => o.status === "Offer").length;
-
-  const stages = [
-    { label: "Applied", value: applied, color: "var(--status-applied)" },
-    { label: "Screening", value: screening, color: "var(--status-screening)" },
-    { label: "Interview", value: interview, color: "var(--status-interview)" },
-    { label: "Offer", value: offer, color: "var(--status-offer)" },
-  ];
-  const max = Math.max(applied, 1);
-  const pct = (a: number, b: number) => (b === 0 ? 0 : Math.round((a / b) * 100));
-
-  return (
-    <Card className="p-4">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h3 className="text-sm font-medium">Application funnel</h3>
-        <span className="text-[11px] text-muted-foreground">
-          Applied → Offer: <span className="font-semibold text-foreground tabular-nums">{pct(offer, applied)}%</span>
-        </span>
-      </div>
-      <div className="space-y-2">
-        {stages.map((s, i) => {
-          const width = (s.value / max) * 100;
-          const prev = i === 0 ? null : stages[i - 1];
-          const conv = prev ? pct(s.value, prev.value) : null;
-          return (
-            <div key={s.label} className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium">{s.label}</span>
-                <span className="tabular-nums text-muted-foreground">
-                  <span className="font-semibold text-foreground">{s.value}</span>
-                  {conv !== null && <span className="ml-2">{conv}%</span>}
-                </span>
-              </div>
-              <div className="h-6 overflow-hidden rounded-md bg-muted/40">
-                <div
-                  className="flex h-full items-center justify-end px-2 text-[10px] font-medium text-primary-foreground/90"
-                  style={{
-                    width: `${Math.max(width, s.value > 0 ? 4 : 0)}%`,
-                    background: `linear-gradient(90deg, color-mix(in oklch, ${s.color} 55%, transparent), ${s.color})`,
-                  }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {applied === 0 && (
-        <p className="mt-3 text-xs text-muted-foreground">
-          Once you mark jobs as Applied, you'll see conversion rates between each stage here.
-        </p>
-      )}
-    </Card>
-  );
-}
 
 // ---------- Contribution heatmap ----------
 function HeatmapWidget({
