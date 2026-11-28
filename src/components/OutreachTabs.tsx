@@ -43,9 +43,9 @@ export function OutreachTabs() {
               activeOptions={{ exact: true }}
               className={cn(
                 "flex min-w-0 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium transition-colors sm:px-3",
-                "text-muted-foreground hover:bg-background/60 hover:text-foreground",
+                "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
-              activeProps={{ className: "bg-primary text-primary-foreground shadow-sm hover:bg-primary hover:text-primary-foreground", "aria-current": "page" }}
+              activeProps={{ className: "bg-background text-foreground shadow-sm hover:bg-muted hover:text-foreground", "aria-current": "page" }}
             >
               <Icon className="h-4 w-4 shrink-0" />
               <span className="truncate">{t.label}</span>
