@@ -30,6 +30,7 @@ import { ActionCenter } from "@/components/ActionCenter";
 import { OfferComparator } from "@/components/OfferComparator";
 import { undoableDelete } from "@/lib/undo";
 import { ExportMenu } from "@/components/ExportMenu";
+import { ImportJobsDialog } from "@/components/ImportJobsDialog";
 import { ReferralDM } from "@/components/ReferralDM";
 import { WeeklyGoalCard } from "@/components/WeeklyGoalCard";
 
@@ -398,6 +399,7 @@ function DashboardRoute() {
         <div className="flex flex-wrap gap-2">
           <OfferComparator key={user?.id ?? "signed-out"} jobs={jobs} />
           <ReferralDM jobs={jobs} />
+          <ImportJobsDialog jobs={jobs} />
           <ExportMenu />
         </div>
       </header>

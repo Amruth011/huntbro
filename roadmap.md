@@ -1,3 +1,7 @@
+# Spreadsheet import
+- [x] Import past applications from CSV/TSV with column matching, preview, duplicate skipping and Undo.
+- [ ] Pipeline hygiene: bulk-mark 30+ day silent applications as Ghosted (next, if wanted).
+
 # Cohesion pass
 - [x] Merge Today, Daily Routine and Follow-up Radar into one dashboard Action Center; move stats below the job list.
 - [x] Make Outreach one hub (shared tabs with counts, sidebar and quick-search grouping).
