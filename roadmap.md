@@ -1,6 +1,7 @@
 # Spreadsheet import
 - [x] Import past applications from CSV/TSV with column matching, preview, duplicate skipping and Undo.
-- [ ] Pipeline hygiene: bulk-mark 30+ day silent applications as Ghosted (next, if wanted).
+- [x] Pipeline hygiene: review 30+ day silent applications and mark them Ghosted in one go.
+- [x] Bulk select applications on the job list to change status or delete, with Undo.
 
 # Cohesion pass
 - [x] Merge Today, Daily Routine and Follow-up Radar into one dashboard Action Center; move stats below the job list.

@@ -13,7 +13,8 @@ export function undoableDelete(opts: {
   qc: QueryClient;
   /** Query keys holding arrays of rows with an `id`. First one is snapshotted for restore. */
   queryKeys: readonly unknown[][];
-  id: string;
+  /** One row ID, or several for a bulk delete. */
+  id: string | string[];
   /** e.g. "Saved job" -> toast reads "Saved job deleted". */
   label: string;
   description?: string;
@@ -22,10 +23,11 @@ export function undoableDelete(opts: {
 }) {
   const { qc, queryKeys, id, label, description, commit, delayMs = UNDO_MS } = opts;
 
+  const ids = new Set(Array.isArray(id) ? id : [id]);
   const snapshots = queryKeys.map((key) => [key, qc.getQueryData(key)] as const);
   for (const key of queryKeys) {
     qc.setQueryData(key, (old: unknown) =>
-      Array.isArray(old) ? (old as Row[]).filter((r) => r?.id !== id) : old,
+      Array.isArray(old) ? (old as Row[]).filter((r) => !ids.has(r?.id)) : old,
     );
   }
 

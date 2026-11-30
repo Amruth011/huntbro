@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, CalendarClock, Check, ChevronDown, Clock, Copy, Trophy } from "lucide-react";
+import { Bell, CalendarClock, Check, ChevronDown, Clock, Copy, Ghost, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import type { Job } from "@/lib/jobs-shared";
 import { buildActionSummary } from "@/lib/action-center";
+import { STALE_DAYS } from "@/lib/follow-up";
+import { findStaleApplications, snoozeStale, STALE_SNOOZE_KEY } from "@/lib/stale-triage";
+import { StaleTriageDialog } from "@/components/StaleTriageDialog";
 import { followUpMessage } from "@/lib/follow-up";
 import { ROUTINE_TASKS, EVENT, loadRoutine, saveRoutine, toggleTask, markRoutine, type RoutineTask } from "@/lib/daily-routine";
 
@@ -21,9 +24,12 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
   const [snoozed, setSnoozed] = useState<Record<string, number>>({});
   const [routine, setRoutine] = useState<RoutineTask[]>([]);
   const [open, setOpen] = useState<Panel | null>(null);
+  const [staleSnoozed, setStaleSnoozed] = useState<Record<string, number>>({});
+  const [triageOpen, setTriageOpen] = useState(false);
 
   useEffect(() => {
     try { setSnoozed(JSON.parse(localStorage.getItem(SNOOZE_KEY) || "{}")); } catch { /* ignore */ }
+    try { setStaleSnoozed(JSON.parse(localStorage.getItem(STALE_SNOOZE_KEY) || "{}")); } catch { /* ignore */ }
     const sync = () => setRoutine(loadRoutine());
     sync();
     window.addEventListener(EVENT, sync);
@@ -48,8 +54,15 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
   });
 
   const s = useMemo(() => buildActionSummary(jobs, new Date(), snoozed), [jobs, snoozed]);
+  const stale = useMemo(() => findStaleApplications(jobs, new Date(), staleSnoozed), [jobs, staleSnoozed]);
   const followCount = s.followUps.length + savedDue.length;
-  const total = followCount + s.interviews.length + s.offers.length;
+  const total = followCount + s.interviews.length + s.offers.length + (stale.length > 0 ? 1 : 0);
+
+  function keepWaiting(ids: string[]) {
+    const next = snoozeStale(staleSnoozed, ids);
+    setStaleSnoozed(next);
+    localStorage.setItem(STALE_SNOOZE_KEY, JSON.stringify(next));
+  }
 
   function snooze(id: string) {
     const next = { ...snoozed, [id]: Date.now() + 7 * 86_400_000 };
@@ -114,6 +127,22 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
           );
         })}
       </div>
+
+      {!loading && stale.length > 0 && (
+        <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-dashed bg-background px-3 py-2">
+          <p className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+            <Ghost className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden />
+            <span className="min-w-0">
+              <span className="font-medium text-foreground">
+                {stale.length} application{stale.length === 1 ? "" : "s"} silent for {STALE_DAYS}+ days.
+              </span>{" "}
+              Clear them out so your follow-ups stay focused.
+            </span>
+          </p>
+          <Button size="sm" variant="outline" onClick={() => setTriageOpen(true)}>Review</Button>
+        </div>
+      )}
+      <StaleTriageDialog open={triageOpen} onOpenChange={setTriageOpen} jobs={stale} onKeepWaiting={keepWaiting} />
 
       {open && (
         <div id="action-center-panel" className="mt-2 rounded-lg border bg-background p-2">

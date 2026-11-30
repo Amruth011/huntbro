@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 import { JobWorkflowMenu } from "@/components/JobWorkflowMenu";
 import { PipelineFunnel } from "@/components/PipelineFunnel";
 
-import { ExternalLink, Search, Pencil, Trash2, Plus } from "lucide-react";
+import { ExternalLink, Search, Pencil, Trash2, Plus, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   LineChart, Line, CartesianGrid,
@@ -44,6 +45,9 @@ type Props = {
   onStatusChange?: (id: string, status: string) => void;
   onOpenResume?: (resumeId: string) => void;
   viewSwitcher?: React.ReactNode;
+  /** Enables row checkboxes and the bulk action bar. */
+  onBulkStatusChange?: (ids: string[], status: string) => Promise<boolean> | void;
+  onBulkDelete?: (ids: string[]) => void;
 };
 
 
@@ -73,7 +77,10 @@ type SortKey = "role" | "company" | "category" | "status" | "source" | "created_
 
 export function OpportunityDashboard({
   opportunities, isLoading, error, readOnly, showCharts = false, onEdit, onDelete, onStatusChange, onOpenResume, viewSwitcher,
+  onBulkStatusChange, onBulkDelete,
 }: Props) {
+  const selectable = !readOnly && !!(onBulkStatusChange || onBulkDelete);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -122,6 +129,26 @@ export function OpportunityDashboard({
     });
     return out;
   }, [opportunities, search, statusFilter, categoryFilter, sourceFilter, workModeFilter, sortKey, sortDir]);
+
+  // Selection only ever covers rows the user can currently see.
+  useEffect(() => {
+    setSelected((prev) => {
+      if (prev.size === 0) return prev;
+      const visible = new Set(filtered.map((o) => o.id));
+      const next = new Set([...prev].filter((id) => visible.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [filtered]);
+  const selectedIds = filtered.filter((o) => selected.has(o.id)).map((o) => o.id);
+  const allSelected = filtered.length > 0 && selectedIds.length === filtered.length;
+  const toggleRow = (id: string, on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id); else next.delete(id);
+      return next;
+    });
+  const toggleAll = (on: boolean) => setSelected(on ? new Set(filtered.map((o) => o.id)) : new Set());
+  const clearSelection = () => setSelected(new Set());
 
   const now = new Date();
   const [pickedDate, setPickedDate] = useState<Date | undefined>(undefined);
@@ -187,7 +214,7 @@ export function OpportunityDashboard({
   }
 
   return (
-    <div className="space-y-6">
+    <div className={cn("space-y-6", selectable && selectedIds.length > 0 && "pb-28 md:pb-20")}>
       {/* KPI cards */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
         <Kpi label="Jobs applied" value={appliedCount} />
@@ -293,6 +320,12 @@ export function OpportunityDashboard({
 
       {/* Mobile card list (below sm) */}
       <div className="space-y-2 sm:hidden">
+        {selectable && !isLoading && filtered.length > 0 && (
+          <label className="flex items-center gap-2 px-1 text-xs font-medium text-muted-foreground">
+            <Checkbox checked={allSelected} onCheckedChange={(v) => toggleAll(v === true)} aria-label="Select all applications" className="h-5 w-5" />
+            Select all ({filtered.length})
+          </label>
+        )}
         {isLoading ? (
           <>
             {[0, 1, 2, 3].map((i) => (
@@ -322,8 +355,16 @@ export function OpportunityDashboard({
               color: `color-mix(in oklch, ${color} 85%, var(--foreground))`,
             } as React.CSSProperties;
             return (
-              <Card key={o.id} className="p-3" style={{ borderLeft: `3px solid ${color}` }}>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+              <Card key={o.id} className={cn("p-3", selected.has(o.id) && "ring-2 ring-primary/50")} style={{ borderLeft: `3px solid ${color}` }}>
+                <div className={cn("grid items-start gap-2", selectable ? "grid-cols-[auto_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]")}>
+                  {selectable && (
+                    <Checkbox
+                      checked={selected.has(o.id)}
+                      onCheckedChange={(v) => toggleRow(o.id, v === true)}
+                      aria-label={`Select ${o.role} at ${o.company}`}
+                      className="mt-0.5 h-5 w-5"
+                    />
+                  )}
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">{o.role}</p>
                     <p className="truncate text-xs text-muted-foreground">{o.company}</p>
@@ -420,6 +461,15 @@ export function OpportunityDashboard({
 
             <thead className="bg-muted/40 text-left text-xs uppercase text-muted-foreground">
               <tr>
+                {selectable && (
+                  <th className="w-10 px-3 py-2">
+                    <Checkbox
+                      checked={allSelected ? true : selectedIds.length > 0 ? "indeterminate" : false}
+                      onCheckedChange={(v) => toggleAll(v === true)}
+                      aria-label="Select all applications"
+                    />
+                  </th>
+                )}
                 <Th onClick={() => toggleSort("role")} active={sortKey === "role"} dir={sortDir}>Role</Th>
                 <Th onClick={() => toggleSort("company")} active={sortKey === "company"} dir={sortDir}>Company</Th>
                 <th className="px-3 py-2">Location</th>
@@ -434,9 +484,9 @@ export function OpportunityDashboard({
             </thead>
             <tbody>
               {isLoading ? (
-                <TableRowsSkeleton rows={6} cols={readOnly ? 9 : 10} />
+                <TableRowsSkeleton rows={6} cols={(readOnly ? 9 : 10) + (selectable ? 1 : 0)} />
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={readOnly ? 9 : 10} className="p-3">
+                <tr><td colSpan={(readOnly ? 9 : 10) + (selectable ? 1 : 0)} className="p-3">
                   {opportunities.length === 0 ? (
                     <EmptyState
                       title="No applications tracked yet"
@@ -454,7 +504,16 @@ export function OpportunityDashboard({
                   )}
                 </td></tr>
               ) : filtered.map((o) => (
-                <tr key={o.id} className="border-t hover:bg-muted/20">
+                <tr key={o.id} className={cn("border-t hover:bg-muted/20", selected.has(o.id) && "bg-primary/5")}>
+                  {selectable && (
+                    <td className="px-3 py-2">
+                      <Checkbox
+                        checked={selected.has(o.id)}
+                        onCheckedChange={(v) => toggleRow(o.id, v === true)}
+                        aria-label={`Select ${o.role} at ${o.company}`}
+                      />
+                    </td>
+                  )}
                   <td className="px-3 py-2 font-medium">{o.role}</td>
                   <td className="px-3 py-2 text-muted-foreground">{o.company}</td>
                   <td className="px-3 py-2 text-muted-foreground">
@@ -548,6 +607,48 @@ export function OpportunityDashboard({
         </div>
       </Card>
 
+      {selectable && selectedIds.length > 0 && (
+        <div
+          role="region"
+          aria-label="Bulk actions"
+          className="fixed inset-x-3 bottom-20 z-30 mx-auto max-w-xl rounded-xl border bg-popover p-2 text-popover-foreground shadow-lg md:bottom-6 md:left-64 md:right-0"
+        >
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex">
+            <p className="min-w-0 truncate px-1 text-sm font-medium sm:flex-1">{selectedIds.length} selected</p>
+            <Button variant="ghost" size="icon" onClick={clearSelection} aria-label="Clear selection" className="sm:order-last">
+              <X className="h-4 w-4" />
+            </Button>
+            <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex">
+              {onBulkStatusChange && (
+                <Select
+                  value=""
+                  onValueChange={async (v) => {
+                    const ok = await onBulkStatusChange(selectedIds, v);
+                    if (ok !== false) clearSelection();
+                  }}
+                >
+                  <SelectTrigger className="h-9 sm:w-44" aria-label="Move selected to status">
+                    <SelectValue placeholder="Move to…" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              )}
+              {onBulkDelete && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 text-destructive hover:text-destructive"
+                  onClick={() => { onBulkDelete(selectedIds); clearSelection(); }}
+                >
+                  <Trash2 className="mr-1 h-4 w-4" />Delete
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

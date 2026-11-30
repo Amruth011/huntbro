@@ -33,6 +33,7 @@ import { ExportMenu } from "@/components/ExportMenu";
 import { ImportJobsDialog } from "@/components/ImportJobsDialog";
 import { ReferralDM } from "@/components/ReferralDM";
 import { WeeklyGoalCard } from "@/components/WeeklyGoalCard";
+import { useBulkJobActions } from "@/lib/use-bulk-jobs";
 
 
 
@@ -108,6 +109,7 @@ function DashboardRoute() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const extract = useServerFn(extractJobFromInput);
+  const bulk = useBulkJobActions();
 
   const { data: jobs = [], isLoading, error } = useQuery({
     queryKey: ["jobs", user?.id],
@@ -457,6 +459,8 @@ function DashboardRoute() {
                   onDelete={removeJob}
                   onStatusChange={changeStatus}
                   onOpenResume={openResume}
+                  onBulkStatusChange={bulk.setStatus}
+                  onBulkDelete={bulk.remove}
                   viewSwitcher={switcher}
                 />
               </TabsContent>
@@ -491,6 +495,8 @@ function DashboardRoute() {
                     onDelete={removeJob}
                     onStatusChange={changeStatus}
                     onOpenResume={openResume}
+                    onBulkStatusChange={bulk.setStatus}
+                    onBulkDelete={bulk.remove}
                   />
                 </section>
               </TabsContent>
