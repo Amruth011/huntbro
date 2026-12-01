@@ -179,7 +179,7 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
                     <span className="text-xs text-muted-foreground">{j.status}</span>
                   </Link>
                   {open === "interviews" ? (
-                    <Button asChild size="sm" variant="outline"><Link to="/interview-prep">Prep</Link></Button>
+                    <Button asChild size="sm" variant="outline"><Link to="/briefing/$id" params={{ id: j.id }}>Briefing</Link></Button>
                   ) : (
                     <Button asChild size="sm" variant="outline"><Link to="/jobs/$id" params={{ id: j.id }} search={{ tool: "offer" }}>Negotiate</Link></Button>
                   )}

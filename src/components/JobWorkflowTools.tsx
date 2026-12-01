@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
-import { FileSearch, GraduationCap, Send } from "lucide-react";
+import { ClipboardList, FileSearch, GraduationCap, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AtsMatcher } from "@/components/AtsMatcher";
@@ -18,6 +18,7 @@ export function JobWorkflowTools({ job, resumes, jobs, resumesPending, resumesEr
     <div className="flex flex-wrap gap-2">
       <Button ref={matchTrigger} variant="outline" onClick={() => onToolChange("ats")}><FileSearch className="mr-2 h-4 w-4" />Match resume</Button>
       <Button variant="outline" asChild><Link to="/interview-prep" search={{ job: job.id }}><GraduationCap className="mr-2 h-4 w-4" />Prepare for interview</Link></Button>
+      <Button variant="outline" asChild><Link to="/briefing/$id" params={{ id: job.id }}><ClipboardList className="mr-2 h-4 w-4" />Interview briefing</Link></Button>
       <Button variant="outline" asChild><Link to="/outreach" search={{ job: job.id }}><Send className="mr-2 h-4 w-4" />Reach out / Follow-up</Link></Button>
       {canNegotiateOffer(job) && <OfferComparator key={job.id} jobs={[job, ...jobs.filter((item) => item.id !== job.id)]} initialJobId={job.id} controlledOpen={tool === "offer"} onOpenChange={(open) => onToolChange(open ? "offer" : undefined)} />}
       <Dialog open={tool === "ats"} onOpenChange={(open) => { if (!open) onToolChange(undefined); }}>

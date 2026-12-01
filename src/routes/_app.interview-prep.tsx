@@ -188,7 +188,7 @@ function InterviewPrep() {
 
       {sourceJobId && <div className="interview-no-print space-y-2 border-l-2 border-primary pl-4">
         {contextPending ? <p role="status" className="text-sm text-muted-foreground">Loading application and saved interview notes…</p> : contextFailed ? <div role="alert" className="space-y-2"><p className="text-sm">Couldn't load this application or its interview notes.</p><Button size="sm" variant="outline" onClick={() => { void sourceJob.refetch(); void rows.refetch(); }}>Try again</Button></div> : <p className="break-words text-sm font-medium">{sourceJob.data?.company} · {sourceJob.data?.role}{editingId ? " · Saved interview" : " · New interview"}</p>}
-        <Button asChild variant="link" size="sm" className="h-auto px-0"><Link to="/jobs/$id" params={{ id: sourceJobId }}>Back to application</Link></Button>
+        <div className="flex flex-wrap gap-x-4"><Button asChild variant="link" size="sm" className="h-auto px-0"><Link to="/jobs/$id" params={{ id: sourceJobId }}>Back to application</Link></Button><Button asChild variant="link" size="sm" className="h-auto px-0"><Link to="/briefing/$id" params={{ id: sourceJobId }}>Open interview briefing</Link></Button></div>
       </div>}
 
       <div className="interview-no-print flex gap-2">

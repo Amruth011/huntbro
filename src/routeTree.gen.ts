@@ -30,6 +30,7 @@ import { Route as AppResumesRouteImport } from './routes/_app.resumes'
 import { Route as AppSavedRouteImport } from './routes/_app.saved'
 import { Route as AppTemplatesRouteImport } from './routes/_app.templates'
 import { Route as AppWinsVentsRouteImport } from './routes/_app.wins-vents'
+import { Route as AppBriefingIdRouteImport } from './routes/_app.briefing.$id'
 import { Route as AppJobsIdRouteImport } from './routes/_app.jobs.$id'
 import { Route as AppJobsNewRouteImport } from './routes/_app.jobs.new'
 import { Route as ApiPublicHooksSendRemindersRouteImport } from './routes/api/public/hooks/send-reminders'
@@ -138,6 +139,11 @@ const AppWinsVentsRoute = AppWinsVentsRouteImport.update({
   path: '/wins-vents',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBriefingIdRoute = AppBriefingIdRouteImport.update({
+  id: '/briefing/$id',
+  path: '/briefing/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppJobsIdRoute = AppJobsIdRouteImport.update({
   id: '/jobs/$id',
   path: '/jobs/$id',
@@ -176,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/saved': typeof AppSavedRoute
   '/templates': typeof AppTemplatesRoute
   '/wins-vents': typeof AppWinsVentsRoute
+  '/briefing/$id': typeof AppBriefingIdRoute
   '/jobs/$id': typeof AppJobsIdRoute
   '/jobs/new': typeof AppJobsNewRoute
   '/api/public/hooks/send-reminders': typeof ApiPublicHooksSendRemindersRoute
@@ -201,6 +208,7 @@ export interface FileRoutesByTo {
   '/saved': typeof AppSavedRoute
   '/templates': typeof AppTemplatesRoute
   '/wins-vents': typeof AppWinsVentsRoute
+  '/briefing/$id': typeof AppBriefingIdRoute
   '/jobs/$id': typeof AppJobsIdRoute
   '/jobs/new': typeof AppJobsNewRoute
   '/api/public/hooks/send-reminders': typeof ApiPublicHooksSendRemindersRoute
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/_app/saved': typeof AppSavedRoute
   '/_app/templates': typeof AppTemplatesRoute
   '/_app/wins-vents': typeof AppWinsVentsRoute
+  '/_app/briefing/$id': typeof AppBriefingIdRoute
   '/_app/jobs/$id': typeof AppJobsIdRoute
   '/_app/jobs/new': typeof AppJobsNewRoute
   '/api/public/hooks/send-reminders': typeof ApiPublicHooksSendRemindersRoute
@@ -255,6 +264,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/templates'
     | '/wins-vents'
+    | '/briefing/$id'
     | '/jobs/$id'
     | '/jobs/new'
     | '/api/public/hooks/send-reminders'
@@ -280,6 +290,7 @@ export interface FileRouteTypes {
     | '/saved'
     | '/templates'
     | '/wins-vents'
+    | '/briefing/$id'
     | '/jobs/$id'
     | '/jobs/new'
     | '/api/public/hooks/send-reminders'
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/_app/saved'
     | '/_app/templates'
     | '/_app/wins-vents'
+    | '/_app/briefing/$id'
     | '/_app/jobs/$id'
     | '/_app/jobs/new'
     | '/api/public/hooks/send-reminders'
@@ -474,6 +486,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWinsVentsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/briefing/$id': {
+      id: '/_app/briefing/$id'
+      path: '/briefing/$id'
+      fullPath: '/briefing/$id'
+      preLoaderRoute: typeof AppBriefingIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/jobs/$id': {
       id: '/_app/jobs/$id'
       path: '/jobs/$id'
@@ -510,6 +529,7 @@ interface AppRouteChildren {
   AppSavedRoute: typeof AppSavedRoute
   AppTemplatesRoute: typeof AppTemplatesRoute
   AppWinsVentsRoute: typeof AppWinsVentsRoute
+  AppBriefingIdRoute: typeof AppBriefingIdRoute
   AppJobsIdRoute: typeof AppJobsIdRoute
   AppJobsNewRoute: typeof AppJobsNewRoute
 }
@@ -526,6 +546,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSavedRoute: AppSavedRoute,
   AppTemplatesRoute: AppTemplatesRoute,
   AppWinsVentsRoute: AppWinsVentsRoute,
+  AppBriefingIdRoute: AppBriefingIdRoute,
   AppJobsIdRoute: AppJobsIdRoute,
   AppJobsNewRoute: AppJobsNewRoute,
 }
