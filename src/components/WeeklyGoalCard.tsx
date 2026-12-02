@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { Target, Pencil, Check, Flame } from "lucide-react";
+import { Target, Pencil, Check, Flame, Copy } from "lucide-react";
+import { toast } from "sonner";
+import { buildWeeklyDigest } from "@/lib/weekly-digest";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
@@ -44,6 +46,16 @@ export function WeeklyGoalCard({ jobs }: { jobs: Job[] }) {
     const g = setGoal(Number.isFinite(n) ? n : goal, user?.id);
     setGoalState(g);
     setEditing(false);
+  };
+
+  const copyUpdate = async () => {
+    const text = buildWeeklyDigest(jobs, goal, new Date());
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Weekly update copied", { description: "Paste it to a mentor, friend or your notes." });
+    } catch {
+      toast.error("Couldn't copy here. Try again in a normal browser tab.");
+    }
   };
 
   const nudge = progress.done
@@ -91,6 +103,9 @@ export function WeeklyGoalCard({ jobs }: { jobs: Job[] }) {
         <span className="flex items-center gap-1.5 font-medium"><Flame className="h-4 w-4 text-primary" />{streak} week{streak === 1 ? "" : "s"} at target</span>
         {busiestDay !== null && <span className="text-muted-foreground">Most applications: {(["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"])[busiestDay]} · past weeks</span>}
         <span className="text-xs text-muted-foreground">Mon–Sun UTC · streak recalculated at current target</span>
+        <Button size="sm" variant="outline" className="ml-auto h-8 gap-1.5 text-xs" onClick={copyUpdate}>
+          <Copy className="h-3.5 w-3.5" /> Copy weekly update
+        </Button>
       </div>
       {!!sources.length && <details className="mt-3 text-sm"><summary className="cursor-pointer font-medium">Recorded responses by source</summary><ul className="mt-2 space-y-2">{sources.map((source) => <li key={source.source} className="flex flex-wrap justify-between gap-2"><span className="break-words">{source.source}</span><span className="tabular-nums text-muted-foreground">{source.responses}/{source.sent} · {source.rate}%</span></li>)}</ul><p className="mt-2 text-xs text-muted-foreground">Based on recorded application stages, not verified replies. Your busiest day is not evidence of a better chance of success.</p></details>}
     </section>
