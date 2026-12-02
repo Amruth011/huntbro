@@ -17,6 +17,7 @@ import { format, startOfWeek, startOfMonth, startOfDay, isSameDay, addDays, subD
 import { STATUSES, WORK_MODES, statusVar } from "@/lib/jobs-shared";
 import { TableRowsSkeleton } from "@/components/Skeletons";
 import { cn } from "@/lib/utils";
+import { matchesJobSearch } from "@/lib/job-search";
 
 export type Opportunity = {
   id: string;
@@ -28,6 +29,7 @@ export type Opportunity = {
   category: string | null;
   location?: string | null;
   work_mode?: string | null;
+  notes?: string | null;
   created_at: string;
   applied_date?: string | null;
   resume_id?: string | null;
@@ -112,13 +114,12 @@ export function OpportunityDashboard({
   );
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
     const out = opportunities.filter((o) => {
       if (statusFilter !== "all" && o.status !== statusFilter) return false;
       if (categoryFilter !== "all" && (o.category ?? "") !== categoryFilter) return false;
       if (sourceFilter !== "all" && (o.source ?? "") !== sourceFilter) return false;
       if (workModeFilter !== "all" && (o.work_mode ?? "") !== workModeFilter) return false;
-      if (q && !o.role.toLowerCase().includes(q) && !o.company.toLowerCase().includes(q)) return false;
+      if (!matchesJobSearch(o, search)) return false;
       return true;
     });
     out.sort((a, b) => {
@@ -280,9 +281,21 @@ export function OpportunityDashboard({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by role or company…"
-              className="pl-8"
+              onKeyDown={(e) => { if (e.key === "Escape") setSearch(""); }}
+              placeholder="Search company, role, location, notes…"
+              aria-label="Search applications"
+              className="pl-8 pr-9"
             />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
             <SelectTrigger className="sm:w-44"><SelectValue placeholder="Status" /></SelectTrigger>

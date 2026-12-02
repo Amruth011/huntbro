@@ -1,11 +1,14 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ClipboardList, FileSearch, GraduationCap, Handshake, MoreHorizontal, Send } from "lucide-react";
+import { ClipboardList, FileSearch, GraduationCap, Handshake, MessageSquarePlus, MoreHorizontal, Send } from "lucide-react";
+import { QuickLogDialog } from "@/components/QuickLogDialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { Job } from "@/lib/jobs-shared";
 import { canNegotiateOffer } from "@/lib/job-workflow";
 
 export function JobWorkflowMenu({ job }: { job: Pick<Job, "id" | "company" | "role" | "status"> }) {
+  const [logOpen, setLogOpen] = useState(false);
   return (
     <div onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()} onDoubleClick={(event) => event.stopPropagation()}>
       <DropdownMenu>
@@ -15,6 +18,8 @@ export function JobWorkflowMenu({ job }: { job: Pick<Job, "id" | "company" | "ro
         <DropdownMenuContent align="end" className="max-w-[calc(100vw-2rem)]">
           <DropdownMenuLabel className="max-w-64 truncate">{job.company} · {job.role}</DropdownMenuLabel>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => setLogOpen(true)}><MessageSquarePlus className="mr-2 h-4 w-4" />Log activity</DropdownMenuItem>
+          <DropdownMenuSeparator />
           <DropdownMenuItem asChild><Link to="/jobs/$id" params={{ id: job.id }} search={{ tool: "ats" }}><FileSearch className="mr-2 h-4 w-4" />Match resume</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/interview-prep" search={{ job: job.id }}><GraduationCap className="mr-2 h-4 w-4" />Prepare for interview</Link></DropdownMenuItem>
           <DropdownMenuItem asChild><Link to="/briefing/$id" params={{ id: job.id }}><ClipboardList className="mr-2 h-4 w-4" />Interview briefing</Link></DropdownMenuItem>
@@ -22,6 +27,7 @@ export function JobWorkflowMenu({ job }: { job: Pick<Job, "id" | "company" | "ro
           {canNegotiateOffer(job) && <DropdownMenuItem asChild><Link to="/jobs/$id" params={{ id: job.id }} search={{ tool: "offer" }}><Handshake className="mr-2 h-4 w-4" />Review &amp; negotiate offer</Link></DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>
+      <QuickLogDialog job={job} open={logOpen} onOpenChange={setLogOpen} />
     </div>
   );
 }
