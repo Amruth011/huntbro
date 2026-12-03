@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, CalendarClock, Check, ChevronDown, Clock, Copy, Ghost, Trophy } from "lucide-react";
+import { Bell, CalendarClock, Check, ChevronDown, Clock, Ghost, Mail, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
@@ -12,7 +12,7 @@ import { buildActionSummary } from "@/lib/action-center";
 import { STALE_DAYS } from "@/lib/follow-up";
 import { findStaleApplications, snoozeStale, STALE_SNOOZE_KEY } from "@/lib/stale-triage";
 import { StaleTriageDialog } from "@/components/StaleTriageDialog";
-import { followUpMessage } from "@/lib/follow-up";
+import { FollowUpDialog } from "@/components/FollowUpDialog";
 import { ROUTINE_TASKS, EVENT, loadRoutine, saveRoutine, toggleTask, markRoutine, type RoutineTask } from "@/lib/daily-routine";
 
 const SNOOZE_KEY = "huntbro-followup-snooze";
@@ -26,6 +26,7 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
   const [open, setOpen] = useState<Panel | null>(null);
   const [staleSnoozed, setStaleSnoozed] = useState<Record<string, number>>({});
   const [triageOpen, setTriageOpen] = useState(false);
+  const [writing, setWriting] = useState<{ id: string; company: string; role: string; days: number } | null>(null);
 
   useEffect(() => {
     try { setSnoozed(JSON.parse(localStorage.getItem(SNOOZE_KEY) || "{}")); } catch { /* ignore */ }
@@ -69,18 +70,8 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
     setSnoozed(next);
     localStorage.setItem(SNOOZE_KEY, JSON.stringify(next));
     markRoutine("followup");
-    toast.success("Marked as followed up — we'll check again in 7 days");
+    toast.success("Follow-up recorded — we'll check again in 7 days");
   }
-  async function copy(j: (typeof s.followUps)[number]) {
-    try {
-      await navigator.clipboard.writeText(followUpMessage(j.role, j.company, j.days));
-      markRoutine("followup");
-      toast.success("Follow-up message copied — paste it in your email");
-    } catch {
-      toast.error("Couldn't copy — your browser blocked clipboard access");
-    }
-  }
-
   const tiles: { key: Panel; label: string; n: number; icon: typeof Bell; tone: string }[] = [
     { key: "followups", label: "Follow-ups", n: followCount, icon: CalendarClock, tone: "text-amber-600 bg-amber-500/10" },
     { key: "interviews", label: "Interviews", n: s.interviews.length, icon: Bell, tone: "text-sky-600 bg-sky-500/10" },
@@ -142,6 +133,9 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
           <Button size="sm" variant="outline" onClick={() => setTriageOpen(true)}>Review</Button>
         </div>
       )}
+      {writing && (
+        <FollowUpDialog key={writing.id} job={writing} open onOpenChange={(o) => { if (!o) setWriting(null); }} onSent={() => snooze(writing.id)} />
+      )}
       <StaleTriageDialog open={triageOpen} onOpenChange={setTriageOpen} jobs={stale} onKeepWaiting={keepWaiting} />
 
       {open && (
@@ -155,7 +149,7 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
                     <span className="flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3 w-3" />No reply for {j.days} days</span>
                   </Link>
                   <div className="flex gap-2">
-                    <Button size="sm" onClick={() => void copy(j)}><Copy className="mr-1 h-3.5 w-3.5" />Copy follow-up</Button>
+                    <Button size="sm" onClick={() => setWriting({ id: j.id, company: j.company, role: j.role, days: j.days })}><Mail className="mr-1 h-3.5 w-3.5" />Write follow-up</Button>
                     <Button size="sm" variant="ghost" onClick={() => snooze(j.id)}>Followed up</Button>
                   </div>
                 </li>

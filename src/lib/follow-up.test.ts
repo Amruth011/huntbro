@@ -19,3 +19,22 @@ describe("jobsNeedingFollowUp", () => {
     assert.equal(jobsNeedingFollowUp([job("a", "Applied", "2026-09-01")], now, { a: now.getTime() + 1000 }).length, 0);
   });
 });
+
+describe("follow-up drafts", () => {
+  test("each tone names the role, company and days, and differs from the others", async () => {
+    const { followUpDraft, FOLLOW_UP_TONES } = await import("./follow-up");
+    const bodies = FOLLOW_UP_TONES.map((t) => followUpDraft(t.value, "Analyst", "Acme", 12).body);
+    for (const b of bodies) { assert.match(b, /Analyst/); assert.match(b, /Acme/); assert.match(b, /12 days/); }
+    assert.equal(new Set(bodies).size, 3);
+  });
+  test("greets the contact by name when given", async () => {
+    const { followUpDraft } = await import("./follow-up");
+    assert.match(followUpDraft("check-in", "Analyst", "Acme", 9, " Priya ").body, /^Hi Priya,/);
+    assert.match(followUpDraft("decision", "Analyst", "Acme", 9).body, /^Hi,/);
+  });
+  test("email link encodes subject and body so & and line breaks survive", async () => {
+    const { followUpMailto } = await import("./follow-up");
+    const url = followUpMailto("hr@acme.com", "R&D role", "Line 1\nLine 2");
+    assert.equal(url, "mailto:hr%40acme.com?subject=R%26D%20role&body=Line%201%0ALine%202");
+  });
+});

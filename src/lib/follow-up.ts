@@ -32,3 +32,27 @@ export function jobsNeedingFollowUp<T extends JobLike>(jobs: T[], now = new Date
 export function followUpMessage(role: string, company: string, days: number) {
   return `Hi,\n\nI applied for the ${role} role at ${company} about ${days} days ago and wanted to follow up. I'm still very interested and would love to share more about how I can help the team.\n\nIs there any update on the next steps?\n\nThanks for your time,\n`;
 }
+
+export const FOLLOW_UP_TONES = [
+  { value: "check-in", label: "Gentle check-in", hint: "Polite nudge for the first follow-up" },
+  { value: "value-add", label: "Share an update", hint: "Add something new you've done since applying" },
+  { value: "decision", label: "Ask for a decision", hint: "Direct, for applications quiet 3+ weeks" },
+] as const;
+export type FollowUpTone = (typeof FOLLOW_UP_TONES)[number]["value"];
+
+/** Editable follow-up draft. Uses only the role, company, quiet days and an optional contact name; never invents achievements. */
+export function followUpDraft(tone: FollowUpTone, role: string, company: string, days: number, contact = "") {
+  const hi = contact.trim() ? `Hi ${contact.trim()},` : "Hi,";
+  const subject = `Following up: ${role} application at ${company}`;
+  const bodies: Record<FollowUpTone, string> = {
+    "check-in": followUpMessage(role, company, days).replace(/^Hi,/, hi),
+    "value-add": `${hi}\n\nI applied for the ${role} role at ${company} about ${days} days ago. Since then I've [add one recent project, skill or result], which ties closely to what the role needs.\n\nI'm still very keen on the position. Would it help if I shared more detail, or is there an update on next steps?\n\nThanks,\n`,
+    decision: `${hi}\n\nI applied for the ${role} role at ${company} ${days} days ago and haven't heard back yet. I'm weighing my next steps, so could you let me know whether my application is still being considered?\n\nEither way, I appreciate a quick reply.\n\nThanks,\n`,
+  };
+  return { subject, body: bodies[tone] };
+}
+
+/** mailto: link with an encoded subject and body; the address is optional. */
+export function followUpMailto(to: string, subject: string, body: string) {
+  return `mailto:${encodeURIComponent(to.trim())}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
