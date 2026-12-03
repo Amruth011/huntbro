@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { EmptyState } from "@/components/EmptyState";
 import { JobWorkflowMenu } from "@/components/JobWorkflowMenu";
+import { KeyboardShortcutsDialog } from "@/components/KeyboardShortcutsDialog";
+import { QuickLogDialog } from "@/components/QuickLogDialog";
 import { PipelineFunnel } from "@/components/PipelineFunnel";
 
-import { ExternalLink, Search, Pencil, Trash2, Plus, X } from "lucide-react";
+import { ExternalLink, Keyboard, Search, Pencil, Trash2, Plus, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -18,6 +21,7 @@ import { STATUSES, WORK_MODES, statusVar } from "@/lib/jobs-shared";
 import { TableRowsSkeleton } from "@/components/Skeletons";
 import { cn } from "@/lib/utils";
 import { matchesJobSearch } from "@/lib/job-search";
+import { moveCursor, shortcutFor, shouldIgnoreShortcut } from "@/lib/list-shortcuts";
 
 export type Opportunity = {
   id: string;
@@ -151,6 +155,61 @@ export function OpportunityDashboard({
   const toggleAll = (on: boolean) => setSelected(on ? new Set(filtered.map((o) => o.id)) : new Set());
   const clearSelection = () => setSelected(new Set());
 
+  // Keyboard shortcuts: one highlighted row, driven by j/k, acted on by x/Enter/e/l/b.
+  const navigate = useNavigate();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [logJob, setLogJob] = useState<Opportunity | null>(null);
+  const canAct = !readOnly && !!onEdit;
+  const activeIndex = activeId ? filtered.findIndex((o) => o.id === activeId) : -1;
+  const activeJob = activeIndex >= 0 ? filtered[activeIndex] : undefined;
+  useEffect(() => {
+    if (activeId && activeIndex === -1) setActiveId(null);
+  }, [activeId, activeIndex]);
+  useEffect(() => {
+    if (!activeId) return;
+    const rows = document.querySelectorAll<HTMLElement>(`[data-job-row="${CSS.escape(activeId)}"]`);
+    rows.forEach((row) => { if (row.offsetParent !== null) row.scrollIntoView({ block: "nearest" }); });
+  }, [activeId]);
+  const keyState = useRef({ filtered, activeJob, activeId, selectable, canAct, onEdit });
+  keyState.current = { filtered, activeJob, activeId, selectable, canAct, onEdit };
+  useEffect(() => {
+    if (readOnly) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat && e.key !== "j" && e.key !== "k") return;
+      const action = shortcutFor(e);
+      if (!action || shouldIgnoreShortcut(e.target)) return;
+      // Enter on a focused button or link keeps its own meaning.
+      if (action === "open" && e.key === "Enter" && e.target instanceof HTMLElement && e.target.closest("button, a, [role='checkbox']")) return;
+      const st = keyState.current;
+      const job = st.activeJob;
+      switch (action) {
+        case "search": e.preventDefault(); searchRef.current?.focus(); return;
+        case "help": e.preventDefault(); setHelpOpen(true); return;
+        case "next": case "prev":
+          e.preventDefault();
+          setActiveId(moveCursor(st.filtered.map((o) => o.id), st.activeId, action === "next" ? 1 : -1));
+          return;
+        case "escape": setActiveId(null); setSelected(new Set()); return;
+      }
+      if (!job) return;
+      switch (action) {
+        case "toggle":
+          if (!st.selectable) return;
+          e.preventDefault();
+          setSelected((prev) => { const next = new Set(prev); if (next.has(job.id)) next.delete(job.id); else next.add(job.id); return next; });
+          return;
+        case "open": if (!st.canAct) return; e.preventDefault(); void navigate({ to: "/jobs/$id", params: { id: job.id } }); return;
+        case "edit": if (!st.canAct) return; e.preventDefault(); st.onEdit?.(job.id); return;
+        case "log": if (!st.canAct) return; e.preventDefault(); setLogJob(job); return;
+        case "briefing": if (!st.canAct) return; e.preventDefault(); void navigate({ to: "/briefing/$id", params: { id: job.id } }); return;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [readOnly, navigate]);
+
   const now = new Date();
   const [pickedDate, setPickedDate] = useState<Date | undefined>(undefined);
 
@@ -279,9 +338,13 @@ export function OpportunityDashboard({
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
+              ref={searchRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Escape") setSearch(""); }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") { if (search) setSearch(""); else e.currentTarget.blur(); }
+                if (e.key === "Enter" && !readOnly && filtered.length > 0) { e.currentTarget.blur(); setActiveId(filtered[0]?.id ?? null); }
+              }}
               placeholder="Search company, role, location, notes…"
               aria-label="Search applications"
               className="pl-8 pr-9"
@@ -295,6 +358,9 @@ export function OpportunityDashboard({
               >
                 <X className="h-4 w-4" />
               </button>
+            )}
+            {!search && !readOnly && (
+              <kbd aria-hidden="true" className="pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 rounded border bg-muted px-1.5 font-mono text-[11px] text-muted-foreground sm:block">/</kbd>
             )}
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
@@ -329,7 +395,16 @@ export function OpportunityDashboard({
       </div>
 
       {/* View switcher slot (Table / Kanban / Combine) */}
-      {viewSwitcher && <div>{viewSwitcher}</div>}
+      {(viewSwitcher || !readOnly) && (
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">{viewSwitcher}</div>
+          {!readOnly && (
+            <Button variant="ghost" size="sm" className="hidden shrink-0 text-muted-foreground sm:inline-flex" onClick={() => setHelpOpen(true)} title="Keyboard shortcuts (?)">
+              <Keyboard className="mr-1.5 h-4 w-4" />Shortcuts
+            </Button>
+          )}
+        </div>
+      )}
 
       {/* Mobile card list (below sm) */}
       <div className="space-y-2 sm:hidden">
@@ -368,7 +443,7 @@ export function OpportunityDashboard({
               color: `color-mix(in oklch, ${color} 85%, var(--foreground))`,
             } as React.CSSProperties;
             return (
-              <Card key={o.id} className={cn("p-3", selected.has(o.id) && "ring-2 ring-primary/50")} style={{ borderLeft: `3px solid ${color}` }}>
+              <Card key={o.id} data-job-row={o.id} className={cn("p-3", selected.has(o.id) && "ring-2 ring-primary/50", activeId === o.id && "outline-2 outline-offset-2 outline-primary")} style={{ borderLeft: `3px solid ${color}` }}>
                 <div className={cn("grid items-start gap-2", selectable ? "grid-cols-[auto_minmax(0,1fr)_auto]" : "grid-cols-[minmax(0,1fr)_auto]")}>
                   {selectable && (
                     <Checkbox
@@ -517,7 +592,7 @@ export function OpportunityDashboard({
                   )}
                 </td></tr>
               ) : filtered.map((o) => (
-                <tr key={o.id} className={cn("border-t hover:bg-muted/20", selected.has(o.id) && "bg-primary/5")}>
+                <tr key={o.id} data-job-row={o.id} data-active={activeId === o.id || undefined} className={cn("border-t hover:bg-muted/20", selected.has(o.id) && "bg-primary/5", activeId === o.id && "bg-accent/60 outline-2 -outline-offset-2 outline-primary")}>
                   {selectable && (
                     <td className="px-3 py-2">
                       <Checkbox
@@ -661,6 +736,16 @@ export function OpportunityDashboard({
             </div>
           </div>
         </div>
+      )}
+
+      {!readOnly && (
+        <>
+          <p className="sr-only" aria-live="polite">
+            {activeJob ? `Application ${activeIndex + 1} of ${filtered.length}: ${activeJob.role} at ${activeJob.company}` : ""}
+          </p>
+          <KeyboardShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
+          {logJob && <QuickLogDialog job={logJob} open onOpenChange={(o) => { if (!o) setLogJob(null); }} />}
+        </>
       )}
     </div>
   );
