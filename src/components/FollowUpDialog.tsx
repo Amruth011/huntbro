@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/local-db";
@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FOLLOW_UP_TONES, followUpDraft, followUpMailto, type FollowUpTone } from "@/lib/follow-up";
+import { markRoutine } from "@/lib/daily-routine";
+import { FOLLOW_UP_SNOOZE_EVENT, FOLLOW_UP_SNOOZE_KEY, FOLLOW_UP_TONES, WAITING_STATUSES, defaultFollowUpTone, followUpDraft, followUpMailto, quietDays, snoozeFollowUp, type FollowUpTone } from "@/lib/follow-up";
 
 /** Pick a tone, edit the draft, then open it in email or copy it. Either way the follow-up is logged on the job's timeline. */
 export function FollowUpDialog({
@@ -19,14 +20,14 @@ export function FollowUpDialog({
   onOpenChange,
   onSent,
 }: {
-  job: { id: string; company: string; role: string; days: number };
+  job: { id: string; company: string; role: string; days: number; status?: string };
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSent: () => void;
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [tone, setTone] = useState<FollowUpTone>(job.days >= 21 ? "decision" : "check-in");
+  const [tone, setTone] = useState<FollowUpTone>(() => defaultFollowUpTone(job.status, job.days));
   const [contact, setContact] = useState("");
   const [email, setEmail] = useState("");
   const [draft, setDraft] = useState(() => followUpDraft(tone, job.role, job.company, job.days));
@@ -74,10 +75,10 @@ export function FollowUpDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Write a follow-up</DialogTitle>
-          <DialogDescription className="truncate">{job.role} · {job.company} · no reply for {job.days} days</DialogDescription>
+          <DialogDescription className="truncate">{job.role} · {job.company}{WAITING_STATUSES.has(job.status ?? "Applied") ? ` · no reply for ${job.days} days` : ""}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div role="radiogroup" aria-label="Message style" className="grid gap-2 sm:grid-cols-3">
+          <div role="radiogroup" aria-label="Message style" className="grid gap-2 sm:grid-cols-2">
             {FOLLOW_UP_TONES.map((t) => (
               <button
                 key={t.value}
@@ -124,5 +125,50 @@ export function FollowUpDialog({
         <p className="text-xs text-muted-foreground">Either button adds the follow-up to this job's timeline and hides it from follow-ups for 7 days.</p>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** The same follow-up writer for any application, opened from a job's menu or page. Looks up how long the job has been quiet first. */
+export function JobFollowUpDialog({
+  job,
+  open,
+  onOpenChange,
+}: {
+  job: { id: string; company: string; role: string; status: string };
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { user } = useAuth();
+  const dates = useQuery({
+    queryKey: ["job-quiet-days", user?.id, job.id],
+    enabled: open && !!user,
+    staleTime: 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("jobs").select("applied_date,updated_at,created_at").eq("id", job.id).single();
+      if (error) throw error;
+      return data;
+    },
+  });
+  useEffect(() => {
+    if (open && dates.isError) { toast.error("Couldn't open the follow-up for this job. Try again."); onOpenChange(false); }
+  }, [open, dates.isError, onOpenChange]);
+
+  if (!open || !dates.data) return null;
+  const days = Math.max(0, quietDays(dates.data));
+  return (
+    <FollowUpDialog
+      key={job.id}
+      job={{ ...job, days }}
+      open
+      onOpenChange={onOpenChange}
+      onSent={() => {
+        let saved: Record<string, number> = {};
+        try { saved = JSON.parse(localStorage.getItem(FOLLOW_UP_SNOOZE_KEY) || "{}"); } catch { /* start fresh */ }
+        localStorage.setItem(FOLLOW_UP_SNOOZE_KEY, JSON.stringify(snoozeFollowUp(saved, job.id)));
+        window.dispatchEvent(new Event(FOLLOW_UP_SNOOZE_EVENT));
+        markRoutine("followup");
+        toast.success(`Follow-up recorded on ${job.company}'s timeline`);
+      }}
+    />
   );
 }

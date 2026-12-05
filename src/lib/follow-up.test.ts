@@ -23,9 +23,29 @@ describe("jobsNeedingFollowUp", () => {
 describe("follow-up drafts", () => {
   test("each tone names the role, company and days, and differs from the others", async () => {
     const { followUpDraft, FOLLOW_UP_TONES } = await import("./follow-up");
-    const bodies = FOLLOW_UP_TONES.map((t) => followUpDraft(t.value, "Analyst", "Acme", 12).body);
+    const tones = FOLLOW_UP_TONES.filter((t) => t.value !== "thank-you");
+    const bodies = tones.map((t) => followUpDraft(t.value, "Analyst", "Acme", 12).body);
     for (const b of bodies) { assert.match(b, /Analyst/); assert.match(b, /Acme/); assert.match(b, /12 days/); }
     assert.equal(new Set(bodies).size, 3);
+  });
+  test("after-interview note thanks them, names the role and company, and never says 'I applied'", async () => {
+    const { followUpDraft } = await import("./follow-up");
+    const d = followUpDraft("thank-you", "Analyst", "Acme", 2, "Priya");
+    assert.match(d.body, /^Hi Priya,\n\nThank you/);
+    assert.match(d.body, /Analyst role at Acme/);
+    assert.doesNotMatch(d.body, /I applied|days ago/);
+    assert.match(d.subject, /^Thank you: Analyst interview at Acme$/);
+  });
+  test("starting style: thank-you during interviews, decision after 21 quiet days, else check-in", async () => {
+    const { defaultFollowUpTone } = await import("./follow-up");
+    assert.equal(defaultFollowUpTone("Interview Round 2", 30), "thank-you");
+    assert.equal(defaultFollowUpTone("Applied", 21), "decision");
+    assert.equal(defaultFollowUpTone("Applied", 20), "check-in");
+    assert.equal(defaultFollowUpTone(undefined, 3), "check-in");
+  });
+  test("a sent follow-up is snoozed for exactly 7 days and keeps other snoozes", async () => {
+    const { snoozeFollowUp } = await import("./follow-up");
+    assert.deepEqual(snoozeFollowUp({ a: 5 }, "b", 1000), { a: 5, b: 1000 + 7 * 86_400_000 });
   });
   test("greets the contact by name when given", async () => {
     const { followUpDraft } = await import("./follow-up");

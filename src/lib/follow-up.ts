@@ -37,19 +37,34 @@ export const FOLLOW_UP_TONES = [
   { value: "check-in", label: "Gentle check-in", hint: "Polite nudge for the first follow-up" },
   { value: "value-add", label: "Share an update", hint: "Add something new you've done since applying" },
   { value: "decision", label: "Ask for a decision", hint: "Direct, for applications quiet 3+ weeks" },
+  { value: "thank-you", label: "After an interview", hint: "Thank them and ask about next steps" },
 ] as const;
 export type FollowUpTone = (typeof FOLLOW_UP_TONES)[number]["value"];
 
 /** Editable follow-up draft. Uses only the role, company, quiet days and an optional contact name; never invents achievements. */
 export function followUpDraft(tone: FollowUpTone, role: string, company: string, days: number, contact = "") {
   const hi = contact.trim() ? `Hi ${contact.trim()},` : "Hi,";
-  const subject = `Following up: ${role} application at ${company}`;
+  const subject = tone === "thank-you" ? `Thank you: ${role} interview at ${company}` : `Following up: ${role} application at ${company}`;
   const bodies: Record<FollowUpTone, string> = {
     "check-in": followUpMessage(role, company, days).replace(/^Hi,/, hi),
     "value-add": `${hi}\n\nI applied for the ${role} role at ${company} about ${days} days ago. Since then I've [add one recent project, skill or result], which ties closely to what the role needs.\n\nI'm still very keen on the position. Would it help if I shared more detail, or is there an update on next steps?\n\nThanks,\n`,
+    "thank-you": `${hi}\n\nThank you for taking the time to speak with me about the ${role} role at ${company}. I enjoyed the conversation and I'm still very interested in the position.\n\nCould you share what the next steps are and when I might expect to hear back?\n\nThanks again,\n`,
     decision: `${hi}\n\nI applied for the ${role} role at ${company} ${days} days ago and haven't heard back yet. I'm weighing my next steps, so could you let me know whether my application is still being considered?\n\nEither way, I appreciate a quick reply.\n\nThanks,\n`,
   };
   return { subject, body: bodies[tone] };
+}
+
+/** Style a follow-up starts on: a thank-you once interviews have begun, a direct ask after 3 quiet weeks, otherwise a gentle check-in. */
+export function defaultFollowUpTone(status: string | undefined, days: number): FollowUpTone {
+  if (status?.includes("Interview")) return "thank-you";
+  return days >= 21 ? "decision" : "check-in";
+}
+
+export const FOLLOW_UP_SNOOZE_KEY = "huntbro-followup-snooze";
+export const FOLLOW_UP_SNOOZE_EVENT = "huntbro-followup-snoozed";
+/** Adds a 7-day follow-up snooze for one job to the saved snooze map. */
+export function snoozeFollowUp(snoozed: Record<string, number>, id: string, now = Date.now()): Record<string, number> {
+  return { ...snoozed, [id]: now + FOLLOW_UP_DAYS * 86_400_000 };
 }
 
 /** mailto: link with an encoded subject and body; the address is optional. */

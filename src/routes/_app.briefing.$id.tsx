@@ -1,12 +1,13 @@
 import { RouteError, RouteNotFound } from "@/components/RouteError";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { format } from "date-fns";
-import { ArrowLeft, CalendarClock, ExternalLink, Pencil, Printer } from "lucide-react";
+import { ArrowLeft, CalendarClock, ExternalLink, NotebookPen, Pencil, Printer } from "lucide-react";
 import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
+import { DebriefDialog } from "@/components/DebriefDialog";
 import { buildBriefing, QUESTIONS_TO_ASK, type BriefingNotes, type BriefingRow } from "@/lib/interview-briefing";
 import type { Job, JobEvent } from "@/lib/jobs-shared";
 
@@ -33,6 +34,7 @@ const when = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.g
 function InterviewBriefing() {
   const { id } = Route.useParams();
   const { user } = useAuth();
+  const [debriefOpen, setDebriefOpen] = useState(false);
 
   const job = useQuery({
     queryKey: ["job", user?.id, id],
@@ -86,10 +88,13 @@ function InterviewBriefing() {
       <div className="interview-no-print flex flex-wrap items-center gap-2">
         <Button variant="ghost" size="sm" asChild><Link to="/jobs/$id" params={{ id }}><ArrowLeft className="mr-1 h-4 w-4" />Back to application</Link></Button>
         <div className="ml-auto flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => setDebriefOpen(true)}><NotebookPen className="mr-1 h-4 w-4" />Debrief this round</Button>
           <Button variant="outline" size="sm" asChild><Link to="/interview-prep" search={{ job: id }}><Pencil className="mr-1 h-4 w-4" />Edit interview notes</Link></Button>
           <Button size="sm" onClick={() => window.print()}><Printer className="mr-1 h-4 w-4" />Print / Save as PDF</Button>
         </div>
       </div>
+
+      <DebriefDialog job={j} open={debriefOpen} onOpenChange={setDebriefOpen} />
 
       <article className="interview-cheat-sheet space-y-5 rounded-2xl border bg-card p-5 text-sm sm:p-6">
         <header className="space-y-1 border-b pb-4">

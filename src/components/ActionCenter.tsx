@@ -9,13 +9,12 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import type { Job } from "@/lib/jobs-shared";
 import { buildActionSummary } from "@/lib/action-center";
-import { STALE_DAYS } from "@/lib/follow-up";
+import { FOLLOW_UP_SNOOZE_EVENT, FOLLOW_UP_SNOOZE_KEY as SNOOZE_KEY, STALE_DAYS, snoozeFollowUp } from "@/lib/follow-up";
 import { findStaleApplications, snoozeStale, STALE_SNOOZE_KEY } from "@/lib/stale-triage";
 import { StaleTriageDialog } from "@/components/StaleTriageDialog";
 import { FollowUpDialog } from "@/components/FollowUpDialog";
 import { ROUTINE_TASKS, EVENT, loadRoutine, saveRoutine, toggleTask, markRoutine, type RoutineTask } from "@/lib/daily-routine";
 
-const SNOOZE_KEY = "huntbro-followup-snooze";
 type Panel = "followups" | "interviews" | "offers";
 
 /** Single "what needs me today?" card: follow-ups, interviews, offers and the 3-step routine. */
@@ -29,12 +28,14 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
   const [writing, setWriting] = useState<{ id: string; company: string; role: string; days: number } | null>(null);
 
   useEffect(() => {
-    try { setSnoozed(JSON.parse(localStorage.getItem(SNOOZE_KEY) || "{}")); } catch { /* ignore */ }
+    const readSnoozed = () => { try { setSnoozed(JSON.parse(localStorage.getItem(SNOOZE_KEY) || "{}")); } catch { /* ignore */ } };
+    readSnoozed();
+    window.addEventListener(FOLLOW_UP_SNOOZE_EVENT, readSnoozed);
     try { setStaleSnoozed(JSON.parse(localStorage.getItem(STALE_SNOOZE_KEY) || "{}")); } catch { /* ignore */ }
     const sync = () => setRoutine(loadRoutine());
     sync();
     window.addEventListener(EVENT, sync);
-    return () => window.removeEventListener(EVENT, sync);
+    return () => { window.removeEventListener(EVENT, sync); window.removeEventListener(FOLLOW_UP_SNOOZE_EVENT, readSnoozed); };
   }, []);
 
   const { data: savedDue = [] } = useQuery({
@@ -66,7 +67,7 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
   }
 
   function snooze(id: string) {
-    const next = { ...snoozed, [id]: Date.now() + 7 * 86_400_000 };
+    const next = snoozeFollowUp(snoozed, id);
     setSnoozed(next);
     localStorage.setItem(SNOOZE_KEY, JSON.stringify(next));
     markRoutine("followup");
