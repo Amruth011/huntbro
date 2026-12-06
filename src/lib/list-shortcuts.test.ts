@@ -15,6 +15,14 @@ describe("dashboard keyboard shortcuts", () => {
     assert.equal(shortcutFor({ key: "q" }), null);
   });
 
+  test("f and F open follow-up; modifier combinations keep their own meaning", () => {
+    assert.equal(shortcutFor({ key: "f" }), "followup");
+    assert.equal(shortcutFor({ key: "F" }), "followup");
+    assert.equal(shortcutFor({ key: "f", ctrlKey: true }), null);
+    assert.equal(shortcutFor({ key: "f", metaKey: true }), null);
+    assert.equal(shortcutFor({ key: "f", altKey: true }), null);
+  });
+
   test("Ctrl, ⌘ and Alt combos never trigger list actions", () => {
     assert.equal(shortcutFor({ key: "k", metaKey: true }), null);
     assert.equal(shortcutFor({ key: "k", ctrlKey: true }), null);

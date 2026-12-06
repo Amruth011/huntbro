@@ -1,5 +1,5 @@
 /** Keyboard shortcuts for the dashboard application list (Gmail/Linear style). */
-export type ListShortcut = "search" | "next" | "prev" | "toggle" | "open" | "edit" | "log" | "briefing" | "help" | "escape";
+export type ListShortcut = "search" | "next" | "prev" | "toggle" | "open" | "edit" | "log" | "followup" | "briefing" | "help" | "escape";
 
 export type KeyLike = { key: string; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean };
 
@@ -14,6 +14,7 @@ export function shortcutFor(e: KeyLike): ListShortcut | null {
     case "Enter": case "o": case "O": return "open";
     case "e": case "E": return "edit";
     case "l": case "L": return "log";
+    case "f": case "F": return "followup";
     case "b": case "B": return "briefing";
     case "?": return "help";
     case "Escape": return "escape";
@@ -49,6 +50,7 @@ export const LIST_SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ["Enter"], label: "Open application" },
   { keys: ["e"], label: "Edit application" },
   { keys: ["l"], label: "Log a call, email, interview or note" },
+  { keys: ["f"], label: "Write a follow-up" },
   { keys: ["b"], label: "Open interview briefing" },
   { keys: ["Esc"], label: "Clear highlight and selection" },
   { keys: ["?"], label: "Show these shortcuts" },

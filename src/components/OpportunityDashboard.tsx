@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { JobWorkflowMenu } from "@/components/JobWorkflowMenu";
 import { KeyboardShortcutsDialog } from "@/components/KeyboardShortcutsDialog";
 import { QuickLogDialog } from "@/components/QuickLogDialog";
+import { JobFollowUpDialog } from "@/components/FollowUpDialog";
 import { PipelineFunnel } from "@/components/PipelineFunnel";
 
 import { ExternalLink, Keyboard, Search, Pencil, Trash2, Plus, X } from "lucide-react";
@@ -161,6 +162,7 @@ export function OpportunityDashboard({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [logJob, setLogJob] = useState<Opportunity | null>(null);
+  const [followJob, setFollowJob] = useState<Opportunity | null>(null);
   const canAct = !readOnly && !!onEdit;
   const activeIndex = activeId ? filtered.findIndex((o) => o.id === activeId) : -1;
   const activeJob = activeIndex >= 0 ? filtered[activeIndex] : undefined;
@@ -203,6 +205,7 @@ export function OpportunityDashboard({
         case "open": if (!st.canAct) return; e.preventDefault(); void navigate({ to: "/jobs/$id", params: { id: job.id } }); return;
         case "edit": if (!st.canAct) return; e.preventDefault(); st.onEdit?.(job.id); return;
         case "log": if (!st.canAct) return; e.preventDefault(); setLogJob(job); return;
+        case "followup": if (!st.canAct) return; e.preventDefault(); setFollowJob(job); return;
         case "briefing": if (!st.canAct) return; e.preventDefault(); void navigate({ to: "/briefing/$id", params: { id: job.id } }); return;
       }
     };
@@ -745,6 +748,7 @@ export function OpportunityDashboard({
           </p>
           <KeyboardShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
           {logJob && <QuickLogDialog job={logJob} open onOpenChange={(o) => { if (!o) setLogJob(null); }} />}
+          {followJob && <JobFollowUpDialog job={followJob} open onOpenChange={(o) => { if (!o) setFollowJob(null); }} />}
         </>
       )}
     </div>
