@@ -42,8 +42,8 @@ export function FollowUpDialog({
         user_id: user.id,
         job_id: job.id,
         kind: "email",
-        title: `Follow-up sent (${label.toLowerCase()})`,
-        body: `${via === "email" ? `Opened in email${email.trim() ? ` to ${email.trim()}` : ""}` : "Copied to send"}\n\n${draft.body.trim()}`.slice(0, 2000),
+        title: `Follow-up ${via === "email" ? "opened in email" : "copied"} (${label.toLowerCase()})`,
+        body: `${via === "email" ? `Opened in email${email.trim() ? ` to ${email.trim()}` : ""}` : "Copied to send"} — delivery not confirmed\n\nSubject: ${draft.subject.trim()}\n\n${draft.body.trim()}`.slice(0, 2400),
         occurred_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -75,25 +75,26 @@ export function FollowUpDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Write a follow-up</DialogTitle>
-          <DialogDescription className="truncate">{job.role} · {job.company}{WAITING_STATUSES.has(job.status ?? "Applied") ? ` · no reply for ${job.days} days` : ""}</DialogDescription>
+          <DialogDescription className="break-words">{job.role} · {job.company}{WAITING_STATUSES.has(job.status ?? "Applied") ? ` · quiet for ${job.days} days` : ""}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div role="radiogroup" aria-label="Message style" className="grid gap-2 sm:grid-cols-2">
             {FOLLOW_UP_TONES.map((t) => (
-              <button
+              <Button
                 key={t.value}
                 type="button"
+                variant="outline"
                 role="radio"
                 aria-checked={tone === t.value}
                 onClick={() => setTone(t.value)}
                 className={cn(
-                  "min-w-0 rounded-lg border px-3 py-2 text-left transition-colors",
+                  "h-auto min-w-0 flex-col items-start whitespace-normal rounded-lg border px-3 py-2 text-left transition-colors",
                   tone === t.value ? "border-primary bg-primary/10" : "hover:border-primary/50",
                 )}
               >
                 <span className="block text-sm font-medium">{t.label}</span>
                 <span className="block text-xs text-muted-foreground">{t.hint}</span>
-              </button>
+              </Button>
             ))}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -122,7 +123,7 @@ export function FollowUpDialog({
           <Button variant="outline" disabled={log.isPending} onClick={() => void copy()}><Copy className="mr-1 h-4 w-4" />Copy</Button>
           <Button disabled={log.isPending} onClick={openEmail}><Mail className="mr-1 h-4 w-4" />Open in email</Button>
         </DialogFooter>
-        <p className="text-xs text-muted-foreground">Either button adds the follow-up to this job's timeline and hides it from follow-ups for 7 days.</p>
+        <p className="text-xs text-muted-foreground">Delivery isn't confirmed. The draft is recorded and reminders pause for 7 days.</p>
       </DialogContent>
     </Dialog>
   );
@@ -153,7 +154,14 @@ export function JobFollowUpDialog({
     if (open && dates.isError) { toast.error("Couldn't open the follow-up for this job. Try again."); onOpenChange(false); }
   }, [open, dates.isError, onOpenChange]);
 
-  if (!open || !dates.data) return null;
+  if (!open) return null;
+  if (!dates.data) return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader><DialogTitle>Write a follow-up</DialogTitle><DialogDescription>Loading this application…</DialogDescription></DialogHeader>
+      </DialogContent>
+    </Dialog>
+  );
   const days = Math.max(0, quietDays(dates.data));
   return (
     <FollowUpDialog

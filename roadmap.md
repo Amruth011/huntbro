@@ -72,3 +72,9 @@ Do not replace the working local experience with a nonfunctional login wall or d
 - [x] Local resume reading never crashes
 - [x] Resumes under Job Tracker; Wins & Vents marked Private
 - [x] Browser check of dashboard, feed, nav (desktop + mobile)
+
+## Follow-up and interview loop
+- [x] Open the same follow-up writer from job menus and application details; retain separate new-contact outreach.
+- [x] Add interview thank-you tone and preserve the shared 7-day reminder snooze.
+- [x] Save debrief questions and takeaways to linked vault notes and log interview timeline entries without duplicating questions or losing mastery.
+- [x] Verify final copy/open labels, desktop/mobile dialogs, saved readback and failure handling; 135 rule tests pass and preview build is OK.

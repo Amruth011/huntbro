@@ -44,7 +44,7 @@ export function DebriefDialog({
   const save = useMutation({
     mutationFn: async () => {
       if (!user) throw new Error("Please sign in again to save the debrief.");
-      const { data, error } = await db.from("wins_vents").select("*").eq("kind", "interview");
+      const { data, error } = await db.from("wins_vents").select("*").eq("kind", "interview").eq("user_id", user.id);
       if (error) throw error;
       const existing = linkedInterview(job, (data ?? []) as Row[]);
       let saved: Record<string, unknown> | null = null;
@@ -52,13 +52,14 @@ export function DebriefDialog({
         try {
           const value: unknown = JSON.parse(existing.content);
           if (value && typeof value === "object" && !Array.isArray(value)) saved = value as Record<string, unknown>;
-        } catch { /* unreadable notes are replaced by this debrief */ }
+        } catch { throw new Error("Couldn't read your saved interview notes. They have not been changed."); }
+        if (!saved) throw new Error("Couldn't read your saved interview notes. They have not been changed.");
       }
       const { notes, added } = applyDebrief(saved, job, input);
       const content = JSON.stringify(notes);
       const write = existing
-        ? await db.from("wins_vents").update({ content }).eq("id", existing.id)
-        : await db.from("wins_vents").insert({ user_id: user.id, kind: "interview", content, company: job.company });
+        ? await db.from("wins_vents").update({ content }).eq("id", existing.id).eq("user_id", user.id).select("id").single()
+        : await db.from("wins_vents").insert({ user_id: user.id, kind: "interview", content, company: job.company }).select("id").single();
       if (write.error) throw write.error;
       const event = await supabase.from("job_events").insert({
         user_id: user.id,
@@ -84,11 +85,11 @@ export function DebriefDialog({
   });
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); onOpenChange(o); }}>
+    <Dialog open={open} onOpenChange={(o) => { if (save.isPending) return; if (!o) reset(); onOpenChange(o); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Debrief this round</DialogTitle>
-          <DialogDescription className="truncate">{job.company} · {job.role}</DialogDescription>
+          <DialogDescription className="break-words">{job.company} · {job.role}</DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (canSaveDebrief(input) && !save.isPending) save.mutate(); }}>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -111,7 +112,7 @@ export function DebriefDialog({
             <Textarea id="debrief-takeaways" rows={3} value={takeaways} onChange={(e) => setTakeaways(e.target.value)} placeholder="e.g. Struggled on caching; they care about testing" maxLength={1000} />
           </div>
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="button" variant="ghost" disabled={save.isPending} onClick={() => { reset(); onOpenChange(false); }}>Cancel</Button>
             <Button type="submit" disabled={!canSaveDebrief(input) || save.isPending}>{save.isPending ? "Saving…" : "Save debrief"}</Button>
           </DialogFooter>
         </form>
