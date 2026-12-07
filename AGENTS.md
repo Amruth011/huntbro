@@ -26,5 +26,5 @@
 - The weekly update (`src/lib/weekly-digest.ts`, "Copy weekly update" on the weekly goal card) is plain text built only from recorded stages, reusing weekly-goal, action-center and stale-triage helpers so its numbers match the dashboard.
 - Dashboard list shortcuts (`src/lib/list-shortcuts.ts`, wired in `OpportunityDashboard`) use one window keydown listener that ignores modifier combos, text fields, menus and open dialogs, so Ctrl/⌘ K and typing are never hijacked; actions reuse existing selection, QuickLogDialog and routes.
 - One follow-up writer (`FollowUpDialog`/`JobFollowUpDialog`): logs copy/open, not delivery, plus a shared 7-day snooze; drafts never invent achievements.
-- One debrief writer (`DebriefDialog`, `src/lib/interview-debrief.ts`) from every entry point: appends questions so mastery indices never shift, logs one interview event; no new table.
-- `QuickLogDialog` saves the event first, then an optional stage change (`src/lib/quick-log.ts`); default keeps the stage and a failed change is reported.
+- One debrief writer (`DebriefDialog`, `src/lib/interview-debrief.ts`): appends questions so mastery indices never shift, logs one interview event; no new table.
+- `QuickLogDialog` saves the event first, then an optional stage change (`src/lib/quick-log.ts`); default keeps it, failures are reported.
