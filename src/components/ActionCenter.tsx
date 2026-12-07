@@ -13,6 +13,7 @@ import { FOLLOW_UP_SNOOZE_EVENT, FOLLOW_UP_SNOOZE_KEY as SNOOZE_KEY, STALE_DAYS,
 import { findStaleApplications, snoozeStale, STALE_SNOOZE_KEY } from "@/lib/stale-triage";
 import { StaleTriageDialog } from "@/components/StaleTriageDialog";
 import { FollowUpDialog } from "@/components/FollowUpDialog";
+import { DebriefDialog } from "@/components/DebriefDialog";
 import { ROUTINE_TASKS, EVENT, loadRoutine, saveRoutine, toggleTask, markRoutine, type RoutineTask } from "@/lib/daily-routine";
 
 type Panel = "followups" | "interviews" | "offers";
@@ -26,6 +27,7 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
   const [staleSnoozed, setStaleSnoozed] = useState<Record<string, number>>({});
   const [triageOpen, setTriageOpen] = useState(false);
   const [writing, setWriting] = useState<{ id: string; company: string; role: string; days: number } | null>(null);
+  const [debriefing, setDebriefing] = useState<{ id: string; company: string; role: string } | null>(null);
 
   useEffect(() => {
     const readSnoozed = () => { try { setSnoozed(JSON.parse(localStorage.getItem(SNOOZE_KEY) || "{}")); } catch { /* ignore */ } };
@@ -137,6 +139,9 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
       {writing && (
         <FollowUpDialog key={writing.id} job={writing} open onOpenChange={(o) => { if (!o) setWriting(null); }} onSent={() => snooze(writing.id)} />
       )}
+      {debriefing && (
+        <DebriefDialog key={debriefing.id} job={debriefing} open onOpenChange={(o) => { if (!o) setDebriefing(null); }} />
+      )}
       <StaleTriageDialog open={triageOpen} onOpenChange={setTriageOpen} jobs={stale} onKeepWaiting={keepWaiting} />
 
       {open && (
@@ -168,13 +173,16 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
           {(open === "interviews" || open === "offers") && (
             <ul className="divide-y">
               {(open === "interviews" ? s.interviews : s.offers).slice(0, 6).map((j) => (
-                <li key={j.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2">
+                <li key={j.id} className="grid grid-cols-1 gap-2 py-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <Link to="/jobs/$id" params={{ id: j.id }} className="min-w-0 hover:underline">
                     <span className="block truncate text-sm font-medium">{j.role} · {j.company}</span>
                     <span className="text-xs text-muted-foreground">{j.status}</span>
                   </Link>
                   {open === "interviews" ? (
-                    <Button asChild size="sm" variant="outline"><Link to="/briefing/$id" params={{ id: j.id }}>Briefing</Link></Button>
+                    <div className="flex gap-2">
+                      <Button asChild size="sm" variant="outline"><Link to="/briefing/$id" params={{ id: j.id }}>Briefing</Link></Button>
+                      <Button size="sm" variant="ghost" onClick={() => setDebriefing({ id: j.id, company: j.company, role: j.role })}>Debrief</Button>
+                    </div>
                   ) : (
                     <Button asChild size="sm" variant="outline"><Link to="/jobs/$id" params={{ id: j.id }} search={{ tool: "offer" }}>Negotiate</Link></Button>
                   )}

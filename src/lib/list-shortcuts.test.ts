@@ -23,6 +23,13 @@ describe("dashboard keyboard shortcuts", () => {
     assert.equal(shortcutFor({ key: "f", altKey: true }), null);
   });
 
+  test("d and D open the interview debrief; modifier combinations keep their own meaning", () => {
+    assert.equal(shortcutFor({ key: "d" }), "debrief");
+    assert.equal(shortcutFor({ key: "D" }), "debrief");
+    assert.equal(shortcutFor({ key: "d", ctrlKey: true }), null);
+    assert.equal(shortcutFor({ key: "d", metaKey: true }), null);
+  });
+
   test("Ctrl, ⌘ and Alt combos never trigger list actions", () => {
     assert.equal(shortcutFor({ key: "k", metaKey: true }), null);
     assert.equal(shortcutFor({ key: "k", ctrlKey: true }), null);

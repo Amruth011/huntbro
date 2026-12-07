@@ -78,3 +78,9 @@ Do not replace the working local experience with a nonfunctional login wall or d
 - [x] Add interview thank-you tone and preserve the shared 7-day reminder snooze.
 - [x] Save debrief questions and takeaways to linked vault notes and log interview timeline entries without duplicating questions or losing mastery.
 - [x] Verify final copy/open labels, desktop/mobile dialogs, saved readback and failure handling; 135 rule tests pass and preview build is OK.
+
+## Interview loop completion
+- [x] Debrief reachable from job menus, job page, Action Center interviews and the `d` shortcut.
+- [x] Briefing shows the resume sent and a calendar button for the next interview.
+- [x] Activity logger can move the stage in the same save; default keeps the stage.
+- [x] 140 rule tests pass; desktop and phone checks passed with a throwaway account, then cleaned up.

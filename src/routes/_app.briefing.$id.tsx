@@ -3,11 +3,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
-import { ArrowLeft, CalendarClock, ExternalLink, NotebookPen, Pencil, Printer } from "lucide-react";
+import { ArrowLeft, CalendarClock, ExternalLink, FileText, NotebookPen, Pencil, Printer } from "lucide-react";
 import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { DebriefDialog } from "@/components/DebriefDialog";
+import { InterviewCalendarMenu } from "@/components/InterviewCalendarMenu";
 import { buildBriefing, QUESTIONS_TO_ASK, type BriefingNotes, type BriefingRow } from "@/lib/interview-briefing";
 import type { Job, JobEvent } from "@/lib/jobs-shared";
 
@@ -64,6 +65,18 @@ function InterviewBriefing() {
     },
   });
 
+  const resumeId = job.data?.resume_id ?? null;
+  // Optional extra: the briefing still loads if the resume name can't be read.
+  const resume = useQuery({
+    queryKey: ["briefing-resume", user?.id, resumeId],
+    enabled: !!user && !!resumeId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("resumes").select("id,name,file_name").eq("id", resumeId as string).maybeSingle();
+      if (error) throw error;
+      return data as { id: string; name: string; file_name: string | null } | null;
+    },
+  });
+
   const b = useMemo(() => job.data ? buildBriefing(job.data, events.data ?? [], rows.data ?? []) : null, [job.data, events.data, rows.data]);
 
   if (!user || job.isPending || events.isPending || rows.isPending) {
@@ -102,10 +115,19 @@ function InterviewBriefing() {
           <h1 className="break-words text-2xl font-semibold">{j.company} · {j.role}</h1>
           {facts && <p className="text-muted-foreground">{facts}</p>}
           {b.nextInterview ? (
-            <p className="flex items-center gap-1.5 font-medium"><CalendarClock className="h-4 w-4 shrink-0" />Next: {b.nextInterview.title} — {when(b.nextInterview.occurred_at)}</p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p className="flex min-w-0 items-center gap-1.5 font-medium"><CalendarClock className="h-4 w-4 shrink-0" /><span className="min-w-0 break-words">Next: {b.nextInterview.title} — {when(b.nextInterview.occurred_at)}</span></p>
+              <div className="interview-no-print"><InterviewCalendarMenu event={{ id: b.nextInterview.id, title: `${j.company} · ${j.role} · ${b.nextInterview.title}`, start: b.nextInterview.occurred_at, description: b.nextInterview.body ?? "" }} /></div>
+            </div>
           ) : b.notes?.date ? (
-            <p className="flex items-center gap-1.5 font-medium"><CalendarClock className="h-4 w-4 shrink-0" />Interview date: {b.notes.date}</p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p className="flex items-center gap-1.5 font-medium"><CalendarClock className="h-4 w-4 shrink-0" />Interview date: {b.notes.date}</p>
+              <div className="interview-no-print"><InterviewCalendarMenu event={{ id: b.notes.id, title: `${j.company} · ${j.role}`, start: b.notes.date, allDay: true, description: b.notes.rounds }} /></div>
+            </div>
           ) : null}
+          {(resume.data || j.resume_version) && (
+            <p className="flex items-start gap-1.5"><FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 break-words">Resume you sent: <span className="font-medium">{[resume.data?.name, j.resume_version].filter(Boolean).join(" · ")}</span>{resume.data && <> — <Link to="/resumes" className="interview-no-print text-primary underline">open in Resumes</Link></>}</span></p>
+          )}
           {j.url && <a href={j.url} target="_blank" rel="noreferrer" className="interview-no-print inline-flex items-center gap-1 text-primary hover:underline">Open job posting<ExternalLink className="h-3.5 w-3.5" /></a>}
         </header>
 

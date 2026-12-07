@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { ClipboardList, FileSearch, GraduationCap, Mail, Send } from "lucide-react";
+import { ClipboardList, FileSearch, GraduationCap, Mail, NotebookPen, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AtsMatcher } from "@/components/AtsMatcher";
+import { DebriefDialog } from "@/components/DebriefDialog";
 import { JobFollowUpDialog } from "@/components/FollowUpDialog";
 import { OfferComparator } from "@/components/OfferComparator";
 import { canNegotiateOffer, type WorkflowResume } from "@/lib/job-workflow";
@@ -16,14 +17,17 @@ export function JobWorkflowTools({ job, resumes, jobs, resumesPending, resumesEr
   const linked = resumes.find((resume) => resume.id === job.resume_id);
   const matchTrigger = useRef<HTMLButtonElement>(null);
   const [followOpen, setFollowOpen] = useState(false);
+  const [debriefOpen, setDebriefOpen] = useState(false);
   return (
     <div className="flex flex-wrap gap-2">
       <Button ref={matchTrigger} variant="outline" onClick={() => onToolChange("ats")}><FileSearch className="mr-2 h-4 w-4" />Match resume</Button>
       <Button variant="outline" asChild><Link to="/interview-prep" search={{ job: job.id }}><GraduationCap className="mr-2 h-4 w-4" />Prepare for interview</Link></Button>
       <Button variant="outline" asChild><Link to="/briefing/$id" params={{ id: job.id }}><ClipboardList className="mr-2 h-4 w-4" />Interview briefing</Link></Button>
+      <Button variant="outline" onClick={() => setDebriefOpen(true)}><NotebookPen className="mr-2 h-4 w-4" />Debrief interview</Button>
       <Button variant="outline" onClick={() => setFollowOpen(true)}><Mail className="mr-2 h-4 w-4" />Write follow-up</Button>
       <Button variant="outline" asChild><Link to="/outreach" search={{ job: job.id }}><Send className="mr-2 h-4 w-4" />Message a new contact</Link></Button>
       <JobFollowUpDialog job={job} open={followOpen} onOpenChange={setFollowOpen} />
+      <DebriefDialog job={job} open={debriefOpen} onOpenChange={setDebriefOpen} />
       {canNegotiateOffer(job) && <OfferComparator key={job.id} jobs={[job, ...jobs.filter((item) => item.id !== job.id)]} initialJobId={job.id} controlledOpen={tool === "offer"} onOpenChange={(open) => onToolChange(open ? "offer" : undefined)} />}
       <Dialog open={tool === "ats"} onOpenChange={(open) => { if (!open) onToolChange(undefined); }}>
         <DialogContent onCloseAutoFocus={(event) => { event.preventDefault(); matchTrigger.current?.focus(); }} className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl overflow-y-auto p-4 sm:p-6">
