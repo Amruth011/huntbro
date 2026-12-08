@@ -155,7 +155,7 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
                     <span className="flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3 w-3" />No reply for {j.days} days</span>
                   </Link>
                   <div className="flex gap-2">
-                    <Button size="sm" onClick={() => setWriting({ id: j.id, company: j.company, role: j.role, days: j.days })}><Mail className="mr-1 h-3.5 w-3.5" />Write follow-up</Button>
+                    <Button size="sm" onClick={() => setWriting({ id: j.id, company: j.company, role: j.role, days: j.days })}><Mail className="mr-1 h-3.5 w-3.5" />Write follow-up<kbd aria-hidden="true" title="Press f for the highlighted application in the dashboard list" className="ml-1 hidden rounded border px-1 font-mono text-[10px] sm:inline-flex">f</kbd></Button>
                     <Button size="sm" variant="ghost" onClick={() => snooze(j.id)}>Followed up</Button>
                   </div>
                 </li>
@@ -180,8 +180,8 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
                   </Link>
                   {open === "interviews" ? (
                     <div className="flex gap-2">
-                      <Button asChild size="sm" variant="outline"><Link to="/briefing/$id" params={{ id: j.id }}>Briefing</Link></Button>
-                      <Button size="sm" variant="ghost" onClick={() => setDebriefing({ id: j.id, company: j.company, role: j.role })}>Debrief</Button>
+                      <Button asChild size="sm" variant="outline"><Link to="/briefing/$id" params={{ id: j.id }}>Briefing<kbd aria-hidden="true" title="Press b for the highlighted application in the dashboard list" className="ml-1 hidden rounded border px-1 font-mono text-[10px] sm:inline-flex">b</kbd></Link></Button>
+                      <Button size="sm" variant="ghost" onClick={() => setDebriefing({ id: j.id, company: j.company, role: j.role })}>Debrief<kbd aria-hidden="true" title="Press d for the highlighted application in the dashboard list" className="ml-1 hidden rounded border px-1 font-mono text-[10px] sm:inline-flex">d</kbd></Button>
                     </div>
                   ) : (
                     <Button asChild size="sm" variant="outline"><Link to="/jobs/$id" params={{ id: j.id }} search={{ tool: "offer" }}>Negotiate</Link></Button>
