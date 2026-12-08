@@ -16,19 +16,26 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X, Sparkles, CheckCircle2, Calendar } from "lucide-react";
+import { Bookmark, ExternalLink, Trash2, Bell, Plus, Pencil, Save, X, Sparkles, CheckCircle2, Calendar, Search } from "lucide-react";
 import { toast } from "sonner";
 import { undoableDelete } from "@/lib/undo";
 import { EmptyState } from "@/components/EmptyState";
 import { ResumeDropzone } from "@/components/ResumeDropzone";
+import { SAVED_VIEWS, filterSaved, savedViewCounts, toSavedView, type SavedView } from "@/lib/saved-jobs-filter";
 
 
 
 export const Route = createFileRoute("/_app/saved")({
   errorComponent: ({ error }) => <RouteError error={error} title="Saved jobs failed to load" />,
   notFoundComponent: () => <RouteNotFound />,
-  validateSearch: (search: Record<string, unknown>): { apply?: string } =>
-    typeof search.apply === "string" ? { apply: search.apply } : {},
+  validateSearch: (search: Record<string, unknown>): { apply?: string; view?: string; q?: string } => {
+    const out: { apply?: string; view?: string; q?: string } = {};
+    const { apply, view, q } = search;
+    if (typeof apply === "string") out.apply = apply;
+    if (typeof view === "string" && view) out.view = view;
+    if (typeof q === "string" && q) out.q = q.slice(0, 120);
+    return out;
+  },
   head: () => ({
     meta: [
       { property: "og:title", content: "Saved jobs — Huntbro" },
@@ -327,7 +334,8 @@ function SavedJobs() {
   };
 
   // Deep link: /saved?apply=<id> opens the full "Mark as applied" flow
-  const { apply: applyParam } = Route.useSearch();
+  const { apply: applyParam, view: viewParam, q: query = "" } = Route.useSearch();
+  const view = toSavedView(viewParam);
   const navigate = Route.useNavigate();
   const handledApplyParam = useRef<string | null>(null);
   useEffect(() => {
@@ -336,7 +344,7 @@ function SavedJobs() {
     if (!item) return;
     handledApplyParam.current = applyParam;
     openApplyDialog(item);
-    navigate({ search: {}, replace: true });
+    void navigate({ to: ".", search: (prev) => ({ ...(prev.view ? { view: prev.view } : {}), ...(prev.q ? { q: prev.q } : {}) }), replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applyParam, items]);
 
@@ -434,6 +442,16 @@ function SavedJobs() {
       status: item.status ?? "Saved",
     });
   };
+
+  const setFilter = (next: { view?: SavedView; q?: string }) => {
+    const v = next.view ?? view;
+    const text = next.q ?? query;
+    void navigate({ to: ".", search: { ...(v !== "all" ? { view: v } : {}), ...(text ? { q: text } : {}) }, replace: true });
+  };
+  const nowDate = new Date();
+  const counts = savedViewCounts(items, nowDate);
+  const visible = filterSaved(items, { query, view }, nowDate);
+  const filtering = view !== "all" || !!query.trim();
 
   const now = Date.now();
   const dueReminders = items.filter(
@@ -542,6 +560,50 @@ function SavedJobs() {
       </div>
 
       <div className="space-y-3">
+        {!isLoading && !isError && items.length > 0 && (
+          <div className="space-y-2" role="search" aria-label="Find a saved job">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input
+                type="search"
+                aria-label="Search saved jobs"
+                className="pl-9"
+                value={query}
+                onChange={(e) => setFilter({ q: e.target.value })}
+                placeholder="Search title, company, link or notes…"
+                maxLength={120}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {SAVED_VIEWS.map((v) => {
+                const on = view === v.value;
+                return (
+                  <button
+                    key={v.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setFilter({ view: v.value })}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background text-foreground hover:bg-muted"}`}
+                  >
+                    {v.label}
+                    <span className="tabular-nums">{counts[v.value]}</span>
+                  </button>
+                );
+              })}
+              {filtering && (
+                <span className="ml-auto text-xs text-muted-foreground" role="status">
+                  Showing {visible.length} of {items.length}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+        {!isLoading && !isError && items.length > 0 && visible.length === 0 && (
+          <div className="rounded-xl border border-dashed border-border bg-card p-6 text-center text-sm">
+            <p className="font-medium">{view === "due" && !query.trim() ? "Nothing is due right now." : "No saved jobs match."}</p>
+            <Button variant="outline" size="sm" className="mt-3" onClick={() => void navigate({ to: ".", search: {}, replace: true })}>Show all saved jobs</Button>
+          </div>
+        )}
         {isLoading && <CardListSkeleton count={4} />}
         {!isLoading && isError && (
           <ErrorState message={(error as Error)?.message} onRetry={() => refetch()} />
@@ -555,7 +617,7 @@ function SavedJobs() {
             onAction={() => document.getElementById("saved-quick-add")?.scrollIntoView({ behavior: "smooth", block: "center" })}
           />
         )}
-        {items.map((it) => {
+        {visible.map((it) => {
           const isEditing = editingId === it.id;
           return (
             <div key={it.id} className="rounded-2xl border border-border bg-card p-4 transition-colors hover:border-primary/30">

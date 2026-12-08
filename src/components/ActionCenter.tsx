@@ -163,7 +163,7 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
               {s.followUps.length > 5 && <li className="py-2 text-xs text-muted-foreground">+{s.followUps.length - 5} more waiting</li>}
               {savedDue.length > 0 && (
                 <li className="py-2 text-sm">
-                  <Link to="/saved" className="font-medium text-primary hover:underline">
+                  <Link to="/saved" search={{ view: "due" }} className="font-medium text-primary hover:underline">
                     {savedDue.length} saved job{savedDue.length === 1 ? " has a" : "s have"} reminder or deadline due →
                   </Link>
                 </li>
