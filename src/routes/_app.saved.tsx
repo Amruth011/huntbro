@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import { undoableDelete } from "@/lib/undo";
 import { EmptyState } from "@/components/EmptyState";
 import { ResumeDropzone } from "@/components/ResumeDropzone";
-import { SAVED_VIEWS, filterSaved, savedViewCounts, toSavedView, type SavedView } from "@/lib/saved-jobs-filter";
+import { SAVED_VIEWS, deadlinePassed, filterSaved, postponedReminder, reminderDue, savedViewCounts, toSavedView, type SavedView } from "@/lib/saved-jobs-filter";
 
 
 
@@ -313,8 +313,24 @@ function SavedJobs() {
       const { error } = await supabase.from("saved_jobs").update({ status }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
+      qc.invalidateQueries({ queryKey: ["action-center-saved"] });
+    },
     onError: (e: Error) => toast.error(e.message),
+  });
+
+  const postpone = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("saved_jobs").update({ reminder_at: postponedReminder(new Date(), 3) }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Reminder moved 3 days ahead");
+      qc.invalidateQueries({ queryKey: ["saved_jobs", user?.id] });
+      qc.invalidateQueries({ queryKey: ["action-center-saved"] });
+    },
+    onError: (e: Error) => toast.error("Couldn't move the reminder: " + e.message),
   });
 
   const openApplyDialog = (item: SavedJob) => {
@@ -453,11 +469,6 @@ function SavedJobs() {
   const visible = filterSaved(items, { query, view }, nowDate);
   const filtering = view !== "all" || !!query.trim();
 
-  const now = Date.now();
-  const dueReminders = items.filter(
-    (i) => i.reminder_at && new Date(i.reminder_at).getTime() <= now
-  );
-
   return (
     <div className="space-y-6 pb-20 md:pb-0">
       <div>
@@ -469,16 +480,13 @@ function SavedJobs() {
         </p>
       </div>
 
-      {dueReminders.length > 0 && (
-        <div className="rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm">
-          <div className="mb-2 flex items-center gap-2 font-medium">
-            <Bell className="h-4 w-4 text-primary" /> Reminders due
-          </div>
-          <ul className="space-y-1 text-muted-foreground">
-            {dueReminders.map((r) => (
-              <li key={r.id}>• {r.title}{r.company ? ` @ ${r.company}` : ""}</li>
-            ))}
-          </ul>
+      {counts.due > 0 && view !== "due" && (
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-primary/40 bg-primary/10 p-4 text-sm">
+          <p className="flex min-w-0 items-center gap-2 font-medium">
+            <Bell className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0">{counts.due} saved job{counts.due === 1 ? " has a" : "s have a"} reminder or deadline due</span>
+          </p>
+          <Button size="sm" onClick={() => void navigate({ to: ".", search: { view: "due" }, replace: true })}>Show due</Button>
         </div>
       )}
 
@@ -748,6 +756,16 @@ function SavedJobs() {
                         >
                           <ExternalLink className="h-3.5 w-3.5" /> Open job post
                         </a>
+                      )}
+                      {reminderDue(it, nowDate) && (
+                        <Button variant="outline" size="sm" className="h-7 px-2 text-[11px]" disabled={postpone.isPending} onClick={() => postpone.mutate(it.id)}>
+                          <Bell className="h-3.5 w-3.5" /> Remind me in 3 days
+                        </Button>
+                      )}
+                      {deadlinePassed(it, nowDate) && (
+                        <Button variant="outline" size="sm" className="h-7 px-2 text-[11px]" disabled={updateStatus.isPending} onClick={() => updateStatus.mutate({ id: it.id, status: "Expired" })}>
+                          <X className="h-3.5 w-3.5" /> Mark expired
+                        </Button>
                       )}
                     </div>
                     <div className="flex items-center gap-1.5">
