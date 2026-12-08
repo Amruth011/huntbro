@@ -37,7 +37,7 @@ describe("saved jobs search and due view", () => {
   test("views combine with search and counts match what each view lists", () => {
     const items = [
       { ...base, reminder_at: past },
-      { ...base, title: "Backend Engineer", company: "Beta", priority: "High" },
+      { ...base, title: "Backend Engineer", company: "Beta", url: "https://beta.io/jobs/7", priority: "High" },
       { ...base, title: "Designer", company: "Acme", status: "Expired", priority: "High", deadline_at: past },
     ];
     assert.deepEqual(savedViewCounts(items, now), { all: 3, due: 1, high: 1, expired: 1 });
