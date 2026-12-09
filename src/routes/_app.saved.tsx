@@ -747,6 +747,11 @@ function SavedJobs() {
                   {/* Footer actions */}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
                     <div className="flex flex-wrap items-center gap-1.5">
+                      {it.status === "Saved" && (
+                        <Button size="sm" className="h-7 px-2 text-[11px]" onClick={() => openApplyDialog(it)}>
+                          <CheckCircle2 className="h-3.5 w-3.5" /> Apply now
+                        </Button>
+                      )}
                       {it.url && (
                         <a
                           href={it.url}

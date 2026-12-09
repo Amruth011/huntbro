@@ -1,4 +1,9 @@
 # Spreadsheet import
+## Saved-job quick actions
+- [x] Add a direct Apply now button using the existing application dialog.
+- [ ] Connect saved-job quick-search actions to apply, open post, filtered view and reminders.
+- [ ] Verify desktop/mobile handoffs and reminder persistence using isolated fixtures.
+
 - [x] Import past applications from CSV/TSV with column matching, preview, duplicate skipping and Undo.
 - [x] Pipeline hygiene: review 30+ day silent applications and mark them Ghosted in one go.
 - [x] Bulk select applications on the job list to change status or delete, with Undo.
