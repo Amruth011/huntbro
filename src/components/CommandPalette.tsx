@@ -31,6 +31,9 @@ import {
   Trophy,
   Play,
 } from "lucide-react";
+import { JobFollowUpDialog } from "@/components/FollowUpDialog";
+import { DebriefDialog } from "@/components/DebriefDialog";
+import { QuickLogDialog } from "@/components/QuickLogDialog";
 import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
@@ -66,6 +69,13 @@ export function CommandPalette({ open, onOpenChange }: Props) {
   const qc = useQueryClient();
   const [query, setQuery] = useState("");
   const [selectedJob, setSelectedJob] = useState<JobLite | null>(null);
+  const [workflow, setWorkflow] = useState<{ action: "followup" | "debrief" | "log"; job: JobLite } | null>(null);
+  const closeWorkflow = (nextOpen: boolean) => { if (!nextOpen) setWorkflow(null); };
+  const workflowDialog = workflow && (
+    workflow.action === "followup" ? <JobFollowUpDialog key={workflow.job.id} job={workflow.job} open onOpenChange={closeWorkflow} /> :
+    workflow.action === "debrief" ? <DebriefDialog key={workflow.job.id} job={workflow.job} open onOpenChange={closeWorkflow} /> :
+    <QuickLogDialog key={workflow.job.id} job={workflow.job} open onOpenChange={closeWorkflow} />
+  );
 
   useEffect(() => {
     if (!open) {
@@ -77,7 +87,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
   const { data: jobs } = useQuery({
     enabled: open,
     queryKey: ["cmdk-jobs"],
-    staleTime: 30_000,
+    staleTime: 0,
     queryFn: async () => {
       const { data } = await supabase
         .from("jobs")
@@ -170,6 +180,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
     const job = selectedJob;
     const jump = (status: string) => runAction(() => statusMutation.mutate({ id: job.id, status }));
     return (
+      <>
       <CommandDialog open={open} onOpenChange={onOpenChange}>
         <div className="flex items-center gap-2 border-b px-3 py-2 text-xs">
           <button
@@ -192,6 +203,18 @@ export function CommandPalette({ open, onOpenChange }: Props) {
         <CommandList>
           <CommandEmpty>No matching action.</CommandEmpty>
           <CommandGroup heading="Quick actions">
+            <CommandItem value="write follow up email thank you" onSelect={() => runAction(() => setWorkflow({ action: "followup", job }))}>
+              <Send className="mr-2 h-4 w-4" /> Write a follow-up
+            </CommandItem>
+            <CommandItem value="interview briefing preparation sheet" onSelect={() => run(() => navigate({ to: "/briefing/$id", params: { id: job.id } }))}>
+              <FileText className="mr-2 h-4 w-4" /> Interview briefing
+            </CommandItem>
+            <CommandItem value="debrief interview questions takeaways" onSelect={() => runAction(() => setWorkflow({ action: "debrief", job }))}>
+              <MessageSquareText className="mr-2 h-4 w-4" /> Debrief interview
+            </CommandItem>
+            <CommandItem value="log activity email call interview note" onSelect={() => runAction(() => setWorkflow({ action: "log", job }))}>
+              <PlusCircle className="mr-2 h-4 w-4" /> Log activity
+            </CommandItem>
             <CommandItem value="mark applied" onSelect={() => jump("Applied")}>
               <CheckCircle2 className="mr-2 h-4 w-4" /> Mark as Applied
             </CommandItem>
@@ -208,7 +231,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
               value="add follow up reminder"
               onSelect={() => runAction(() => addFollowUp.mutate(job))}
             >
-              <CalendarPlus className="mr-2 h-4 w-4" /> Add follow-up (in 3 days)
+              <CalendarPlus className="mr-2 h-4 w-4" /> Add reminder note (in 3 days)
             </CommandItem>
             <CommandItem
               value="open detail view"
@@ -229,11 +252,14 @@ export function CommandPalette({ open, onOpenChange }: Props) {
           </CommandGroup>
         </CommandList>
       </CommandDialog>
+      {workflowDialog}
+      </>
     );
   }
 
   // ---------- Root view ----------
   return (
+    <>
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <CommandInput
         placeholder="Search jobs, run actions, or navigate…"
@@ -334,7 +360,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
       <div className="flex items-center justify-between border-t px-3 py-2 text-[10px] text-muted-foreground">
         <div className="flex items-center gap-1.5">
           <Search className="h-3 w-3" />
-          <span>Pick a job to mark applied, move status, or add follow-up</span>
+          <span>Pick a job for follow-up, interview tools, activity or status</span>
         </div>
         <div className="hidden gap-2 sm:flex">
           <kbd className="rounded bg-muted px-1.5 py-0.5">↑↓</kbd>
@@ -343,5 +369,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
         </div>
       </div>
     </CommandDialog>
+    {workflowDialog}
+    </>
   );
 }

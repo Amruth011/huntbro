@@ -88,3 +88,7 @@ Do not replace the working local experience with a nonfunctional login wall or d
 ## Saved jobs due loop
 - [x] Search plus All / Due now / High priority / Expired views on Saved jobs; dashboard due link opens Due now.
 - [x] Due saved jobs clear in one click (remind in 3 days, mark expired); 147 rule tests pass; desktop and phone checks passed with a throwaway account, then cleaned up.
+
+## Quick-search workflow completion
+- [x] Connect existing follow-up, briefing, debrief and activity tools to the selected application in quick search.
+- [ ] Verify dialog handoffs, saved readback, reopening search and phone layout.
