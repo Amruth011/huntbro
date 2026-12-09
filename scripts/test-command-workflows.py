@@ -11,7 +11,7 @@ USER={'id':UID,'email':'fixture@example.test','aud':'authenticated','role':'auth
 def encoded(value): return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip('=')
 # Synthetic session, served only to a fully intercepted test service.
 TOKEN=encoded({'alg':'HS256','typ':'JWT'})+'.'+encoded({'sub':UID,'exp':int(time.time())+3600,'aud':'authenticated'})+'.fixture'
-TABLES={'jobs':[{'id':JID,'user_id':UID,'company':'Fixture Labs','role':'Test Engineer','status':'Applied','applied_date':'2026-12-01','created_at':'2026-12-01T10:00:00Z','updated_at':'2026-12-01T10:00:00Z','notes':'Recorded test context','job_description':'Testing APIs'}], 'wins_vents':[], 'job_events':[]}
+TABLES={'jobs':[{'id':JID,'user_id':UID,'company':'Fixture Labs','role':'Test Engineer','status':'Applied','applied_date':'2026-12-01','created_at':'2026-12-01T10:00:00Z','updated_at':'2026-12-01T10:00:00Z','notes':'Recorded test context','job_description':'Testing APIs'}], 'wins_vents':[], 'job_events':[], 'saved_jobs':[{'id':'saved-fixture','user_id':UID,'title':'Saved Engineer','company':'Saved Labs','status':'Saved','priority':'Normal','url':'https://example.test/job','created_at':'2026-12-01T10:00:00Z','updated_at':'2026-12-01T10:00:00Z'}]}
 async def main():
  async with async_playwright() as p:
   browser=await p.chromium.launch(headless=True)
@@ -88,6 +88,40 @@ async def main():
    await page.get_by_role('option',name='Log activity',exact=True).click()
    await expect(page.get_by_label('What happened?',exact=True)).to_have_value('')
    await page.get_by_role('button',name='Cancel',exact=True).click()
+   async def select_saved():
+    await page.get_by_role('button',name=('Search' if page.viewport_size['width']<768 else 'Open command palette'),exact=True).filter(visible=True).click()
+    await page.get_by_role('combobox').fill('Saved Engineer')
+    await page.get_by_role('option',name=re.compile('Saved Engineer')).click()
+    await expect(page.get_by_role('option',name='Apply now',exact=True)).to_be_visible()
+   await select_saved()
+   await page.get_by_role('option',name='Apply now',exact=True).click()
+   await expect(page.get_by_role('heading',name='Mark as Applied',exact=True)).to_be_visible()
+   await expect(page.get_by_text('Saved Engineer @ Saved Labs',exact=True)).to_be_visible()
+   await page.get_by_role('button',name='Cancel',exact=True).click()
+   assert TABLES['saved_jobs'][0]['status']=='Saved'
+   await page.get_by_role('button',name='Apply now',exact=True).click()
+   await expect(page.get_by_role('heading',name='Mark as Applied',exact=True)).to_be_visible()
+   await page.get_by_role('dialog').screenshot(path=str(ROOT/'saved-mobile.png'))
+   await page.get_by_role('button',name='Cancel',exact=True).click()
+   print('check 6 ok: phone quick-search and card open the same application dialog without premature save')
+   await page.set_viewport_size({'width':1280,'height':1800})
+   await select_saved()
+   await page.get_by_role('option',name='Remind in 3 days',exact=True).click()
+   await expect(page.get_by_text('Reminder set for 3 days from now',exact=True)).to_be_visible()
+   from datetime import datetime, timezone
+   delta=(datetime.fromisoformat(TABLES['saved_jobs'][0]['reminder_at'].replace('Z','+00:00'))-datetime.now(timezone.utc)).total_seconds()
+   assert 259100 < delta <= 259200
+   await select_saved()
+   async with page.expect_popup() as popup:
+    await page.get_by_role('option',name='Open job post',exact=True).click()
+   opened=await popup.value
+   await expect(opened).to_have_url('https://example.test/job')
+   await opened.close()
+   await select_saved()
+   await page.get_by_role('option',name='View in Saved jobs',exact=True).click()
+   await expect(page.get_by_role('textbox',name='Search saved jobs',exact=True)).to_have_value('Saved Engineer')
+   await page.screenshot(path=str(ROOT/'saved-desktop.png'))
+   print('check 7 ok: saved reminder persists, post opens, and filtered view targets the selected role')
    assert not errors,errors
    print('check 5 ok: mobile handoff, cancel, clean reopen and no runtime errors')
   except Exception:
