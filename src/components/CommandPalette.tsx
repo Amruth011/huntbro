@@ -30,7 +30,9 @@ import {
   XCircle,
   Trophy,
   Play,
+  ExternalLink,
 } from "lucide-react";
+import { postponedReminder } from "@/lib/saved-jobs-filter";
 import { JobFollowUpDialog } from "@/components/FollowUpDialog";
 import { DebriefDialog } from "@/components/DebriefDialog";
 import { QuickLogDialog } from "@/components/QuickLogDialog";
@@ -61,6 +63,7 @@ const NAV_ACTIONS = [
 ] as const;
 
 type JobLite = Pick<Job, "id" | "role" | "company" | "status">;
+type SavedLite = { id: string; title: string; company: string | null; url: string | null; status: string };
 
 export function CommandPalette({ open, onOpenChange }: Props) {
   const openWalkthrough = useWalkthrough();
@@ -69,6 +72,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
   const qc = useQueryClient();
   const [query, setQuery] = useState("");
   const [selectedJob, setSelectedJob] = useState<JobLite | null>(null);
+  const [selectedSaved, setSelectedSaved] = useState<SavedLite | null>(null);
   const [workflow, setWorkflow] = useState<{ action: "followup" | "debrief" | "log"; job: JobLite } | null>(null);
   const closeWorkflow = (nextOpen: boolean) => { if (!nextOpen) setWorkflow(null); };
   const workflowDialog = workflow && (
@@ -81,6 +85,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
     if (!open) {
       setQuery("");
       setSelectedJob(null);
+      setSelectedSaved(null);
     }
   }, [open]);
 
@@ -99,17 +104,31 @@ export function CommandPalette({ open, onOpenChange }: Props) {
   });
 
   const { data: saved } = useQuery({
-    enabled: open && !selectedJob,
-    queryKey: ["cmdk-saved"],
-    staleTime: 30_000,
+    enabled: open && !selectedJob && !selectedSaved,
+    queryKey: ["cmdk-saved", user?.id],
+    staleTime: 0,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("saved_jobs")
-        .select("id, title, company")
+        .select("id, title, company, url, status")
         .order("updated_at", { ascending: false })
         .limit(20);
-      return data ?? [];
+      if (error) throw error;
+      return (data ?? []) as SavedLite[];
     },
+  });
+
+  const remindSaved = useMutation({
+    mutationFn: async (item: SavedLite) => {
+      if (!user || item.status !== "Saved") throw new Error("Only saved jobs can be reminded");
+      const { error } = await supabase.from("saved_jobs").update({ reminder_at: postponedReminder(new Date(), 3) }).eq("id", item.id).eq("status", "Saved");
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Reminder set for 3 days from now");
+      for (const key of ["saved_jobs", "action-center-saved", "cmdk-saved"]) void qc.invalidateQueries({ queryKey: [key] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Couldn't save reminder"),
   });
 
   const statusMutation = useMutation({
@@ -176,6 +195,27 @@ export function CommandPalette({ open, onOpenChange }: Props) {
   };
 
   // ---------- Action view for a selected job ----------
+  if (selectedSaved) {
+    const item = selectedSaved;
+    return (
+      <CommandDialog open={open} onOpenChange={onOpenChange}>
+        <div className="flex items-center gap-2 border-b px-3 py-2 text-xs">
+          <button type="button" onClick={() => { setSelectedSaved(null); setQuery(""); }} className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:bg-muted"><ChevronLeft className="h-3 w-3" />Back</button>
+          <div className="min-w-0 flex-1 truncate">{item.title} · {item.company} · {item.status}</div>
+        </div>
+        <CommandInput placeholder="Action…" value={query} onValueChange={setQuery} />
+        <CommandList>
+          <CommandEmpty>No matching action.</CommandEmpty>
+          <CommandGroup heading="Saved job actions">
+            {item.status === "Saved" && <CommandItem value="apply now resume" onSelect={() => run(() => navigate({ to: "/saved", search: { apply: item.id } }))}><CheckCircle2 className="mr-2 h-4 w-4" />Apply now</CommandItem>}
+            {item.url && /^https?:\/\//i.test(item.url) && <CommandItem value="open job post link" onSelect={() => runAction(() => { window.open(item.url!, "_blank", "noopener,noreferrer"); })}><ExternalLink className="mr-2 h-4 w-4" />Open job post</CommandItem>}
+            <CommandItem value="view in saved jobs" onSelect={() => run(() => navigate({ to: "/saved", search: { q: item.title } }))}><Bookmark className="mr-2 h-4 w-4" />View in Saved jobs</CommandItem>
+            {item.status === "Saved" && <CommandItem value="remind in 3 days" disabled={remindSaved.isPending} onSelect={() => runAction(() => remindSaved.mutate(item))}><CalendarPlus className="mr-2 h-4 w-4" />Remind in 3 days</CommandItem>}
+          </CommandGroup>
+        </CommandList>
+      </CommandDialog>
+    );
+  }
   if (selectedJob) {
     const job = selectedJob;
     const jump = (status: string) => runAction(() => statusMutation.mutate({ id: job.id, status }));
@@ -336,11 +376,11 @@ export function CommandPalette({ open, onOpenChange }: Props) {
           <>
             <CommandSeparator />
             <CommandGroup heading="Saved">
-              {saved.map((s: { id: string; title: string; company: string | null }) => (
+              {saved.map((s) => (
                 <CommandItem
                   key={s.id}
                   value={`saved ${s.title} ${s.company ?? ""}`}
-                  onSelect={() => run(() => navigate({ to: "/saved" }))}
+                  onSelect={() => { setSelectedSaved(s); setQuery(""); }}
                 >
                   <Bookmark className="mr-2 h-4 w-4 shrink-0" />
                   <div className="min-w-0 flex-1">
