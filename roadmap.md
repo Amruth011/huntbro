@@ -91,4 +91,4 @@ Do not replace the working local experience with a nonfunctional login wall or d
 
 ## Quick-search workflow completion
 - [x] Connect existing follow-up, briefing, debrief and activity tools to the selected application in quick search.
-- [ ] Verify dialog handoffs, saved readback, reopening search and phone layout.
+- [x] Verify dialog handoffs, saved readback, reopening search and phone layout with isolated service fixtures (`scripts/test-command-workflows.py`); 147 rule tests pass. Live account storage was not tested.
