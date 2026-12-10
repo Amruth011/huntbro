@@ -1,5 +1,5 @@
 import { RouteError, RouteNotFound } from "@/components/RouteError";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/local-db";
 import { useAuth } from "@/lib/auth";
@@ -16,6 +16,7 @@ import { undoableDelete } from "@/lib/undo";
 import { EmptyState } from "@/components/EmptyState";
 import { AtsMatcher } from "@/components/AtsMatcher";
 import { canReadText, extractResumeText } from "@/lib/pdf-text";
+import { applicationsForResume, type ResumeApplication } from "@/lib/job-workflow";
 
 export const Route = createFileRoute("/_app/resumes")({
   errorComponent: ({ error }) => <RouteError error={error} title="Resumes failed to load" />,
@@ -67,6 +68,16 @@ function Resumes() {
   const reset = () => {
     setName(""); setNotes(""); setFile(null); setContent(""); setLink(""); setTab("file");
   };
+
+  const { data: applications = [], isPending: applicationsPending, isError: applicationsError } = useQuery({
+    queryKey: ["resume-applications", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("jobs").select("id,company,role,status,resume_id,resume_version,jd_text").order("applied_date", { ascending: false });
+      if (error) throw error;
+      return data as ResumeApplication[];
+    },
+    enabled: !!user,
+  });
 
   const add = useMutation({
     mutationFn: async () => {
@@ -239,13 +250,13 @@ function Resumes() {
         </div>
       </form>
 
-      <Section title="Resumes" docs={resumes} emptyText="No resume versions yet. Upload a file, paste the text, or drop a link above — you can then attach it to any application." onDelete={removeDoc} onOpen={openFile} />
+      <Section title="Resumes" docs={resumes} applications={applications} applicationsPending={applicationsPending} applicationsError={applicationsError} emptyText="No resume versions yet. Upload a file, paste the text, or drop a link above — you can then attach it to any application." onDelete={removeDoc} onOpen={openFile} />
       <Section title="Cover letters" docs={covers} emptyText="No cover letters yet. Save reusable versions here so you never rewrite one from scratch." onDelete={removeDoc} onOpen={openFile} />
     </div>
   );
 }
 
-function Section({ title, docs, emptyText, onDelete, onOpen }: { title: string; docs: Doc[]; emptyText: string; onDelete: (d: Doc) => void; onOpen: (d: Doc) => void }) {
+function Section({ title, docs, emptyText, onDelete, onOpen, applications, applicationsPending, applicationsError }: { title: string; docs: Doc[]; emptyText: string; onDelete: (d: Doc) => void; onOpen: (d: Doc) => void; applications?: ResumeApplication[]; applicationsPending?: boolean; applicationsError?: boolean }) {
   return (
     <div className="space-y-2">
       <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{title}</h2>
@@ -270,6 +281,7 @@ function Section({ title, docs, emptyText, onDelete, onOpen }: { title: string; 
               )}
               {r.content_text && <div className="line-clamp-2 text-xs text-muted-foreground">{r.content_text}</div>}
               {r.notes && <div className="mt-1 text-sm text-muted-foreground">{r.notes}</div>}
+              {applications && <ResumeApplications resume={r} resumes={docs} jobs={applications} pending={!!applicationsPending} error={!!applicationsError} />}
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -291,4 +303,20 @@ function Section({ title, docs, emptyText, onDelete, onOpen }: { title: string; 
       ))}
     </div>
   );
+}
+
+function ResumeApplications({ resume, resumes, jobs, pending, error }: { resume: Doc; resumes: Doc[]; jobs: ResumeApplication[]; pending: boolean; error: boolean }) {
+  if (error) return <p className="mt-2 text-xs text-destructive">Application links couldn't load. Reopen this page to retry.</p>;
+  if (pending) return <p role="status" className="mt-2 text-xs text-muted-foreground">Loading application links…</p>;
+  const linked = applicationsForResume(resume, resumes, jobs);
+  if (!linked.length) return <p className="mt-2 text-xs text-muted-foreground">Not linked to any applications</p>;
+  return <details className="mt-2 text-sm">
+    <summary className="cursor-pointer text-primary">Used in {linked.length} {linked.length === 1 ? "application" : "applications"}</summary>
+    <ul className="mt-2 space-y-2" aria-label={`Applications using ${resume.name}`}>
+      {linked.map((job) => <li key={job.id} className="flex flex-wrap items-center gap-2">
+        <Link to="/jobs/$id" params={{ id: job.id }} className="break-words text-primary hover:underline">{job.company} · {job.role}</Link>
+        <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">{job.status}</span>
+      </li>)}
+    </ul>
+  </details>;
 }
