@@ -3,6 +3,21 @@ import { newOffer, type OfferDraft } from "@/lib/offer-comparison";
 
 export type WorkflowResume = { id: string; name: string; content_text: string | null; file_path?: string | null; file_name?: string | null };
 
+export type ResumeApplication = Pick<Job, "id" | "company" | "role" | "status" | "resume_id" | "resume_version" | "jd_text">;
+
+/** IDs win. Legacy names are safe only when they identify one resume. */
+export function applicationsForResume<T extends ResumeApplication>(resume: Pick<WorkflowResume, "id" | "name">, resumes: Pick<WorkflowResume, "id" | "name">[], jobs: T[]): T[] {
+  const name = resume.name.trim().toLowerCase();
+  const uniqueName = !!name && resumes.filter((r) => r.name.trim().toLowerCase() === name).length === 1;
+  return jobs.filter((job) => job.resume_id
+    ? job.resume_id === resume.id
+    : uniqueName && job.resume_version?.trim().toLowerCase() === name);
+}
+
+export function applicationsWithDescription<T extends Pick<Job, "jd_text">>(jobs: T[]): T[] {
+  return jobs.filter((job) => !!job.jd_text?.trim());
+}
+
 export function canNegotiateOffer(job: Pick<Job, "status">): boolean {
   return job.status === "Offer";
 }

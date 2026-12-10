@@ -1,8 +1,26 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canNegotiateOffer, linkedInterview, linkedResumeText, offerFromJob } from "./job-workflow";
+import { applicationsForResume, applicationsWithDescription, canNegotiateOffer, linkedInterview, linkedResumeText, offerFromJob } from "./job-workflow";
 
 const job = { id: "google-swe", company: "Google", role: "Software Engineer", resume_id: "chosen", ctc_currency: "USD", ctc_period: "Monthly", work_mode: "Hybrid" };
+
+const resumes = [{ id: "chosen", name: "Frontend v3" }, { id: "other", name: "Backend" }];
+const application = { id: "app", company: "Acme", role: "Engineer", status: "Applied", resume_id: null, resume_version: null, jd_text: null };
+test("resume IDs override legacy names, including deleted or unrelated IDs", () => {
+  const jobs = [{ ...application, id: "linked", resume_id: "chosen", resume_version: "Backend" }, { ...application, id: "other", resume_id: "deleted", resume_version: "Frontend v3" }];
+  assert.deepEqual(applicationsForResume(resumes[0]!, resumes, jobs).map((j) => j.id), ["linked"]);
+});
+test("legacy version matching ignores case and space but rejects ambiguous names", () => {
+  const jobs = [{ ...application, resume_version: " frontend V3 " }];
+  assert.equal(applicationsForResume(resumes[0]!, resumes, jobs).length, 1);
+  assert.equal(applicationsForResume(resumes[0]!, [...resumes, { id: "duplicate", name: "Frontend v3" }], jobs).length, 0);
+  assert.equal(applicationsForResume({ id: "blank", name: " " }, [{ id: "blank", name: " " }], [{ ...application, resume_version: " " }]).length, 0);
+});
+test("description choices use recorded job text, never notes or empty descriptions", () => {
+  const jobs = [{ ...application, id: "recorded", jd_text: " React TypeScript " }, { ...application, id: "blank", jd_text: " " }, application];
+  assert.deepEqual(applicationsWithDescription(jobs).map((j) => j.id), ["recorded"]);
+  assert.deepEqual(applicationsWithDescription([]), []);
+});
 
 test("negotiation shortcut requires an Offer, not an application or rejected job", () => {
   assert.equal(canNegotiateOffer({ status: "Offer" }), true);
