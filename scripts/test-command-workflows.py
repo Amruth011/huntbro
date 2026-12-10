@@ -34,6 +34,7 @@ async def main():
    body=json.dumps((result[0] if result else None) if single else result)
    await route.fulfill(status=200,headers=headers,body='' if request.method=='HEAD' else body)
   await context.route('https://*.supabase.co/**',service)
+  await context.route('https://example.test/**',lambda route: route.fulfill(status=200,content_type='text/html',body='<h1>Fixture job post</h1>'))
   page=await context.new_page()
   errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
   try:
@@ -96,7 +97,7 @@ async def main():
    await select_saved()
    await page.get_by_role('option',name='Apply now',exact=True).click()
    await expect(page.get_by_role('heading',name='Mark as Applied',exact=True)).to_be_visible()
-   await expect(page.get_by_text('Saved Engineer @ Saved Labs',exact=True)).to_be_visible()
+   await expect(page.get_by_role('dialog').get_by_text(re.compile(r'^Saved Engineer @ Saved Labs\s*Everything below is optional'))).to_be_visible()
    await page.get_by_role('button',name='Cancel',exact=True).click()
    assert TABLES['saved_jobs'][0]['status']=='Saved'
    await page.get_by_role('button',name='Apply now',exact=True).click()
@@ -119,7 +120,7 @@ async def main():
    await opened.close()
    await select_saved()
    await page.get_by_role('option',name='View in Saved jobs',exact=True).click()
-   await expect(page.get_by_role('textbox',name='Search saved jobs',exact=True)).to_have_value('Saved Engineer')
+   await expect(page.get_by_role('searchbox',name='Search saved jobs',exact=True)).to_have_value('Saved Engineer')
    await page.screenshot(path=str(ROOT/'saved-desktop.png'))
    print('check 7 ok: saved reminder persists, post opens, and filtered view targets the selected role')
    assert not errors,errors

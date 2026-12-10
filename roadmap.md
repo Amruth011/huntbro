@@ -1,4 +1,10 @@
 # Spreadsheet import
+## Resume application intelligence
+- [ ] Finish existing saved-job browser verification.
+- [ ] Test exact resume links and safe legacy version fallback.
+- [ ] Show expandable application links and recorded stages on resume cards.
+- [ ] Load recorded application descriptions into keyword matching; verify desktop and phone.
+
 ## Saved-job quick actions
 - [x] Add a direct Apply now button using the existing application dialog.
 - [ ] Connect saved-job quick-search actions to apply, open post, filtered view and reminders.
