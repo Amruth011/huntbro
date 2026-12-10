@@ -1,14 +1,14 @@
 # Spreadsheet import
 ## Resume application intelligence
-- [ ] Finish existing saved-job browser verification.
-- [ ] Test exact resume links and safe legacy version fallback.
-- [ ] Show expandable application links and recorded stages on resume cards.
-- [ ] Load recorded application descriptions into keyword matching; verify desktop and phone.
+- [x] Finish existing saved-job browser verification (7 isolated browser checks).
+- [x] Test exact resume links and safe legacy version fallback (150 library tests pass).
+- [x] Show expandable application links and recorded stages on resume cards.
+- [x] Load recorded application descriptions into keyword matching; 5 desktop/phone browser checks pass with isolated fixtures, not live account storage.
 
 ## Saved-job quick actions
 - [x] Add a direct Apply now button using the existing application dialog.
-- [ ] Connect saved-job quick-search actions to apply, open post, filtered view and reminders.
-- [ ] Verify desktop/mobile handoffs and reminder persistence using isolated fixtures.
+- [x] Connect saved-job quick-search actions to apply, open post, filtered view and reminders.
+- [x] Verify desktop/mobile handoffs and reminder persistence using isolated fixtures.
 
 - [x] Import past applications from CSV/TSV with column matching, preview, duplicate skipping and Undo.
 - [x] Pipeline hygiene: review 30+ day silent applications and mark them Ghosted in one go.

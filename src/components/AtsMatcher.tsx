@@ -3,7 +3,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { atsMatch } from "@/lib/ats-match";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { linkedResumeText, type WorkflowResume } from "@/lib/job-workflow";
+import { applicationsWithDescription, linkedResumeText, type ResumeApplication, type WorkflowResume } from "@/lib/job-workflow";
 import { Button } from "@/components/ui/button";
 import { FlaskConical, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -11,7 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/local-db";
 import { canReadText, extractResumeText } from "@/lib/pdf-text";
 
-export function AtsMatcher({ resumes = [], initialJobDescription = "", initialResumeId = null, embedded = false, sample }: { resumes?: WorkflowResume[]; initialJobDescription?: string; initialResumeId?: string | null; embedded?: boolean; sample?: { jobDescription: string; resume: string } }) {
+export function AtsMatcher({ resumes = [], applications, initialJobDescription = "", initialResumeId = null, embedded = false, sample }: { resumes?: WorkflowResume[]; applications?: ResumeApplication[]; initialJobDescription?: string; initialResumeId?: string | null; embedded?: boolean; sample?: { jobDescription: string; resume: string } }) {
   const qc = useQueryClient();
   const readable = (d: WorkflowResume) => !!d.file_path && !!canReadText(d.file_name ?? d.file_path);
   const withText = resumes.filter((d) => d.content_text?.trim() || readable(d));
@@ -19,6 +19,8 @@ export function AtsMatcher({ resumes = [], initialJobDescription = "", initialRe
   const [resume, setResume] = useState(() => linkedResumeText({ resume_id: initialResumeId }, resumes));
   const [selectedResume, setSelectedResume] = useState(() => withText.some((d) => d.id === initialResumeId) ? initialResumeId ?? "manual" : "manual");
   const [reading, setReading] = useState(false);
+  const [selectedApplication, setSelectedApplication] = useState("manual");
+  const descriptions = applicationsWithDescription(applications ?? []);
 
   // Picking an uploaded PDF reads its text on this device once, then saves it so it is instant next time.
   async function pickResume(id: string) {
@@ -54,7 +56,15 @@ export function AtsMatcher({ resumes = [], initialJobDescription = "", initialRe
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5"><Label htmlFor="ats-jd">Job description</Label>
-          <Textarea id="ats-jd" rows={7} value={jd} onChange={(e) => setJd(e.target.value)} placeholder="Paste the job posting…" /></div>
+          {applications && (descriptions.length ? <Select value={selectedApplication} onValueChange={(id) => {
+            setSelectedApplication(id);
+            const job = descriptions.find((item) => item.id === id);
+            if (job) setJd(job.jd_text ?? "");
+          }}>
+            <SelectTrigger aria-label="Load description from application" className="w-full min-w-0"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="manual">Pasted / edited description</SelectItem>{descriptions.map((job) => <SelectItem key={job.id} value={job.id}>{job.company} · {job.role}</SelectItem>)}</SelectContent>
+          </Select> : <p className="text-xs text-muted-foreground">No recorded job descriptions yet — paste one below.</p>)}
+          <Textarea id="ats-jd" rows={7} value={jd} onChange={(e) => { setJd(e.target.value); setSelectedApplication("manual"); }} placeholder="Paste the job posting…" /></div>
         <div className="space-y-1.5"><div className="flex items-center justify-between gap-2"><Label htmlFor="ats-cv">Your resume text</Label>
             {withText.length > 0 && (
               <Select value={selectedResume} disabled={reading} onValueChange={(id) => { void pickResume(id); }}>
