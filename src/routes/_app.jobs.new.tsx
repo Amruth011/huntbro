@@ -24,11 +24,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Sparkles, Loader2, Bookmark, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { outreachApplication } from "@/lib/outreach-application";
 
 const searchSchema = z.object({
   url: z.string().optional(),
   title: z.string().optional(),
   text: z.string().optional(),
+  outreach: z.string().optional(),
+  cold: z.string().optional(),
 });
 
 export const Route = createFileRoute("/_app/jobs/new")({
@@ -100,6 +103,38 @@ function NewJob() {
   const [pendingSave, setPendingSave] = useState<JobFormData | null>(null);
   const [dupeMatch, setDupeMatch] = useState<{ id: string; role: string; company: string; status: string } | null>(null);
 
+  const hasOutreach = !!(search.outreach || search.cold);
+  const draft = useQuery({
+    queryKey: ["outreach-application", user?.id, search.outreach, search.cold],
+    enabled: !!user && hasOutreach,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    retry: false,
+    queryFn: async () => {
+      if (!user) throw new Error("Not signed in");
+      if (search.outreach && search.cold) throw new Error("Select one outreach entry");
+      if (search.cold) {
+        const { data: message, error } = await supabase.from("outreach_log").select("*").eq("id", search.cold).eq("user_id", user.id).single();
+        if (error || !message) throw new Error("This cold message is no longer available");
+        let contact = null;
+        if (message.target_id) {
+          const result = await supabase.from("outreach_targets").select("*").eq("id", message.target_id).eq("user_id", user.id).maybeSingle();
+          if (result.error) throw new Error("Couldn't load the linked contact");
+          contact = result.data;
+        }
+        return outreachApplication(contact, message);
+      }
+      const { data: contact, error } = await supabase.from("outreach_targets").select("*").eq("id", search.outreach!).eq("user_id", user.id).single();
+      if (error || !contact) throw new Error("This contact is no longer available");
+      return outreachApplication(contact, null);
+    },
+  });
+  useEffect(() => {
+    if (!draft.data) return;
+    setPrefill({ ...emptyJob(), ...draft.data });
+    setFormKey((key) => key + 1);
+  }, [draft.data]);
+
   const autofill = useMutation({
     mutationFn: async () => {
       const raw = aiInput.trim();
@@ -130,7 +165,7 @@ function NewJob() {
 
   // Auto-run extraction if a URL was passed in (e.g. share target), without blocking the form
   useEffect(() => {
-    if (search.url && !autofill.isPending) {
+    if (search.url && !hasOutreach && !autofill.isPending) {
       autofill.mutate();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -235,6 +270,9 @@ function NewJob() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  if (hasOutreach && draft.isPending) return <p role="status">Loading outreach draft…</p>;
+  if (hasOutreach && draft.isError) return <div role="alert" className="space-y-3"><p>Couldn't load this outreach entry. It may have been removed.</p><Button onClick={() => { void draft.refetch(); }}>Try again</Button><Button variant="outline" onClick={() => navigate({ to: search.cold ? "/cold" : "/outreach" })}>Back to outreach</Button></div>;
+
   return (
     <div className="space-y-6 pb-20 md:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -260,6 +298,8 @@ function NewJob() {
           )}
         </Button>
       </div>
+
+      {hasOutreach && <p className="rounded-lg border border-border bg-card p-3 text-sm">Draft from outreach — review the role, stage and applied date before saving. Nothing has been added yet; the original outreach entry stays unchanged.</p>}
 
       <div className="rounded-xl border border-border bg-card p-5">
         <div className="mb-4 rounded-lg border border-dashed border-primary/40 bg-primary/5 p-3">

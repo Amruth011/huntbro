@@ -1,4 +1,8 @@
 # Spreadsheet import
+## Outreach application bridge
+- [x] Load an editable draft from a contact or cold-message ID; keep private details out of URLs.
+- [ ] Add direct actions to contact cards and cold-message rows.
+- [ ] Verify save, duplicate warning, missing entries and desktop/phone handoffs.
 ## Resume application intelligence
 - [x] Finish existing saved-job browser verification (7 isolated browser checks).
 - [x] Test exact resume links and safe legacy version fallback (150 library tests pass).
