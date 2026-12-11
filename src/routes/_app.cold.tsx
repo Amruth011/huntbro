@@ -339,7 +339,7 @@ function ColdPage() {
       ) : filtered.length === 0 ? (
         <Empty text="No cold messages logged yet." />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border">
+        <div className="overflow-x-auto rounded-xl border border-border">
           <table className="w-full">
             <thead className="bg-card text-xs uppercase text-muted-foreground">
               <tr>

@@ -107,7 +107,8 @@ function NewJob() {
   const draft = useQuery({
     queryKey: ["outreach-application", user?.id, search.outreach, search.cold],
     enabled: !!user && hasOutreach,
-    staleTime: Infinity,
+    staleTime: 0,
+    gcTime: 0,
     refetchOnWindowFocus: false,
     retry: false,
     queryFn: async () => {
