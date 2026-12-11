@@ -1,5 +1,5 @@
 import { RouteError, RouteNotFound } from "@/components/RouteError";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { CardListSkeleton } from "@/components/Skeletons";
 import { ErrorState } from "@/components/ErrorState";
 import { OutreachTabs } from "@/components/OutreachTabs";
@@ -398,6 +398,9 @@ function ColdPage() {
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex justify-end gap-1">
+                      <Button variant="outline" size="sm" asChild>
+                        <Link to="/jobs/new" search={{ cold: l.id }}>Track application</Link>
+                      </Button>
                       <Button variant="outline" size="sm" onClick={() => openEdit(l)}>
                         <Pencil className="mr-1 h-3 w-3" /> Edit
                       </Button>

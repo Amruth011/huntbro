@@ -900,6 +900,9 @@ function OutreachPage() {
                   </div>
 
                   <div className="flex items-center gap-1.5">
+                    <Button variant="outline" size="sm" className="h-7 px-2 text-[11px]" asChild>
+                      <Link to="/jobs/new" search={{ outreach: t.id }}>Track application</Link>
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
