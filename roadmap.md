@@ -2,7 +2,7 @@
 ## Outreach application bridge
 - [x] Load an editable draft from a contact or cold-message ID; keep private details out of URLs.
 - [x] Add direct actions to contact cards and cold-message rows.
-- [ ] Verify save, duplicate warning, missing entries and desktop/phone handoffs.
+- [x] Verify save, retry after failure, duplicate warning, missing/account-isolated entries and desktop/phone handoffs; 8 isolated browser checks and 153 rule tests pass. Live account storage was not tested.
 ## Resume application intelligence
 - [x] Finish existing saved-job browser verification (7 isolated browser checks).
 - [x] Test exact resume links and safe legacy version fallback (150 library tests pass).
