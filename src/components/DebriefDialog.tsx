@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { applyDebrief, canSaveDebrief, debriefEventBody } from "@/lib/interview-debrief";
+import { applyDebrief, canSaveDebrief, debriefEventBody, mergedEventBody } from "@/lib/interview-debrief";
 import { linkedInterview } from "@/lib/job-workflow";
 
 // Interview notes live in the existing wins_vents table (kind "interview", content = JSON).
@@ -20,26 +20,37 @@ const localNow = () => {
   d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
   return d.toISOString().slice(0, 16);
 };
+const localTime = (iso: string) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return localNow();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+};
+
+/** A round already on the timeline. Debriefing it updates that entry instead of adding a second one. */
+export type DebriefRound = { id: string; title: string; occurred_at: string; body: string | null };
 
 /** Right after an interview: save the questions asked and takeaways to this job's interview notes and timeline in one step. */
 export function DebriefDialog({
   job,
   open,
   onOpenChange,
+  event,
 }: {
   job: { id: string; company: string; role: string };
+  event?: DebriefRound;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [round, setRound] = useState("");
-  const [when, setWhen] = useState(localNow);
+  const [round, setRound] = useState(event?.title ?? "");
+  const [when, setWhen] = useState(() => (event ? localTime(event.occurred_at) : localNow()));
   const [questions, setQuestions] = useState("");
   const [takeaways, setTakeaways] = useState("");
   const input = { round, questions, takeaways, date: when.slice(0, 10) };
 
-  const reset = () => { setRound(""); setWhen(localNow()); setQuestions(""); setTakeaways(""); };
+  const reset = () => { setRound(event?.title ?? ""); setWhen(event ? localTime(event.occurred_at) : localNow()); setQuestions(""); setTakeaways(""); };
 
   const save = useMutation({
     mutationFn: async () => {
@@ -61,15 +72,18 @@ export function DebriefDialog({
         ? await db.from("wins_vents").update({ content }).eq("id", existing.id).eq("user_id", user.id).select("id").single()
         : await db.from("wins_vents").insert({ user_id: user.id, kind: "interview", content, company: job.company }).select("id").single();
       if (write.error) throw write.error;
-      const event = await supabase.from("job_events").insert({
-        user_id: user.id,
-        job_id: job.id,
-        kind: "interview",
-        title: round.trim(),
-        body: debriefEventBody(input),
-        occurred_at: new Date(when).toISOString(),
-      });
-      return { added, timelineFailed: !!event.error };
+      const occurred_at = new Date(when).toISOString();
+      const timeline = event
+        ? await supabase.from("job_events").update({ title: round.trim(), body: mergedEventBody(event.body, debriefEventBody(input)), occurred_at }).eq("id", event.id).eq("user_id", user.id)
+        : await supabase.from("job_events").insert({
+            user_id: user.id,
+            job_id: job.id,
+            kind: "interview",
+            title: round.trim(),
+            body: debriefEventBody(input),
+            occurred_at,
+          });
+      return { added, timelineFailed: !!timeline.error };
     },
     onSuccess: ({ added, timelineFailed }) => {
       qc.invalidateQueries({ queryKey: ["interview-prep"] });
@@ -89,7 +103,7 @@ export function DebriefDialog({
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Debrief this round</DialogTitle>
-          <DialogDescription className="break-words">{job.company} · {job.role}</DialogDescription>
+          <DialogDescription className="break-words">{job.company} · {job.role}{event ? " — updates this round on the timeline" : ""}</DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (canSaveDebrief(input) && !save.isPending) save.mutate(); }}>
           <div className="grid gap-3 sm:grid-cols-2">

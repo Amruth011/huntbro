@@ -1,5 +1,5 @@
 import { RouteError, RouteNotFound } from "@/components/RouteError";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { JobDetailSkeleton } from "@/components/Skeletons";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/local-db";
@@ -20,10 +20,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Mail, Phone, Users, Trophy, XCircle, StickyNote, Trash2, Plus } from "lucide-react";
+import { Mail, Phone, Users, Trophy, XCircle, StickyNote, Trash2, Plus, ClipboardList, NotebookPen } from "lucide-react";
 import { format } from "date-fns";
 import { InterviewCalendarMenu } from "@/components/InterviewCalendarMenu";
 import { JobWorkflowTools } from "@/components/JobWorkflowTools";
+import { DebriefDialog } from "@/components/DebriefDialog";
+import { roundAction } from "@/lib/interview-debrief";
 
 export const Route = createFileRoute("/_app/jobs/$id")({
   errorComponent: ({ error }) => <RouteError error={error} title="Job failed to load" />,
@@ -233,6 +235,7 @@ function EditJob() {
       </div>
 
       <Timeline
+        jobId={job.id}
         company={job.company}
         role={job.role}
         events={events}
@@ -244,12 +247,14 @@ function EditJob() {
 }
 
 function Timeline({
+  jobId,
   company,
   role,
   events,
   onAdd,
   onDelete,
 }: {
+  jobId: string;
   company: string;
   role: string;
   events: JobEvent[];
@@ -260,6 +265,8 @@ function Timeline({
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [when, setWhen] = useState(() => new Date().toISOString().slice(0, 16));
+  const [now] = useState(() => new Date());
+  const [debriefing, setDebriefing] = useState<JobEvent | null>(null);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -344,12 +351,32 @@ function Timeline({
                     {ev.body}
                   </p>
                 )}
-                {ev.kind === "interview" && <div className="mt-2"><InterviewCalendarMenu event={{ id: ev.id, title: `${company} · ${role} · ${ev.title}`, start: ev.occurred_at, description: ev.body ?? "" }} /></div>}
+                {ev.kind === "interview" && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <InterviewCalendarMenu event={{ id: ev.id, title: `${company} · ${role} · ${ev.title}`, start: ev.occurred_at, description: ev.body ?? "" }} />
+                    {roundAction(ev.occurred_at, now) === "briefing" ? (
+                      <Button size="sm" variant="outline" className="h-11" asChild>
+                        <Link to="/briefing/$id" params={{ id: jobId }} aria-label={`Briefing for ${ev.title}`}><ClipboardList />Briefing</Link>
+                      </Button>
+                    ) : (
+                      <Button size="sm" variant="outline" className="h-11" aria-label={`Debrief round: ${ev.title}`} onClick={() => setDebriefing(ev)}><NotebookPen />Debrief round</Button>
+                    )}
+                  </div>
+                )}
               </div>
             </li>
           );
         })}
       </ul>
+      {debriefing && (
+        <DebriefDialog
+          key={debriefing.id}
+          job={{ id: jobId, company, role }}
+          event={debriefing}
+          open
+          onOpenChange={(open) => { if (!open) setDebriefing(null); }}
+        />
+      )}
     </section>
   );
 }
