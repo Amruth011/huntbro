@@ -60,3 +60,18 @@ export function debriefEventBody(input: DebriefInput): string | null {
   const parts = [input.takeaways.trim(), qs.length ? `Questions asked:\n${qs.map((q) => `- ${q}`).join("\n")}` : ""].filter(Boolean);
   return parts.length ? parts.join("\n\n").slice(0, 2000) : null;
 }
+
+/** Debriefing a round already on the timeline updates that entry: what was written stays, the debrief is added once. */
+export function mergedEventBody(existing: string | null | undefined, debrief: string | null): string | null {
+  const old = (existing ?? "").trim();
+  const add = (debrief ?? "").trim();
+  if (!add) return old || null;
+  if (!old) return add;
+  return old.includes(add) ? old : `${old}\n\n${add}`;
+}
+
+/** A round still ahead is prepared for; one that has started (or has no readable time) is debriefed. */
+export function roundAction(occurredAt: string, now: Date): "briefing" | "debrief" {
+  const at = new Date(occurredAt).getTime();
+  return Number.isFinite(at) && at > now.getTime() ? "briefing" : "debrief";
+}

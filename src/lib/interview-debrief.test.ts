@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import { strict as assert } from "node:assert";
-import { applyDebrief, canSaveDebrief, debriefEventBody, debriefQuestions } from "./interview-debrief";
+import { applyDebrief, canSaveDebrief, debriefEventBody, debriefQuestions, mergedEventBody, roundAction } from "./interview-debrief";
 import { questionItems } from "./interview-questions";
 
 const job = { id: "j1", role: "Frontend Engineer" };
@@ -44,4 +44,23 @@ test("timeline text holds takeaways then the questions", () => {
   assert.deepEqual(debriefQuestions("a\nA\n b "), ["a", "b"]);
   assert.equal(debriefEventBody(input({ questions: "Q1\nQ2", takeaways: "Good chat" })), "Good chat\n\nQuestions asked:\n- Q1\n- Q2");
   assert.equal(debriefEventBody(input()), null);
+});
+
+test("debriefing a round already on the timeline keeps its text and adds the debrief once", () => {
+  const debrief = debriefEventBody(input({ questions: "Explain hooks", takeaways: "Revise caching" }));
+  assert.equal(mergedEventBody(null, debrief), debrief);
+  assert.equal(mergedEventBody("  ", debrief), debrief);
+  const merged = mergedEventBody("Zoom link in invite", debrief);
+  assert.equal(merged, `Zoom link in invite\n\n${debrief}`);
+  assert.equal(mergedEventBody(merged, debrief), merged);
+  assert.equal(mergedEventBody("Zoom link in invite", null), "Zoom link in invite");
+  assert.equal(mergedEventBody(null, null), null);
+});
+
+test("an upcoming round offers the briefing; a started or undated round offers the debrief", () => {
+  const now = new Date("2026-12-13T10:00:00Z");
+  assert.equal(roundAction("2026-12-13T10:00:01Z", now), "briefing");
+  assert.equal(roundAction("2026-12-13T10:00:00Z", now), "debrief");
+  assert.equal(roundAction("2026-12-10T09:00:00Z", now), "debrief");
+  assert.equal(roundAction("not a date", now), "debrief");
 });
