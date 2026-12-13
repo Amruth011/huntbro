@@ -8,6 +8,7 @@ import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, PieCha
 import { useMemo } from "react";
 import { InsightsPanel } from "@/components/InsightsPanel";
 import { bestApplyWeekday } from "@/lib/weekly-goal";
+import { resumePerformance } from "@/lib/resume-performance";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -45,6 +46,16 @@ function Analytics() {
       const { data, error } = await supabase.from("job_events").select("*");
       if (error) throw error;
       return data as JobEvent[];
+    },
+    enabled: !!user,
+  });
+
+  const resumesQuery = useQuery({
+    queryKey: ["analytics-resumes", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("resumes").select("id,name,kind");
+      if (error) throw error;
+      return (data as { id: string; name: string; kind: string }[]).filter((r) => r.kind === "resume");
     },
     enabled: !!user,
   });
@@ -101,22 +112,8 @@ function Analytics() {
     return Math.round((diffs.reduce((a, b) => a + b, 0) / diffs.length) * 10) / 10;
   }, [jobs, events]);
 
-  // Best-performing resume versions (by response rate)
-  const resumePerf = useMemo(() => {
-    const map = new Map<string, { total: number; responses: number; offers: number }>();
-    jobs.forEach((j) => {
-      const v = j.resume_version || "—";
-      const entry = map.get(v) ?? { total: 0, responses: 0, offers: 0 };
-      entry.total += 1;
-      if (!isNoResponse(j.status)) entry.responses += 1;
-      if (isOfferStage(j.status)) entry.offers += 1;
-      map.set(v, entry);
-    });
-    return Array.from(map, ([name, v]) => ({ name, total: v.total, rate: conv(v.responses, v.total), offers: v.offers }))
-      .filter((r) => r.name !== "—" || r.total > 0)
-      .sort((a, b) => b.rate - a.rate)
-      .slice(0, 8);
-  }, [jobs]);
+  // Response rate per resume: saved resumes linked by ID first, typed version names as fallback.
+  const resumePerf = useMemo(() => resumePerformance(jobs, resumesQuery.data ?? []), [jobs, resumesQuery.data]);
 
   // Source response rate
   const bestDay = useMemo(() => bestApplyWeekday(jobs, new Date()), [jobs]);
@@ -256,15 +253,16 @@ function Analytics() {
       </div>
 
       <Card title="Best-performing resume versions">
-        {resumePerf.length === 0 ? <Empty /> : (
+        {resumesQuery.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading your saved resumes…</p> : resumePerf.length === 0 ? <Empty /> : (<>
+          {resumesQuery.isError && <p role="alert" className="mb-3 text-sm text-muted-foreground">Couldn't load your saved resume names, so applications linked to a saved resume may show under "No resume recorded". <button type="button" className="text-primary underline" onClick={() => { void resumesQuery.refetch(); }}>Try again</button></p>}
           <table className="w-full text-sm">
             <thead className="text-xs text-muted-foreground">
               <tr><th className="py-2 text-left">Resume</th><th className="text-right">Apps</th><th className="text-right">Response %</th><th className="text-right">Offers</th></tr>
             </thead>
             <tbody>
               {resumePerf.map((r) => (
-                <tr key={r.name} className="border-t border-border">
-                  <td className="py-2">{r.name}</td>
+                <tr key={r.key} className="border-t border-border">
+                  <td className="break-words py-2 pr-2">{r.name}</td>
                   <td className="text-right">{r.total}</td>
                   <td className="text-right font-medium">{r.rate}%</td>
                   <td className="text-right">{r.offers}</td>
@@ -272,7 +270,7 @@ function Analytics() {
               ))}
             </tbody>
           </table>
-        )}
+        </>)}
       </Card>
 
       <Card title="Best day to apply">
