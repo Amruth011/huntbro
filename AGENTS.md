@@ -26,5 +26,7 @@
 - The weekly update (`src/lib/weekly-digest.ts`) is plain text built only from recorded stages, reusing weekly-goal, action-center and stale-triage helpers so its numbers match the dashboard.
 - Dashboard list shortcuts (`src/lib/list-shortcuts.ts`, wired in `OpportunityDashboard`) use one window keydown listener that ignores modifier combos, text fields, menus and open dialogs, so Ctrl/⌘ K and typing are never hijacked.
 - Quick search reuses `JobFollowUpDialog`, `DebriefDialog` and `QuickLogDialog` after closing its own dialog, preserving one writer per workflow.
-- Follow-ups log copy/open, not delivery, with a 7-day snooze and no invented achievements; debriefs append questions without shifting mastery and log one event; activity saves before optional stage changes, reporting failures.
+- Debriefs preserve mastery; round handoffs update their event/body to avoid duplicates, while general debriefs insert.
+- `resume-performance.ts`: IDs win; unique legacy names join; unknowns are unranked. Attribution is not causation.
+- Follow-ups record copy/open, not delivery (7-day snooze); activity saves before stage changes, reporting failures.
 - Saved-job search and the due rule live in `src/lib/saved-jobs-filter.ts`; `/saved` keeps view and text in the URL.

@@ -107,3 +107,8 @@ Do not replace the working local experience with a nonfunctional login wall or d
 ## Quick-search workflow completion
 - [x] Connect existing follow-up, briefing, debrief and activity tools to the selected application in quick search.
 - [x] Verify dialog handoffs, saved readback, reopening search and phone layout with isolated service fixtures (`scripts/test-command-workflows.py`); 147 rule tests pass. Live account storage was not tested.
+
+## Timeline rounds and resume attribution
+- [x] Existing timeline rounds open an editable, prefilled debrief and update that event rather than duplicating it; upcoming rounds link to the briefing.
+- [x] Analytics resolves saved resume IDs with safe legacy fallback and keeps unknown resumes out of the ranked list.
+- [x] 158 rule tests and isolated desktop/phone browser verification pass; real account storage was not tested.
