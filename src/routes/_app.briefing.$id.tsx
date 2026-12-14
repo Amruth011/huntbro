@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { DebriefDialog } from "@/components/DebriefDialog";
 import { InterviewCalendarMenu } from "@/components/InterviewCalendarMenu";
+import { ContactList, useCompanyContacts } from "@/components/CompanyContacts";
 import { buildBriefing, QUESTIONS_TO_ASK, type BriefingNotes, type BriefingRow } from "@/lib/interview-briefing";
 import type { Job, JobEvent } from "@/lib/jobs-shared";
 
@@ -77,6 +78,7 @@ function InterviewBriefing() {
     },
   });
 
+  const people = useCompanyContacts(job.data ? { id: job.data.id, company: job.data.company } : null);
   const b = useMemo(() => job.data ? buildBriefing(job.data, events.data ?? [], rows.data ?? []) : null, [job.data, events.data, rows.data]);
 
   if (!user || job.isPending || events.isPending || rows.isPending) {
@@ -165,6 +167,18 @@ function InterviewBriefing() {
             </ul>
           ) : <Empty>No STAR stories yet. Behavioural rounds go better with 3–5 ready. <Link to="/interview-prep" className="text-primary underline">Write one</Link>.</Empty>}
         </Section>
+
+        {people.contacts.length > 0 ? (
+          <Section title={`People you know at ${j.company}`}>
+            <ContactList contacts={people.contacts} actions={false} />
+            <p className="text-xs text-muted-foreground">From your saved outreach contacts — status is what you recorded.</p>
+          </Section>
+        ) : people.isError ? (
+          <div role="alert" className="interview-no-print flex flex-wrap items-center gap-2 text-sm">
+            <p className="min-w-0 flex-1">Couldn't load your saved contacts for this company.</p>
+            <Button size="sm" variant="outline" onClick={() => { void people.refetch(); }}>Try again</Button>
+          </div>
+        ) : null}
 
         <Section title="Questions to ask them">
           <p className="text-muted-foreground">General questions that work in most interviews — pick two or three.</p>

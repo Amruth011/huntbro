@@ -1,5 +1,6 @@
 export type RoutineTask = "followup" | "practice" | "pipeline";
-export const ROUTINE_TASKS: { key: RoutineTask; label: string; to: string }[] = [
+export type RoutineRoute = "/dashboard" | "/interview-prep" | "/jobs/new";
+export const ROUTINE_TASKS: { key: RoutineTask; label: string; to: RoutineRoute }[] = [
   { key: "followup", label: "Check 1 follow-up", to: "/dashboard" },
   { key: "practice", label: "Practise 1 interview question", to: "/interview-prep" },
   { key: "pipeline", label: "Log or update 1 application", to: "/jobs/new" },
@@ -24,4 +25,11 @@ export function saveRoutine(done: RoutineTask[]) {
 export function markRoutine(t: RoutineTask) {
   if (typeof window === "undefined") return;
   const cur = loadRoutine(); if (!cur.includes(t)) saveRoutine(toggleTask(cur, t, true));
+}
+
+/** Where a routine step takes you: the follow-up list when something is waiting, otherwise the page that does the step. */
+export type RoutineJump = { kind: "followups" } | { kind: "idle"; message: string } | { kind: "link"; to: RoutineRoute };
+export function routineJump(t: RoutineTask, followUpsWaiting: number): RoutineJump {
+  if (t === "followup") return followUpsWaiting > 0 ? { kind: "followups" } : { kind: "idle", message: "No follow-ups are due today" };
+  return { kind: "link", to: t === "practice" ? "/interview-prep" : "/jobs/new" };
 }

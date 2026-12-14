@@ -14,7 +14,7 @@ import { findStaleApplications, snoozeStale, STALE_SNOOZE_KEY } from "@/lib/stal
 import { StaleTriageDialog } from "@/components/StaleTriageDialog";
 import { FollowUpDialog } from "@/components/FollowUpDialog";
 import { DebriefDialog } from "@/components/DebriefDialog";
-import { ROUTINE_TASKS, EVENT, loadRoutine, saveRoutine, toggleTask, markRoutine, type RoutineTask } from "@/lib/daily-routine";
+import { ROUTINE_TASKS, EVENT, loadRoutine, routineJump, saveRoutine, toggleTask, markRoutine, type RoutineTask } from "@/lib/daily-routine";
 
 type Panel = "followups" | "interviews" | "offers";
 
@@ -197,20 +197,38 @@ export function ActionCenter({ jobs, loading = false }: { jobs: Job[]; loading?:
         <span className="mr-1 text-xs font-medium text-muted-foreground">Routine {doneCount}/3</span>
         {ROUTINE_TASKS.map((t) => {
           const on = routine.includes(t.key);
+          const jump = routineJump(t.key, followCount);
+          const label = <span className={cn(on && "line-through")}>{t.label}</span>;
+          const go = "rounded-r-full py-1 pl-1 pr-2.5 hover:underline";
           return (
-            <button
+            <span
               key={t.key}
-              type="button"
-              aria-pressed={on}
-              onClick={() => saveRoutine(toggleTask(routine, t.key))}
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors",
+                "inline-flex items-center rounded-full border text-xs transition-colors",
                 on ? "border-primary/50 bg-primary/10 text-foreground" : "hover:bg-muted",
               )}
             >
-              <Check className={cn("h-3 w-3", on ? "text-primary" : "text-muted-foreground/50")} />
-              <span className={cn(on && "line-through")}>{t.label}</span>
-            </button>
+              <button
+                type="button"
+                aria-pressed={on}
+                aria-label={`${on ? "Done" : "Mark done"}: ${t.label}`}
+                onClick={() => saveRoutine(toggleTask(routine, t.key))}
+                className="rounded-l-full py-1 pl-2.5 pr-1"
+              >
+                <Check className={cn("h-3 w-3", on ? "text-primary" : "text-muted-foreground/50")} />
+              </button>
+              {jump.kind === "link" ? (
+                <Link to={jump.to} search={{}} className={go}>{label}</Link>
+              ) : (
+                <button
+                  type="button"
+                  className={go}
+                  onClick={() => { if (jump.kind === "followups") setOpen("followups"); else toast.info(jump.message); }}
+                >
+                  {label}
+                </button>
+              )}
+            </span>
           );
         })}
       </div>
