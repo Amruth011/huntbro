@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AtsMatcher } from "@/components/AtsMatcher";
 import { DebriefDialog } from "@/components/DebriefDialog";
 import { JobFollowUpDialog } from "@/components/FollowUpDialog";
+import { JobOutreach } from "@/components/JobOutreach";
 import { OfferComparator } from "@/components/OfferComparator";
 import { canNegotiateOffer, type WorkflowResume } from "@/lib/job-workflow";
 import type { Job } from "@/lib/jobs-shared";
@@ -18,6 +19,7 @@ export function JobWorkflowTools({ job, resumes, jobs, resumesPending, resumesEr
   const matchTrigger = useRef<HTMLButtonElement>(null);
   const [followOpen, setFollowOpen] = useState(false);
   const [debriefOpen, setDebriefOpen] = useState(false);
+  const [reachOpen, setReachOpen] = useState(false);
   return (
     <div className="flex flex-wrap gap-2">
       <Button ref={matchTrigger} variant="outline" onClick={() => onToolChange("ats")}><FileSearch className="mr-2 h-4 w-4" />Match resume</Button>
@@ -25,7 +27,8 @@ export function JobWorkflowTools({ job, resumes, jobs, resumesPending, resumesEr
       <Button variant="outline" asChild><Link to="/briefing/$id" params={{ id: job.id }}><ClipboardList className="mr-2 h-4 w-4" />Interview briefing</Link></Button>
       <Button variant="outline" onClick={() => setDebriefOpen(true)}><NotebookPen className="mr-2 h-4 w-4" />Debrief interview</Button>
       <Button variant="outline" onClick={() => setFollowOpen(true)}><Mail className="mr-2 h-4 w-4" />Write follow-up</Button>
-      <Button variant="outline" asChild><Link to="/outreach" search={{ job: job.id }}><Send className="mr-2 h-4 w-4" />Message a new contact</Link></Button>
+      <Button variant="outline" onClick={() => setReachOpen(true)}><Send className="mr-2 h-4 w-4" />Message a new contact</Button>
+      {reachOpen && <JobOutreach job={job} onClose={() => setReachOpen(false)} />}
       <JobFollowUpDialog job={job} open={followOpen} onOpenChange={setFollowOpen} />
       <DebriefDialog job={job} open={debriefOpen} onOpenChange={setDebriefOpen} />
       {canNegotiateOffer(job) && <OfferComparator key={job.id} jobs={[job, ...jobs.filter((item) => item.id !== job.id)]} initialJobId={job.id} controlledOpen={tool === "offer"} onOpenChange={(open) => onToolChange(open ? "offer" : undefined)} />}

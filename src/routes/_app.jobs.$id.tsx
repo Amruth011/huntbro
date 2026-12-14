@@ -24,6 +24,7 @@ import { Mail, Phone, Users, Trophy, XCircle, StickyNote, Trash2, Plus, Clipboar
 import { format } from "date-fns";
 import { InterviewCalendarMenu } from "@/components/InterviewCalendarMenu";
 import { JobWorkflowTools } from "@/components/JobWorkflowTools";
+import { CompanyContacts } from "@/components/CompanyContacts";
 import { DebriefDialog } from "@/components/DebriefDialog";
 import { roundAction } from "@/lib/interview-debrief";
 
@@ -223,6 +224,8 @@ function EditJob() {
       </div>
 
       <JobWorkflowTools job={job} resumes={resumes} jobs={comparisonJobs} resumesPending={docsQuery.isPending} resumesError={docsQuery.isError} retryResumes={() => { void docsQuery.refetch(); }} tool={tool} onToolChange={(next) => { void navigate({ to: "/jobs/$id", params: { id }, search: next ? { tool: next } : {}, replace: true }); }} />
+
+      <CompanyContacts job={job} />
 
       <div className="rounded-xl border border-border bg-card p-5">
         <JobForm
