@@ -27,6 +27,7 @@ import { JobWorkflowTools } from "@/components/JobWorkflowTools";
 import { CompanyContacts } from "@/components/CompanyContacts";
 import { DebriefDialog } from "@/components/DebriefDialog";
 import { roundAction } from "@/lib/interview-debrief";
+import { markRoutine } from "@/lib/daily-routine";
 
 export const Route = createFileRoute("/_app/jobs/$id")({
   errorComponent: ({ error }) => <RouteError error={error} title="Job failed to load" />,
@@ -207,6 +208,7 @@ function EditJob() {
       toast.error(error.message);
       return;
     }
+    markRoutine("pipeline");
     if (shouldCelebrate(job.status, f.status)) void celebrateOffer(f.company || job.company, f.status);
     else toast.success("Updated");
     navigate({ to: "/dashboard" });

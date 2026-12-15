@@ -25,6 +25,7 @@ import {
 import { Sparkles, Loader2, Bookmark, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { outreachApplication } from "@/lib/outreach-application";
+import { markRoutine } from "@/lib/daily-routine";
 
 const searchSchema = z.object({
   url: z.string().optional(),
@@ -221,6 +222,7 @@ function NewJob() {
       toast.error(error.message);
       return;
     }
+    markRoutine("pipeline");
     toast.success("Job added");
     navigate({ to: "/dashboard" });
   };
