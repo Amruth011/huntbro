@@ -112,3 +112,8 @@ Do not replace the working local experience with a nonfunctional login wall or d
 - [x] Existing timeline rounds open an editable, prefilled debrief and update that event rather than duplicating it; upcoming rounds link to the briefing.
 - [x] Analytics resolves saved resume IDs with safe legacy fallback and keeps unknown resumes out of the ranked list.
 - [x] 158 rule tests and isolated desktop/phone browser verification pass; real account storage was not tested.
+
+## Company contacts and actionable routine
+- [x] Show recorded company contacts on applications and printable briefings; save new contacts without leaving the application.
+- [x] Routine steps open the relevant workflow; successful follow-ups, practice ratings and application saves mark progress idempotently.
+- [x] 163 rule tests and five isolated desktop/phone browser checks pass (`scripts/test-contacts-routine.py`); live account storage was not tested.
