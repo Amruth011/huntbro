@@ -130,7 +130,7 @@ export function OfferComparator({ jobs, initialJobId, controlledOpen, onOpenChan
               );
             })}
           </div>
-          <NegotiationScripts offers={offers} />
+          <NegotiationScripts offers={offers} jobs={demo ? [] : jobs} />
         </div>
         <div className="flex justify-end border-t pt-3"><Button variant="outline" onClick={() => setOffers(freshOffers())}>Reset comparison</Button></div>
       </DialogContent>

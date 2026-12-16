@@ -11,7 +11,7 @@ export function useCompanyContacts(job: { id: string; company: string } | null |
   const { user } = useAuth();
   const query = useQuery({
     queryKey: ["outreach_targets", user?.id, "contacts"],
-    enabled: !!user,
+    enabled: !!user && !!job,
     queryFn: async () => {
       const { data, error } = await supabase.from("outreach_targets").select("*").eq("user_id", user!.id);
       if (error) throw error;

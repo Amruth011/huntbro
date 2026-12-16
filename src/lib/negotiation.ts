@@ -63,8 +63,8 @@ export function negotiationEmail(input: NegotiationInput): string {
   const other = input.otherCompany?.trim();
   const per = input.counter?.period === "Monthly" ? "per month" : "per year";
   const ask = input.counter
-    ? `The current base is ${formatMoney(input.counter.current, input.counter.currency)} ${per}. Based on the scope of the role and market data, I'd like to ask whether there's flexibility to bring it to ${formatMoney(input.counter.target, input.counter.currency)} ${per} (about ${input.counter.percent}% higher).`
-    : `Based on the scope of the role and market data, I'd like to ask whether there's flexibility to raise the base by around ${raisePercent(input.percent) ?? 10}%.`;
+    ? `The current base is ${formatMoney(input.counter.current, input.counter.currency)} ${per}. Based on the scope of the role, I'd like to ask whether there's flexibility to bring it to ${formatMoney(input.counter.target, input.counter.currency)} ${per} (about ${input.counter.percent}% higher).`
+    : `Based on the scope of the role, I'd like to ask whether there's flexibility to raise the base by around ${raisePercent(input.percent) ?? 10}%.`;
   switch (input.kind) {
     case "counter":
       return `${hi}\n\nThank you for ${offer} — I'm genuinely excited about the team. ${other ? `I'm also considering an offer from ${other}. ` : ""}${ask} If we can get there, I'm ready to sign.\n\nThanks,`;

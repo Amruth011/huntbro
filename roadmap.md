@@ -117,3 +117,8 @@ Do not replace the working local experience with a nonfunctional login wall or d
 - [x] Show recorded company contacts on applications and printable briefings; save new contacts without leaving the application.
 - [x] Routine steps open the relevant workflow; successful follow-ups, practice ratings and application saves mark progress idempotently.
 - [x] 163 rule tests and five isolated desktop/phone browser checks pass (`scripts/test-contacts-routine.py`); live account storage was not tested.
+
+## Offer negotiation completion
+- [x] Connect offer-specific email drafts to the selected application's saved contacts without inventing market evidence or competing offers.
+- [ ] Add an explicit confirmed-base shortcut for an unambiguous recorded package; never automatically equate CTC to base pay.
+- [ ] Verify calculation rules, recipient isolation, mail links and desktop/phone layout with isolated fixtures.

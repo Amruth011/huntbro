@@ -6,29 +6,30 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { OfferDraft } from "@/lib/offer-comparison";
+import type { Job } from "@/lib/jobs-shared";
+import { useCompanyContacts } from "@/components/CompanyContacts";
 import {
   counterOffer, formatMoney, MAX_RAISE, NEGOTIATION_KINDS, NEGOTIATION_LABELS, negotiationEmail, negotiationMailto,
   negotiationSubject, RAISE_PRESETS, raisePercent, type NegotiationKind,
 } from "@/lib/negotiation";
 
-export type NegotiationContact = { id: string; name: string; email: string | null };
 const NOBODY = "nobody";
 
-/** Offer emails filled from the figures typed above. `contacts` are the saved people for the application `contactsJobId`. */
-export function NegotiationScripts({ offers, contacts = [], contactsJobId }: { offers: OfferDraft[]; contacts?: NegotiationContact[]; contactsJobId?: string }) {
+/** Offer emails use entered figures and only the selected application's saved contacts. */
+export function NegotiationScripts({ offers, jobs = [] }: { offers: OfferDraft[]; jobs?: Job[] }) {
   const [idx, setIdx] = useState(0);
   const [kind, setKind] = useState<NegotiationKind>("counter");
   const [raise, setRaise] = useState("10");
   const [contactId, setContactId] = useState(NOBODY);
   const offer = offers[idx] ?? offers[0];
-  const other = offers.find((o, i) => i !== idx && o.company.trim())?.company.trim() ?? "";
-  const people = offer && contactsJobId && offer.jobId === contactsJobId ? contacts : [];
+  const job = jobs.find((item) => item.id === offer?.jobId);
+  const { contacts: people, isPending, isError, refetch } = useCompanyContacts(job);
   const contact = people.find((p) => p.id === contactId);
   const percent = raisePercent(raise);
   const counter = offer && percent !== null ? counterOffer(offer, percent) : null;
   const company = offer?.company ?? "";
   const role = offer?.role ?? "";
-  const text = negotiationEmail({ kind, company, role, otherCompany: other, contactName: contact?.name ?? null, counter, percent: percent ?? 10 });
+  const text = negotiationEmail({ kind, company, role, contactName: contact?.name ?? null, counter, percent: percent ?? 10 });
   const mailto = negotiationMailto(contact?.email, negotiationSubject(kind, company, role), text);
   const per = offer?.period === "Monthly" ? "month" : "year";
 
@@ -82,6 +83,8 @@ export function NegotiationScripts({ offers, contacts = [], contactsJobId }: { o
           </Select>
         </div>
       )}
+      {job && isPending && <p role="status" className="text-xs text-muted-foreground">Loading saved contacts…</p>}
+      {job && isError && <div role="alert" className="flex flex-wrap items-center gap-2 text-xs"><p>Couldn't load saved contacts. You can still edit the recipient in your mail app.</p><Button size="sm" variant="outline" onClick={() => { void refetch(); }}>Retry contacts</Button></div>}
       <pre aria-label="Email draft" className="whitespace-pre-wrap break-words rounded-md bg-muted p-3 font-sans text-sm">{text}</pre>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={() => { void copy(); }}><Copy className="mr-1 h-4 w-4" />Copy</Button>

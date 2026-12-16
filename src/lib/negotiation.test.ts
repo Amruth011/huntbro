@@ -32,6 +32,8 @@ describe("negotiation emails", () => {
     assert.ok(text.includes("the Engineer offer at Acme"));
     assert.ok(text.includes(`${formatMoney(1200000, "INR")} per year`));
     assert.ok(text.includes(`${formatMoney(1380000, "INR")} per year (about 15% higher)`));
+    assert.equal(text.includes("market data"), false);
+    assert.equal(text.includes("also considering"), false);
   });
   test("without a base it asks for the percentage and quotes no amount", () => {
     const text = negotiationEmail({ kind: "counter", company: "Acme", role: "Engineer", counter: null, percent: 20 });
