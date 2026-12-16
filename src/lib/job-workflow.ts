@@ -35,6 +35,14 @@ export function offerFromJob(id: string, job: Pick<Job, "id" | "company" | "role
   };
 }
 
+/** Copy a single recorded package only after the user confirms it is guaranteed base pay. */
+export function confirmedRecordedBase(job: Pick<Job, "offered_ctc" | "offered_ctc_max" | "ctc_currency" | "ctc_period">, confirmed: boolean): Pick<OfferDraft, "base" | "currency" | "period"> | null {
+  const amount = job.offered_ctc;
+  if (!confirmed || amount == null || !Number.isFinite(amount) || amount <= 0
+    || (job.offered_ctc_max != null && job.offered_ctc_max !== amount)) return null;
+  return { base: String(amount), currency: job.ctc_currency || "INR", period: job.ctc_period === "Monthly" ? "Monthly" : "Annual" };
+}
+
 type InterviewRow = { id: string; company: string | null; content: string };
 const normalize = (value: string) => value.trim().toLowerCase();
 

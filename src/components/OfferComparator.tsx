@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { NegotiationScripts } from "@/components/NegotiationScripts";
 import { WORK_MODES, type Job } from "@/lib/jobs-shared";
 import { highestRecurring, MAX_OFFERS, MIN_OFFERS, newOffer, offerTotals, type OfferDraft } from "@/lib/offer-comparison";
-import { offerFromJob } from "@/lib/job-workflow";
+import { confirmedRecordedBase, offerFromJob } from "@/lib/job-workflow";
 import { sampleOffers } from "@/lib/demo-samples";
 
 function money(value: number, currency: string) {
@@ -111,7 +111,14 @@ export function OfferComparator({ jobs, initialJobId, controlledOpen, onOpenChan
                     <div className="space-y-1.5"><Label>Currency</Label><Select value={offer.currency} onValueChange={(currency) => patch(offer.id, { currency })}><SelectTrigger aria-label={`Currency for offer ${index + 1}`}><SelectValue /></SelectTrigger><SelectContent>{Array.from(new Set(["INR", "USD", "EUR", "GBP", "CAD", "AUD", "SGD", "AED", offer.currency])).map((currency) => <SelectItem key={currency} value={currency}>{currency}</SelectItem>)}</SelectContent></Select></div>
                     <div className="space-y-1.5"><Label>Base period</Label><Select value={offer.period} onValueChange={(period) => patch(offer.id, { period: period === "Monthly" ? "Monthly" : "Annual" })}><SelectTrigger aria-label={`Base period for offer ${index + 1}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Annual">Annual</SelectItem><SelectItem value="Monthly">Monthly</SelectItem></SelectContent></Select></div>
                   </div>
-                  {job?.offered_ctc != null && <p className="text-xs text-muted-foreground">Recorded package: {money(job.offered_ctc, job.ctc_currency || "INR")}{job.offered_ctc_max != null ? `–${money(job.offered_ctc_max, job.ctc_currency || "INR")}` : ""} · {job.ctc_period || "Annual"}. Enter its cash breakdown below.</p>}
+                  {job?.offered_ctc != null && <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">Recorded package: {money(job.offered_ctc, job.ctc_currency || "INR")}{job.offered_ctc_max != null ? `–${money(job.offered_ctc_max, job.ctc_currency || "INR")}` : ""} · {job.ctc_period || "Annual"}. A package may include bonuses and benefits; it is not necessarily base pay.</p>
+                    {confirmedRecordedBase(job, true) && <Button size="sm" variant="outline" className="h-auto whitespace-normal text-left" onClick={() => {
+                      if (!window.confirm("Is this recorded package entirely guaranteed base salary, excluding bonuses, equity and benefits? Confirming replaces this offer's base, currency and pay period.")) return;
+                      const base = confirmedRecordedBase(job, true);
+                      if (base) patch(offer.id, base);
+                    }}>Use package as base — confirm first</Button>}
+                  </div>}
                   {field("base", `Base salary (${offer.currency}, ${offer.period.toLowerCase()})`, true)}
                   {field("bonus", "Variable / bonus (annual)", true)}
                   {field("signing", "Signing bonus (one-time)", true)}

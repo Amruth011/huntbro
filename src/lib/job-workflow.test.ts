@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applicationsForResume, applicationsWithDescription, canNegotiateOffer, linkedInterview, linkedResumeText, offerFromJob } from "./job-workflow";
+import { applicationsForResume, applicationsWithDescription, canNegotiateOffer, confirmedRecordedBase, linkedInterview, linkedResumeText, offerFromJob } from "./job-workflow";
 
 const job = { id: "google-swe", company: "Google", role: "Software Engineer", resume_id: "chosen", ctc_currency: "USD", ctc_period: "Monthly", work_mode: "Hybrid" };
 
@@ -39,6 +39,17 @@ test("file-only or missing linked resumes do not invent text", () => {
 test("offer context retains company, role, currency and period without claiming CTC is base pay", () => {
   const offer = offerFromJob("1", job);
   assert.deepEqual(offer, { id: "1", jobId: "google-swe", company: "Google", role: "Software Engineer", currency: "USD", period: "Monthly", workMode: "Hybrid", base: "", bonus: "", signing: "", benefitsScore: 5, benefits: "" });
+});
+test("recorded package becomes base only with explicit confirmation and retains units", () => {
+  const recorded = { offered_ctc: 45000, offered_ctc_max: null, ctc_currency: "USD", ctc_period: "Monthly" };
+  assert.equal(confirmedRecordedBase(recorded, false), null);
+  assert.deepEqual(confirmedRecordedBase(recorded, true), { base: "45000", currency: "USD", period: "Monthly" });
+});
+test("package ranges and unusable amounts never become base pay", () => {
+  const recorded = { offered_ctc: 1200000, offered_ctc_max: 1500000, ctc_currency: "INR", ctc_period: "Annual" };
+  assert.equal(confirmedRecordedBase(recorded, true), null);
+  for (const offered_ctc of [null, 0, -5, NaN, Infinity]) assert.equal(confirmedRecordedBase({ ...recorded, offered_ctc, offered_ctc_max: null }, true), null);
+  assert.deepEqual(confirmedRecordedBase({ ...recorded, offered_ctc_max: 1200000 }, true), { base: "1200000", currency: "INR", period: "Annual" });
 });
 test("linked interview takes priority over legacy notes", () => {
   const rows = [{ id: "legacy", company: "Google", content: JSON.stringify({ role: "Software Engineer" }) }, { id: "linked", company: "Old name", content: JSON.stringify({ jobId: job.id, role: "Previous role" }) }];

@@ -120,5 +120,5 @@ Do not replace the working local experience with a nonfunctional login wall or d
 
 ## Offer negotiation completion
 - [x] Connect offer-specific email drafts to the selected application's saved contacts without inventing market evidence or competing offers.
-- [ ] Add an explicit confirmed-base shortcut for an unambiguous recorded package; never automatically equate CTC to base pay.
+- [x] Add an explicit confirmed-base shortcut for an unambiguous recorded package; never automatically equate CTC to base pay.
 - [ ] Verify calculation rules, recipient isolation, mail links and desktop/phone layout with isolated fixtures.
